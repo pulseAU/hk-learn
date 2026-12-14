@@ -572,7 +572,7 @@ button:disabled { cursor: not-allowed; }
 .chip.cash { background: #fff4cf; color: #8a5a00; }
 .chip.cash.big { font-size: 1.05rem; }
 .chip.tummy { width: 64px; padding: 0; height: 12px; overflow: hidden; background: #e1e8f8; }
-.chip.tummy i, .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ff7a59); border-radius: inherit; transition: width .4s; }
+.chip.tummy i, .mbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ff7a59); border-radius: inherit; transition: width .4s; }
 .bchips .btn { margin-left: auto; }
 
 .buddyHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
@@ -583,8 +583,8 @@ button:disabled { cursor: not-allowed; }
 .bstats { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin-top: 8px; }
 .bstats span { background: #f3f6ff; border-radius: 14px; padding: 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; justify-content: center; }
 .bstats small { color: #5b6b8f; font-size: .72rem; font-weight: 700; }
-.bar { height: 14px; border-radius: 999px; background: #e1e8f8; overflow: hidden; }
-.bar.sm { height: 10px; margin-top: 4px; }
+.mbar { height: 14px; border-radius: 999px; background: #e1e8f8; overflow: hidden; }
+.mbar.sm { height: 10px; margin-top: 4px; }
 .btabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
 .btabs button { border: 0; border-radius: 14px; padding: 10px 4px; font: inherit; font-weight: 800; background: #e8eefc; color: #36518f; cursor: pointer; }
 .btabs button.on { background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, .3); }

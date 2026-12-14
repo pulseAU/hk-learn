@@ -675,7 +675,7 @@ function renderBuddy() {
     body = `<ol class="stages">${rows}</ol>
       ${g.max ? `<p class="big2">${esc(bt('maxed'))} 🌟</p>` : `
         <p class="muted">${esc(bt('nextStage'))}：<b>${esc(L(g.next.name))}</b></p>
-        <div class="bar"><i style="width:${Math.min(100, Math.round((S.xp / g.next.xp) * 100))}%"></i></div>
+        <div class="mbar"><i style="width:${Math.min(100, Math.round((S.xp / g.next.xp) * 100))}%"></i></div>
         <p class="tiny muted">${S.xp} / ${g.next.xp} XP · 🪙 ${b.coins} / ${g.next.cost}</p>
         <button class="btn primary big" data-act="grow" ${g.ready ? '' : 'disabled'}>${esc(bt('growBtn'))}</button>
         ${g.ready ? '' : `<p class="tiny muted">${esc(g.xpOk ? L(BT.short(g.next.cost - b.coins)) : L(BT.xpNeed(g.next.xp - S.xp)))}</p>`}`}`;
@@ -694,7 +694,7 @@ function renderBuddy() {
       <div class="bstats">
         <span><small>${esc(bt('stage'))}</small><b>${esc(L(stage.name))}</b></span>
         <span><small>${esc(bt('power'))}</small><b>💪 ${B.power(b, S.xp)}</b></span>
-        <span><small>${esc(bt('tummy'))}</small><div class="bar sm"><i style="width:${full}%"></i></div></span>
+        <span><small>${esc(bt('tummy'))}</small><div class="mbar sm"><i style="width:${full}%"></i></div></span>
       </div>
     </section>
     <nav class="btabs">${Object.keys(BT.tabs).map((k) => `<button class="${tab === k ? 'on' : ''}" data-act="buddy-tab" data-id="${k}">${esc(L(BT.tabs[k]))}${k === 'grow' && g.ready ? ' ✨' : ''}</button>`).join('')}</nav>

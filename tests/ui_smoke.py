@@ -370,6 +370,22 @@ try:
         check(bp.query_selector('.scene .bud .wear') is not None, 'the hat should still show after a reload')
         bp.wait_for_timeout(900)
         bp.screenshot(path=f'{shots}/46-buddy-home.png', full_page=True)
+
+        # Charts keep their real heights. A stray stylesheet rule once squashed every bar to the same thin strip.
+        bp.goto('http://localhost:8123/index.html?debug')
+        bp.wait_for_selector('.scene')
+        heights = bp.evaluate("""async () => {
+          const m = await import('./js/visuals.js');
+          const host = document.createElement('div');
+          host.innerHTML = m.renderVisual({ type: 'barchart', max: 400, step: 50, bars: [{ label: 'A', value: 40 }, { label: 'B', value: 360 }] }, 'en')
+            + m.renderVisual({ type: 'bars', dir: 'v', items: [{ label: 'A', len: 2 }, { label: 'B', len: 8 }] }, 'en');
+          document.body.appendChild(host);
+          const out = [...host.querySelectorAll('rect.bar')].map(r => [Number(r.getAttribute('height')), r.getBoundingClientRect().height]);
+          host.remove();
+          return out;
+        }""")
+        for want, got in heights:
+            check(0.6 < got / want < 2.0, f'a chart bar should be drawn about {want:.0f} tall (scaled), was {got:.0f}')
         bc.close()
         b.close()
 finally:
