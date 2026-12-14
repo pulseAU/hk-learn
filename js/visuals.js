@@ -34,7 +34,7 @@ function clock(v) {
   const ha = ((v.h % 12) + v.m / 60) * 30, ma = v.m * 6;
   const hand = (deg, len, cls) => {
     const a = (deg * Math.PI) / 180;
-    return `<line x1="100" y1="100" x2="${100 + len * Math.sin(a)}" y2="${100 - len * Math.cos(a)}" class="${cls}"/>`;
+    return `<line x1="100" y1="100" x2="${100 + len * Math.sin(a)}" y2="${100 - len * Math.cos(a)}" class="${cls}" style="--a:${deg.toFixed(1)}deg"/>`;
   };
   return `<svg class="v-clock" viewBox="0 0 200 200" role="img" aria-label="clock"><circle cx="100" cy="100" r="96" class="face"/>${ticks}${nums}${hand(ha, 44, 'hand hour')}${hand(ma, 70, 'hand minute')}<circle cx="100" cy="100" r="5" class="hub"/></svg>`;
 }
@@ -169,7 +169,7 @@ function bars(v) {
       out += `<text x="8" y="${y + 20}" class="blbl">${it.label}</text><rect x="34" y="${y}" width="${w}" height="26" rx="13" fill="${c}" class="bar"/>`;
     }
   });
-  return `<svg class="v-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="bars">${out}</svg>`;
+  return `<svg class="v-bars ${vert ? 'vert' : 'horiz'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="bars">${out}</svg>`;
 }
 
 // A line of things, optionally numbered underneath, with one picked out.
@@ -231,7 +231,7 @@ function angle(v) {
   const mark = v.deg === 90
     ? `<path d="M${vx + 18} ${vy} L${vx + 18} ${vy - 18} L${vx} ${vy - 18}" class="arcm"/>`
     : `<path d="M${vx + 26} ${vy} A26 26 0 0 0 ${(vx + 26 * Math.cos(a)).toFixed(1)} ${(vy - 26 * Math.sin(a)).toFixed(1)}" class="arcm"/>`;
-  return `<svg class="v-angle" viewBox="0 0 180 120" role="img" aria-label="angle"><line x1="${vx}" y1="${vy}" x2="${vx + len}" y2="${vy}" class="ray"/><line x1="${vx}" y1="${vy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="ray"/>${mark}<circle cx="${vx}" cy="${vy}" r="3.5" class="hub"/></svg>`;
+  return `<svg class="v-angle" viewBox="0 0 180 120" role="img" aria-label="angle"><line x1="${vx}" y1="${vy}" x2="${vx + len}" y2="${vy}" class="ray"/><line x1="${vx}" y1="${vy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="ray r2" style="--d:${v.deg}deg"/>${mark}<circle cx="${vx}" cy="${vy}" r="3.5" class="hub"/></svg>`;
 }
 
 export function renderVisual(v, lang) {

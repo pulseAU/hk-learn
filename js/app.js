@@ -34,8 +34,7 @@ const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0
 
 function persist() { save(S); }
 
-// Beat the clock. On by default from P1, off for kindergarten, and the child or parent can flip it.
-const timerOn = () => (S.timer != null ? S.timer : !!(S.profile && S.profile.grade >= 1));
+// Beat the clock runs on every question, placement included.
 const timerCls = (frac) => (frac > 0.5 ? 'ok' : frac > 0.25 ? 'mid' : frac > 0 ? 'low' : 'out');
 const clockShown = () => !!(ui.q && ui.q.timed && ui.q.tries === 0 && ui.q.phase === 'answer');
 
@@ -45,8 +44,98 @@ function paintTimer() {
   const left = Math.max(0, st.target - st.ms / 1000), frac = left / st.target;
   bar.className = `tbar ${timerCls(frac)}`;
   bar.firstElementChild.style.width = `${Math.round(frac * 100)}%`;
-  document.getElementById('tnum').textContent = left > 0 ? t('secsLeft', Math.ceil(left)) : '⏰';
+  const num = document.getElementById('tnum');
+  num.className = `tnum ${timerCls(frac)}`;
+  num.textContent = left > 0 ? t('secsLeft', Math.ceil(left)) : '⏰';
   document.getElementById('tmsg').textContent = left > 0 ? '' : t('timeUp');
+}
+
+// ---------------------------------------------------------------- motion
+
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Gives items inside a question a position number, so CSS can bring them in one after another.
+const STAGGER = '.vis .v-emoji span, .vis .coin, .vis .v-row .cell, .vis .v-picto td span, .vis .v-tenframe .dot, .vis .v-chart .bar, .vis .v-bars .bar, .vis .v-fracbar .cell.on, .vis .v-flat';
+function stagger(root) {
+  root.querySelectorAll(STAGGER).forEach((el, i) => el.style.setProperty('--i', Math.min(i, 16)));
+  root.querySelectorAll('.choices .choice').forEach((el, i) => el.style.setProperty('--i', i));
+  root.querySelectorAll('.tiles .tile').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
+}
+
+// Tap the pictures to count them. The numbers stay on while the child works.
+const countables = () => [...app.querySelectorAll('.vis .v-emoji span:not(.x)')];
+function applyTaps() {
+  const st = ui.q;
+  if (!st || !st.taps.length) return;
+  const items = countables();
+  st.taps.forEach((idx, n) => { const el = items[idx]; if (el) { el.classList.add('tapped', 'still'); el.dataset.n = n + 1; } });
+}
+function tapCount(el) {
+  const st = ui.q;
+  if (!st) return;
+  const idx = countables().indexOf(el);
+  if (idx < 0) return;
+  if (st.taps.includes(idx)) {
+    st.taps = [];
+    countables().forEach((x) => { x.classList.remove('tapped', 'still'); delete x.dataset.n; });
+    return;
+  }
+  st.taps.push(idx);
+  el.dataset.n = st.taps.length;
+  el.classList.remove('tapped');
+  void el.offsetWidth;
+  el.classList.add('tapped');
+}
+
+const CONFETTI = ['⭐', '✨', '🎉', '💫', '🌟', '🎈'];
+function confetti(n = 14, power = 1) {
+  if (reduceMotion()) return;
+  const host = document.createElement('div');
+  host.className = 'confetti';
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('span');
+    const dx = (Math.random() * 2 - 1) * 150 * power;
+    b.style.setProperty('--dx', `${dx.toFixed(0)}px`);
+    b.style.setProperty('--dy', `${(-70 - Math.random() * 150 * power).toFixed(0)}px`);
+    b.style.setProperty('--r', `${(Math.random() * 720 - 360).toFixed(0)}deg`);
+    b.style.animationDelay = `${(Math.random() * 0.12).toFixed(2)}s`;
+    if (i % 3 === 0) b.className = 'sq', b.style.background = ['#3b82f6', '#f43f5e', '#f5b301', '#22c55e', '#a855f7'][i % 5];
+    else b.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+    host.appendChild(b);
+  }
+  document.body.appendChild(host);
+  setTimeout(() => host.remove(), 1800);
+}
+
+function countUp(el, to, format = (v) => String(v), ms = 700) {
+  if (!el) return;
+  if (reduceMotion() || to <= 0) { el.textContent = format(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms), eased = 1 - (1 - k) ** 3;
+    el.textContent = format(Math.round(to * eased));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// A few floating maths symbols behind everything.
+function floaters() {
+  if (reduceMotion() || document.querySelector('.floaters')) return;
+  const host = document.createElement('div');
+  host.className = 'floaters';
+  host.setAttribute('aria-hidden', 'true');
+  const sy = ['＋', '－', '×', '÷', '＝', '½', '∠', '△', '○', '□', '7', '3'];
+  sy.forEach((c, i) => {
+    const e = document.createElement('span');
+    e.textContent = c;
+    e.style.left = `${(i * 83 + 7) % 100}%`;
+    e.style.fontSize = `${22 + (i * 7) % 26}px`;
+    e.style.animationDuration = `${18 + (i * 5) % 14}s`;
+    e.style.animationDelay = `-${(i * 3.1) % 18}s`;
+    host.appendChild(e);
+  });
+  document.body.prepend(host);
 }
 
 // The clock only runs while a child is on their first try, and stops when the tab is hidden.
@@ -60,6 +149,9 @@ setInterval(() => {
 }, 100);
 
 function shell(inner, cls = '') {
+  const enter = ui.enter;
+  ui.enter = false;
+  if (enter) cls += ' enter';
   document.documentElement.lang = getLang() === 'zh' ? 'zh-Hant-HK' : 'en-HK';
   document.title = t('appName');
   app.innerHTML = `
@@ -69,6 +161,18 @@ function shell(inner, cls = '') {
     </header>
     <main class="screen ${cls}">${inner}</main>`;
   window.scrollTo(0, 0);
+  postRender(enter);
+}
+
+function postRender(enter) {
+  stagger(app);
+  if (enter) {
+    app.querySelectorAll('.stat b[data-to]').forEach((el) => countUp(el, Number(el.dataset.to)));
+    const xp = app.querySelector('.xpgain[data-to]');
+    if (xp) countUp(xp, Number(xp.dataset.to), (v) => t('xpGain', v), 900);
+  }
+  const burst = app.querySelector('[data-confetti]');
+  if (burst) setTimeout(() => confetti(Number(burst.dataset.confetti), 1.6), 250);
 }
 
 const statusLabel = (st) => t('legend')[st];
@@ -77,6 +181,7 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
+  ui.enter = true;
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
   if (!S.profile && page !== 'welcome') return go('#welcome');
   switch (page) {
@@ -134,7 +239,7 @@ function renderHome() {
 
   shell(`
     <section class="hero card">
-      <div class="avatarBig">${esc(p.avatar)}</div>
+      <button class="avatarBig" data-act="cheer" aria-label="${esc(p.avatar)}">${esc(p.avatar)}</button>
       <div class="heroText">
         <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
         <p class="muted">${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</p>
@@ -142,9 +247,9 @@ function renderHome() {
     </section>
 
     <section class="statRow">
-      <div class="stat"><b>${S.xp}</b><span>${esc(t('xp'))}</span></div>
-      <div class="stat"><b>${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
-      <div class="stat"><b>${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
+      <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
+      <div class="stat"><b data-to="${S.days.count || 0}">${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
+      <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
     </section>
 
     <section class="subjects">
@@ -159,11 +264,6 @@ function renderHome() {
            <button class="btn soft" data-act="start-placement"><b>${esc(t('retest'))}</b></button>`
         : `<button class="btn primary big" data-act="start-placement"><b>${esc(t('findLevel'))}</b><small>${esc(t('findLevelSub'))}</small></button>
            <button class="btn soft" data-act="start-practice"><b>${esc(t('practice'))}</b></button>`}
-    </section>
-
-    <section class="timerRow">
-      <div><b>⏱ ${esc(t('timerTitle'))}</b><small>${esc(timerOn() ? t('timerSub') : t('timerSubOff'))}</small></div>
-      <button class="switch ${timerOn() ? 'on' : ''}" data-act="timer" role="switch" aria-checked="${timerOn()}" aria-label="${esc(t('timerTitle'))}"><span>${esc(timerOn() ? t('timerOn') : t('timerOff'))}</span></button>
     </section>
 
     <section class="card">
@@ -203,7 +303,7 @@ function startSession(mode, only = null) {
 function renderQuestion() {
   const q = session.engine.next();
   if (!q) return finishSession();
-  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: session.mode !== 'placement' && timerOn(), ms: 0, target: targetSecs(q) };
+  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: true, ms: 0, target: targetSecs(q), fresh: true, taps: [], fx: null };
   drawQuestion();
 }
 
@@ -227,6 +327,9 @@ function answerText(q) {
 
 function drawQuestion() {
   const s = session, e = s.engine, st = ui.q, q = st.q;
+  const fresh = st.fresh, fx = st.fx;
+  st.fresh = false;
+  st.fx = null;
   const pct = Math.min(100, Math.round((e.asked / Math.max(1, e.estimatedTotal)) * 100));
   const skill = SKILL_BY_ID[q.skillId];
   const answering = st.phase === 'answer';
@@ -271,15 +374,19 @@ function drawQuestion() {
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' && (session.combo || 0) >= 2 ? `<div class="combo">${esc(t('comboChip', session.combo))}</div>` : ''}
     </div>
-    <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''}">
+    <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
       <h1 class="qtext">${rich(L(q.text))}</h1>
       ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
       ${answerArea}
     </section>
     ${panel}
     ${session.mode === 'placement' ? `<p class="tiny muted center">${esc(t('placementNote'))}</p>` : ''}
-    <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>`, 'quiz');
+    <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>`, `quiz ${fresh ? 'fresh' : ''}`);
+  applyTaps();
   if (clockShown()) paintTimer();
+  if (fx === 'ok') confetti(st.sb || st.cb ? 30 : 14, st.sb || st.cb ? 1.3 : 1);
+  if (fx === 'ok' && navigator.vibrate) navigator.vibrate(25);
+  if (fx === 'bad' && navigator.vibrate) navigator.vibrate([30, 40, 30]);
 }
 
 function evaluate(unsure = false) {
@@ -308,7 +415,7 @@ function resolve(correct, tag) {
 
   if (session.mode === 'placement') {
     e.record(correct, tag);
-    recordAnswer(S.stats, q.skillId, correct, tag);
+    recordAnswer(S.stats, q.skillId, correct, tag, correct ? st.ms / 1000 / st.target : null);
     persist();
     return renderQuestion();
   }
@@ -328,9 +435,11 @@ function resolve(correct, tag) {
       st.sb = sb;
       st.cb = cb;
       st.phase = 'correct';
+      st.fx = 'ok';
       st.msg = fix ? t('gotItNow') : pick(t('good'), hashCode(q.id));
     } else {
       session.combo = 0;
+      st.fx = 'bad';
       st.firstTag = tag;
       st.phase = 'hint';
     }
@@ -339,12 +448,14 @@ function resolve(correct, tag) {
     recordAnswer(S.stats, q.skillId, false, st.firstTag);
     gain = 5;
     st.phase = 'correct';
+    st.fx = 'ok';
     st.msg = t('gotItNow');
   } else {
     const tg = st.firstTag || tag;
     e.record({ firstTry: false, recovered: false, tag: tg, timed: st.timed });
     recordAnswer(S.stats, q.skillId, false, tg);
     st.phase = 'final';
+    st.fx = 'bad';
   }
   st.gain = gain;
   S.xp += gain;
@@ -394,7 +505,7 @@ function renderResult() {
     const weak = focusSkills(S.subject, S.stats, 2);
     const msg = foundation ? t('foundation') : level > g ? t('ahead') : level === g ? t('onTrack') : t('below', gradeName(level));
     shell(`
-      <section class="card result">
+      <section class="card result" data-confetti="30">
         <div class="burst">🎉</div>
         <h1>${esc(t('placementDone'))}</h1>
         <p class="big">${esc(t('levelLine', gradeName(level)))}</p>
@@ -411,13 +522,13 @@ function renderResult() {
   }
   const s = r.sum;
   shell(`
-    <section class="card result">
+    <section class="card result" data-confetti="${r.isBest ? 60 : 36}">
       <div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= s.stars ? 'on' : ''}" style="animation-delay:${i * 0.15}s">⭐</span>`).join('')}</div>
       <h1>${esc(t('roundDone'))}</h1>
       <p class="big">${esc(t('firstTry', s.first, s.total))}</p>
       ${s.fixTotal ? `<p class="muted">${esc(t('fixedLine', s.fixed, s.fixTotal))}</p>` : ''}
       ${s.timedQs ? `<p class="muted">⚡ ${esc(t('quickLine', s.quick, s.timedQs))}${s.fastest != null ? ' · ' + esc(t('fastestLine', s.fastest)) : ''}</p>` : ''}
-      <p class="xpgain big2">${esc(t('xpGain', s.xp))}</p>
+      <p class="xpgain big2" data-to="${s.xp}">${esc(t('xpGain', s.xp))}</p>
       ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
       ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
@@ -501,6 +612,8 @@ function renderReport() {
 // ---------------------------------------------------------------- events
 
 app.addEventListener('click', (ev) => {
+  const em = ev.target.closest('.vis .v-emoji span');
+  if (em && !em.classList.contains('x')) return tapCount(em);
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const act = el.dataset.act;
@@ -530,7 +643,7 @@ app.addEventListener('click', (ev) => {
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
-    case 'timer': S.timer = !timerOn(); persist(); return renderHome();
+    case 'cheer': el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin'); return confetti(18);
     case 'home': return go('#home');
     case 'report': return go('#report');
     case 'print': return window.print();
@@ -577,4 +690,5 @@ if (location.search.includes('debug')) {
   window.__hk = { get q() { if (!ui.q) return null; const { item, ...rest } = ui.q.q; return { ...rest, kindOfItem: item.kind }; }, get phase() { return ui.q && ui.q.phase; }, get state() { return S; } };
 }
 
+floaters();
 route();

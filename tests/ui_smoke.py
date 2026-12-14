@@ -55,7 +55,7 @@ try:
             if not q: break
             if n == 0:
                 page.screenshot(path=f'{shots}/03-placement-q1.png')
-                check(page.query_selector('#tbar') is None, 'placement must not show the clock')
+                check(page.query_selector('#tbar') is not None, 'placement should show the clock too')
             answer(page, right=(q['grade'] <= 4))
             n += 1
             check(n < 25, 'placement ran too long')
@@ -153,14 +153,12 @@ try:
         k.click('[data-act="start-practice"]')
         k.wait_for_selector('.qcard')
         k.screenshot(path=f'{shots}/15-k3-practice.png')
-        check(k.query_selector('#tbar') is None, 'kindergarten practice should have the clock off by default')
-        k.click('[data-act="quit"]')
-        k.wait_for_selector('.timerRow')
-        k.click('[data-act="timer"]')
-        k.screenshot(path=f'{shots}/16-k3-timer-on.png')
-        k.click('[data-act="start-practice"]')
-        k.wait_for_selector('.qcard')
-        check(k.query_selector('#tbar') is not None, 'the clock should appear once switched on')
+        check(k.query_selector('#tbar') is not None, 'kindergarten practice shows the clock too')
+        # Tap the pictures to count them, if this question has any.
+        if k.query_selector('.vis .v-emoji span:not(.x)'):
+            k.click('.vis .v-emoji span:not(.x) >> nth=0', force=True)
+            k.click('.vis .v-emoji span:not(.x) >> nth=1', force=True)
+            check(k.inner_text('.vis .v-emoji span.tapped >> nth=1') != '' and k.get_attribute('.vis .v-emoji span.tapped >> nth=1', 'data-n') == '2', 'tapping pictures should number them')
         k.screenshot(path=f'{shots}/17-k3-clock.png')
         b.close()
 finally:

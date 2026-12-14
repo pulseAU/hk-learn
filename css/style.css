@@ -321,8 +321,130 @@ button:disabled { cursor: not-allowed; }
 .bchip { padding: 2px 9px; border-radius: 999px; background: #fff1d6; color: #b45309; font-weight: 800; font-size: 0.8rem; }
 .newbest { font-weight: 900; font-size: 1.15rem; color: #b45309; animation: pop 0.5s ease both; }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.timerRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 16px; margin: 12px 0; box-shadow: 0 1px 3px #0001; }
-.timerRow small { display: block; color: var(--muted); font-size: 0.8rem; }
-.switch { border: 0; min-width: 64px; min-height: 40px; border-radius: 999px; background: var(--line); color: var(--muted); font-weight: 800; padding: 0 14px; }
-.switch.on { background: #22c55e; color: #fff; }
 .spgroup { margin: 8px 0; line-height: 1.7; }
+
+/* ================= motion ================= */
+.floaters { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.floaters span { position: absolute; bottom: -60px; color: var(--blue); opacity: 0.07; font-weight: 800; animation: floatUp linear infinite; }
+@keyframes floatUp { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-120vh) rotate(300deg); } }
+
+/* screens come in one card after another */
+.screen.enter:not(.quiz) > * { animation: riseIn 0.5s cubic-bezier(0.2, 0.85, 0.3, 1) backwards; }
+.screen.enter:not(.quiz) > *:nth-child(2) { animation-delay: 0.06s; }
+.screen.enter:not(.quiz) > *:nth-child(3) { animation-delay: 0.12s; }
+.screen.enter:not(.quiz) > *:nth-child(4) { animation-delay: 0.18s; }
+.screen.enter:not(.quiz) > *:nth-child(5) { animation-delay: 0.24s; }
+.screen.enter:not(.quiz) > *:nth-child(n + 6) { animation-delay: 0.3s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+@keyframes cardIn { from { opacity: 0; transform: translateX(46px) rotate(2deg) scale(0.96); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.4); } 70% { transform: scale(1.12); } }
+@keyframes shakeX { 0%, 100% { transform: translateX(0); } 18% { transform: translateX(-9px); } 36% { transform: translateX(8px); } 54% { transform: translateX(-6px); } 72% { transform: translateX(4px); } }
+@keyframes bobY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes nudge { 0%, 14%, 100% { scale: 1; } 7% { scale: 1.035; } }
+@keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+
+.logo { display: inline-block; animation: logoWig 6s ease-in-out infinite; }
+@keyframes logoWig { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-14deg); } 94% { transform: rotate(12deg); } 97% { transform: rotate(-6deg); } }
+
+/* buttons feel pressable */
+.btn, .choice, .tile, .pill, .key, .chip-btn { transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.18s ease, filter 0.18s ease; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+  .tile:hover { transform: translateY(-3px) scale(1.02); }
+  .choice:hover:not(:disabled) { transform: translateX(4px); }
+  .pill:hover { transform: translateY(-2px); }
+  .key:hover { filter: brightness(0.97); }
+}
+.choice:active:not(:disabled), .tile:active, .pill:active { transform: scale(0.96); }
+.btn.primary.big:not(:disabled) { animation: nudge 3s ease-in-out 1.2s infinite; }
+.btn.primary { position: relative; overflow: hidden; }
+.btn.primary:not(:disabled)::after { content: ''; position: absolute; top: 0; left: -60%; width: 36%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent); transform: skewX(-20deg); animation: shine 4s ease-in-out 1.5s infinite; pointer-events: none; }
+.screen.enter .tile { animation: slideUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--i, 0) * 35ms + 300ms); }
+.pill.on { animation: popIn 0.3s; }
+
+/* hero */
+.avatarBig { border: 0; cursor: pointer; font-family: inherit; animation: bobY 3.2s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.avatarBig.spin { animation: spinPop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1), bobY 3.2s ease-in-out 0.7s infinite; }
+@keyframes spinPop { 0% { transform: scale(1) rotate(0); } 45% { transform: scale(1.3) rotate(200deg); } 100% { transform: scale(1) rotate(360deg); } }
+.stat { transition: transform 0.15s; }
+.stat:active { transform: scale(0.95); }
+
+/* the question */
+.fresh .qcard { animation: cardIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+.fresh .choice { animation: slideUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--i, 0) * 70ms + 160ms); }
+.fresh .keypad { animation: slideUp 0.4s ease 0.15s backwards; }
+.qcard.shake { animation: shakeX 0.45s; }
+.choice.sel { animation: selPop 0.28s ease; }
+.choice.wrong { animation: shakeX 0.4s; }
+.choice.right { animation: rightPop 0.55s ease; }
+@keyframes selPop { 0% { transform: scale(0.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes rightPop { 0% { transform: scale(0.96); } 40% { transform: scale(1.06); box-shadow: inset 0 0 0 3px var(--strong), 0 0 0 8px #22c55e44; } 100% { transform: scale(1); } }
+.ansbox .val { display: inline-block; animation: valPop 0.14s ease; }
+@keyframes valPop { from { transform: scale(0.7); opacity: 0.4; } }
+.panel { animation: slideUp 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.panel.ok .buddy { display: inline-block; animation: buddy 0.8s ease; }
+@keyframes buddy { 0% { transform: scale(0.6) rotate(-20deg); } 35% { transform: translateY(-14px) scale(1.2) rotate(10deg); } 60% { transform: translateY(0) scale(0.95); } 80% { transform: translateY(-5px); } 100% { transform: none; } }
+.fresh .combo { animation: popIn 0.4s backwards; }
+.xpgain { display: inline-block; }
+.panel.ok .xpgain { animation: popIn 0.5s 0.15s backwards; }
+.bchip { display: inline-block; animation: popIn 0.45s 0.35s backwards; }
+
+/* progress and the fuse clock */
+.qhead .bar i { position: relative; overflow: hidden; }
+.qhead .bar i::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent); animation: barShine 2.4s ease-in-out infinite; }
+@keyframes barShine { to { left: 120%; } }
+.tbar { position: relative; overflow: visible; }
+.tbar i { position: relative; }
+.tbar i::after { content: '🔥'; position: absolute; right: -8px; top: -8px; font-size: 20px; line-height: 1; animation: flicker 0.35s ease-in-out infinite alternate; }
+.tbar.out i::after { display: none; }
+@keyframes flicker { from { transform: scale(0.9) rotate(-8deg); } to { transform: scale(1.15) rotate(8deg); } }
+.tnum.low { color: #ea580c; animation: tickPulse 0.5s ease-in-out infinite; }
+.tnum.out { animation: shakeX 0.5s; }
+@keyframes tickPulse { 50% { transform: scale(1.18); } }
+
+/* things inside questions */
+.vis .v-emoji span:not(.x) { display: inline-block; position: relative; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; animation: bob 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.27s); }
+.fresh .vis .v-emoji span:not(.x) { animation: dropIn 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards, bob 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 60ms + 220ms), calc(var(--i, 0) * -0.27s); }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-40px) scale(0.5) rotate(-20deg); } }
+.vis .v-emoji span.tapped { transform: scale(1.12); filter: drop-shadow(0 0 5px #3b82f6aa); animation: tapBounce 0.4s ease; }
+.vis .v-emoji span.tapped.still { animation: none; }
+.vis .v-emoji { gap: 10px; font-size: 2.4rem; }
+.vis .v-emoji span.tapped::after { content: attr(data-n); position: absolute; left: 50%; translate: -50% 0; bottom: -14px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: var(--blue); color: #fff; font: 800 0.75rem/20px var(--font); text-align: center; }
+@keyframes tapBounce { 0% { transform: scale(1); } 40% { transform: scale(1.55) rotate(-10deg); } 100% { transform: scale(1.12); } }
+.fresh .vis .coin { animation: coinIn 0.55s ease backwards; animation-delay: calc(var(--i, 0) * 80ms + 200ms); }
+@keyframes coinIn { from { opacity: 0; transform: translateY(-30px) rotateY(180deg) scale(0.5); } }
+.fresh .vis .v-row .cell, .fresh .vis .v-picto td span { animation: dropIn 0.45s ease backwards; animation-delay: calc(var(--i, 0) * 55ms + 200ms); }
+.fresh .vis .v-tenframe .dot, .fresh .vis .v-fracbar .cell.on { transform-box: fill-box; transform-origin: center; animation: popIn 0.4s backwards; animation-delay: calc(var(--i, 0) * 50ms + 200ms); }
+.fresh .vis .v-chart .bar, .fresh .vis .v-bars.vert .bar { transform-box: fill-box; transform-origin: 50% 100%; animation: growY 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
+.fresh .vis .v-bars.horiz .bar { transform-box: fill-box; transform-origin: 0 50%; animation: growX 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards; animation-delay: calc(var(--i, 0) * 90ms + 200ms); }
+@keyframes growY { from { transform: scaleY(0); } }
+@keyframes growX { from { transform: scaleX(0); } }
+.vis .v-flat { animation: wobble 4.5s ease-in-out infinite; }
+.fresh .vis .v-flat { animation: popSpin 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards 0.2s, wobble 4.5s ease-in-out 0.9s infinite; }
+@keyframes wobble { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+@keyframes popSpin { from { opacity: 0; transform: scale(0.2) rotate(-200deg); } }
+.fresh .vis .v-clock .hand { transform-origin: 100px 100px; animation: sweep 1s cubic-bezier(0.3, 1.2, 0.5, 1) 0.2s backwards; }
+.fresh .vis .v-clock .hand.minute { animation-name: sweepFull; animation-duration: 1.3s; }
+@keyframes sweep { from { transform: rotate(calc(var(--a) * -1)); } }
+@keyframes sweepFull { from { transform: rotate(calc(var(--a) * -1 - 360deg)); } }
+.fresh .vis .v-ruler .obj, .fresh .vis .v-ruler .olbl { transform-box: fill-box; animation: slideIn 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.2s backwards; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-60px); } }
+.fresh .vis .v-angle .r2 { transform-origin: 40px 100px; animation: swing 0.9s cubic-bezier(0.3, 1.2, 0.5, 1) 0.2s backwards; }
+@keyframes swing { from { transform: rotate(var(--d)); } }
+
+/* results */
+.result .burst { display: inline-block; font-size: 3rem; animation: popIn 0.6s, bobY 2s ease-in-out 0.6s infinite; }
+.newSticker span { display: inline-block; animation: popSpin 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) 0.6s backwards, bobY 2.5s ease-in-out 1.4s infinite; }
+.stars span.on { display: inline-block; }
+
+/* confetti */
+.confetti { position: fixed; left: 50%; top: 40%; width: 0; height: 0; z-index: 60; pointer-events: none; }
+.confetti span { position: absolute; left: 0; top: 0; font-size: 22px; line-height: 1; animation: confettiFly 1.5s cubic-bezier(0.2, 0.6, 0.3, 1) forwards; }
+.confetti span.sq { width: 10px; height: 10px; border-radius: 2px; }
+@keyframes confettiFly {
+  0% { transform: translate(0, 0) rotate(0) scale(0.3); opacity: 1; }
+  40% { transform: translate(calc(var(--dx) * 0.75), var(--dy)) rotate(calc(var(--r) * 0.5)) scale(1.1); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 340px)) rotate(var(--r)) scale(0.8); opacity: 0; }
+}
