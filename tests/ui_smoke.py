@@ -53,7 +53,9 @@ try:
         while True:
             q = page.evaluate('window.__hk.q')
             if not q: break
-            if n == 0: page.screenshot(path=f'{shots}/03-placement-q1.png')
+            if n == 0:
+                page.screenshot(path=f'{shots}/03-placement-q1.png')
+                check(page.query_selector('#tbar') is None, 'placement must not show the clock')
             answer(page, right=(q['grade'] <= 4))
             n += 1
             check(n < 25, 'placement ran too long')
@@ -68,6 +70,11 @@ try:
         # Practice. Miss the first question to see the hint, then the retry.
         page.click('[data-act="start-practice"]')
         page.wait_for_selector('.qcard')
+        check(page.query_selector('#tbar') is not None, 'a P4 practice question should show the clock')
+        t1 = page.inner_text('#tnum')
+        page.wait_for_timeout(1300)
+        check(page.inner_text('#tnum') != t1 or page.inner_text('#tnum') == '⏰', 'the clock should count down')
+        page.screenshot(path=f'{shots}/04b-practice-clock.png')
         answer(page, right=False)
         page.wait_for_selector('.panel.hint')
         page.screenshot(path=f'{shots}/05-hint.png', full_page=True)
@@ -75,20 +82,27 @@ try:
         answer(page, right=True)
         page.wait_for_selector('.panel.ok')
         page.screenshot(path=f'{shots}/06-recovered.png')
+        check(page.query_selector('.panel.ok .bchip') is None, 'a right answer after the hint should not earn a speed bonus')
         page.click('[data-act="next"]')
         seen_fix = False
+        seen_bonus = False
         k = 0
         while k < 20:
             if not page.evaluate('window.__hk.q'): break
             if page.query_selector('.qcard.fix'): seen_fix = True
             answer(page, right=True)
+            if page.query_selector('.panel.ok .bchip'):
+                if not seen_bonus: page.screenshot(path=f'{shots}/06b-speed-bonus.png')
+                seen_bonus = True
             nxt = page.query_selector('[data-act="next"]')
             if nxt: nxt.click()
             k += 1
+        check(seen_bonus, 'a quick first-try answer should show a speed bonus chip')
         check(seen_fix, 'a missed question should return as a fix-it question')
         page.wait_for_selector('.result')
         page.wait_for_timeout(1500)
         page.screenshot(path=f'{shots}/07-round-result.png')
+        check('⚡' in page.inner_text('.result'), 'the round result should mention fast answers')
 
         # Language toggle and report.
         page.click('[data-act="report"]')
@@ -139,6 +153,15 @@ try:
         k.click('[data-act="start-practice"]')
         k.wait_for_selector('.qcard')
         k.screenshot(path=f'{shots}/15-k3-practice.png')
+        check(k.query_selector('#tbar') is None, 'kindergarten practice should have the clock off by default')
+        k.click('[data-act="quit"]')
+        k.wait_for_selector('.timerRow')
+        k.click('[data-act="timer"]')
+        k.screenshot(path=f'{shots}/16-k3-timer-on.png')
+        k.click('[data-act="start-practice"]')
+        k.wait_for_selector('.qcard')
+        check(k.query_selector('#tbar') is not None, 'the clock should appear once switched on')
+        k.screenshot(path=f'{shots}/17-k3-clock.png')
         b.close()
 finally:
     server.terminate()

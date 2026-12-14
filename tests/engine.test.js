@@ -1,9 +1,9 @@
 // Simulates children with a known true level to see how well placement finds it,
 // and checks the practice round keeps its promises.
 
-import { Placement, placementSummary, PracticeRound, roundSummary, recordAnswer, status } from '../js/engine.js';
+import { Placement, placementSummary, PracticeRound, roundSummary, recordAnswer, status, speedStatus, targetSecs, speedBonus } from '../js/engine.js';
 import { makeRng } from '../js/util.js';
-import { GRADE_MIN, GRADE_MAX } from '../js/skills/index.js';
+import { GRADE_MIN, GRADE_MAX, ALL_SKILLS, generate } from '../js/skills/index.js';
 
 let failures = 0;
 const check = (cond, msg) => { if (!cond) { failures++; console.error('FAIL', msg); } };
@@ -75,6 +75,45 @@ check(maxQ <= 18, 'placement should stay short');
   for (let i = 0; i < 6; i++) recordAnswer(st, 'x', true);
   check(status(st.x) === 'strong', 'recovers to strong');
   check(st.x.lvl === 3, 'level climbs with success');
+}
+
+// Timer targets and speed.
+{
+  let lo = 1e9, hi = 0;
+  for (const sk of ALL_SKILLS) {
+    for (const level of [1, 2, 3]) {
+      const q = generate(sk, level, makeRng(level * 31 + sk.grade + 9));
+      const t = targetSecs(q);
+      lo = Math.min(lo, t); hi = Math.max(hi, t);
+      check(Number.isInteger(t) && t >= 8 && t <= 120, `target ${t}s out of range for ${sk.id} L${level}`);
+    }
+  }
+  console.log(`Target times run from ${lo}s to ${hi}s.`);
+  check(speedBonus(0.4) === 5 && speedBonus(0.5) === 5 && speedBonus(0.8) === 3 && speedBonus(1) === 3 && speedBonus(1.01) === 0, 'speed bonus bands');
+
+  const st = {};
+  recordAnswer(st, 'x', true, undefined, 0.4);
+  recordAnswer(st, 'x', true, undefined, 0.5);
+  check(speedStatus(st.x) === null, 'speed needs three timed answers');
+  recordAnswer(st, 'x', true, undefined, 0.45);
+  check(speedStatus(st.x) === 'fast', 'three quick answers read as fast');
+  recordAnswer(st, 'x', false, 'some-tag', 5);
+  check(st.x.sp.length === 3, 'a wrong answer never adds a speed sample');
+  recordAnswer(st, 'x', true);
+  check(st.x.sp.length === 3, 'an untimed answer adds no speed sample');
+  const sl = {};
+  for (const r of [1.4, 1.8, 1.2, 1.6]) recordAnswer(sl, 'y', true, undefined, r);
+  check(speedStatus(sl.y) === 'slow', 'slow when the median is over target');
+  for (let i = 0; i < 10; i++) recordAnswer(sl, 'y', true, undefined, 0.8);
+  check(sl.y.sp.length === 6 && speedStatus(sl.y) === 'ok', 'only the last six samples are kept');
+
+  const round = new PracticeRound('maths', { grade: 3 }, {}, null, makeRng(5), 3);
+  round.next(); round.record({ firstTry: true, ratio: 0.4, secs: 6, bonus: 7, timed: true });
+  round.next(); round.record({ firstTry: true, ratio: 1.5, secs: 30, bonus: 0, timed: true });
+  round.next(); round.record({ firstTry: false, recovered: true, tag: 'x', timed: true });
+  const sum = roundSummary(round.results);
+  check(sum.xp === 10 + 7 + 10 + 5, `round xp should include bonus, got ${sum.xp}`);
+  check(sum.timedQs === 3 && sum.quick === 1 && sum.fastest === 6 && sum.bonusXp === 7, 'round speed summary');
 }
 
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }

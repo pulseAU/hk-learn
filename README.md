@@ -26,10 +26,17 @@ To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is
 | Slip tags | `js/tags.js` | Names the common wrong answers, e.g. forgetting to borrow when counting back across the hour. |
 | Placement | `js/engine.js` | Asks one question per skill at the child's year, probes the year above or below depending on the result, then re-asks anything missed so one slip is not read as a gap. Usually 10 to 14 questions, never more than 16. |
 | Practice | `js/engine.js` | Six questions weighted towards gaps and shaky skills, difficulty follows recent results. |
+| Beat the clock | `js/engine.js`, `js/app.js` | Practice rounds only. A bar counts down a target time per question. Right first time and inside the target earns +3 XP, inside half the target +5, and three right in a row earns +2 a question. Running out of time costs nothing, a right answer still scores. Placement is never timed. |
 | Pictures | `js/visuals.js` | SVG clock, fraction bars, coins, flat shapes, solids, ten frames, rulers, pictograms, bar charts, angles, and the timeline used in time hints. |
 | Screens | `js/app.js`, `css/style.css` | Single page app with hash routing. |
 
 Each generated question carries its own hint, worked explanation, and tagged wrong options, so the report can say what kind of mistake happened and not only that one did.
+
+### Timer notes
+
+- Target time comes from `targetSecs()` in `js/engine.js` (about 15s in kindergarten and P1 up to 45s in P6, scaled by level, answer type and whether there is a picture). A skill can set its own `secs`. These are starting guesses, not measured on children, so expect to tune them.
+- The clock is on by default from P1 and off for kindergarten, in line with the EDB guide's warning against drilling young children. A switch on the home screen turns it on or off for anyone.
+- Speed is stored per skill from the last six first-try right answers, and the parent report only labels a skill fast, good pace or slow after three timed answers. A fast wrong answer never counts as speed.
 
 ## Adding a skill
 

@@ -8,6 +8,7 @@ import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status, accuracy,
+  speedStatus, targetSecs, speedBonus, COMBO_AT, COMBO_BONUS,
   STICKERS, nextSticker, touchDay, recurringSlips, focusSkills,
 } from './engine.js';
 
@@ -32,6 +33,31 @@ const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 
 function persist() { save(S); }
+
+// Beat the clock. On by default from P1, off for kindergarten, and the child or parent can flip it.
+const timerOn = () => (S.timer != null ? S.timer : !!(S.profile && S.profile.grade >= 1));
+const timerCls = (frac) => (frac > 0.5 ? 'ok' : frac > 0.25 ? 'mid' : frac > 0 ? 'low' : 'out');
+const clockShown = () => !!(ui.q && ui.q.timed && ui.q.tries === 0 && ui.q.phase === 'answer');
+
+function paintTimer() {
+  const st = ui.q, bar = document.getElementById('tbar');
+  if (!st || !bar) return;
+  const left = Math.max(0, st.target - st.ms / 1000), frac = left / st.target;
+  bar.className = `tbar ${timerCls(frac)}`;
+  bar.firstElementChild.style.width = `${Math.round(frac * 100)}%`;
+  document.getElementById('tnum').textContent = left > 0 ? t('secsLeft', Math.ceil(left)) : '⏰';
+  document.getElementById('tmsg').textContent = left > 0 ? '' : t('timeUp');
+}
+
+// The clock only runs while a child is on their first try, and stops when the tab is hidden.
+let lastTick = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(now - lastTick, 400);
+  lastTick = now;
+  if (!session || !clockShown() || document.hidden) return;
+  ui.q.ms += dt;
+  paintTimer();
+}, 100);
 
 function shell(inner, cls = '') {
   document.documentElement.lang = getLang() === 'zh' ? 'zh-Hant-HK' : 'en-HK';
@@ -102,7 +128,7 @@ function renderHome() {
       <h3>${esc(gradeName(g))}${g === p.grade ? ' <span class="star">★</span>' : ''}</h3>
       <div class="tiles">${skills.map((s) => {
         const st = status(S.stats[s.id]);
-        return `<button class="tile st-${st}" data-act="drill" data-id="${s.id}"><span class="tn">${esc(L(s.name))}</span><span class="ts">${esc(statusLabel(st))}</span></button>`;
+        return `<button class="tile st-${st}" data-act="drill" data-id="${s.id}"><span class="tn">${esc(L(s.name))}</span><span class="ts">${esc(statusLabel(st))}${speedStatus(S.stats[s.id]) === 'fast' ? ' ⚡' : ''}</span></button>`;
       }).join('')}</div></div>`;
   }).join('');
 
@@ -133,6 +159,11 @@ function renderHome() {
            <button class="btn soft" data-act="start-placement"><b>${esc(t('retest'))}</b></button>`
         : `<button class="btn primary big" data-act="start-placement"><b>${esc(t('findLevel'))}</b><small>${esc(t('findLevelSub'))}</small></button>
            <button class="btn soft" data-act="start-practice"><b>${esc(t('practice'))}</b></button>`}
+    </section>
+
+    <section class="timerRow">
+      <div><b>⏱ ${esc(t('timerTitle'))}</b><small>${esc(timerOn() ? t('timerSub') : t('timerSubOff'))}</small></div>
+      <button class="switch ${timerOn() ? 'on' : ''}" data-act="timer" role="switch" aria-checked="${timerOn()}" aria-label="${esc(t('timerTitle'))}"><span>${esc(timerOn() ? t('timerOn') : t('timerOff'))}</span></button>
     </section>
 
     <section class="card">
@@ -172,7 +203,7 @@ function startSession(mode, only = null) {
 function renderQuestion() {
   const q = session.engine.next();
   if (!q) return finishSession();
-  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0 };
+  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: session.mode !== 'placement' && timerOn(), ms: 0, target: targetSecs(q) };
   drawQuestion();
 }
 
@@ -222,7 +253,7 @@ function drawQuestion() {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
       <div class="actions"><button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button></div>`;
   } else if (st.phase === 'correct') {
-    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${esc(S.profile.avatar)}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span></div></div>
+    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${esc(S.profile.avatar)}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
       <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
@@ -237,6 +268,8 @@ function drawQuestion() {
     <div class="qhead">
       <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
+      ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
+      ${session.mode !== 'placement' && (session.combo || 0) >= 2 ? `<div class="combo">${esc(t('comboChip', session.combo))}</div>` : ''}
     </div>
     <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''}">
       <h1 class="qtext">${rich(L(q.text))}</h1>
@@ -246,6 +279,7 @@ function drawQuestion() {
     ${panel}
     ${session.mode === 'placement' ? `<p class="tiny muted center">${esc(t('placementNote'))}</p>` : ''}
     <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>`, 'quiz');
+  if (clockShown()) paintTimer();
 }
 
 function evaluate(unsure = false) {
@@ -283,24 +317,32 @@ function resolve(correct, tag) {
   let gain = 0;
   if (st.tries === 1) {
     if (correct) {
-      e.record({ firstTry: true });
-      recordAnswer(S.stats, q.skillId, true);
-      gain = fix ? 15 : 10;
+      const secs = st.timed ? Math.round((st.ms / 1000) * 10) / 10 : null;
+      const ratio = st.timed ? secs / st.target : null;
+      const sb = ratio != null ? speedBonus(ratio) : 0;
+      session.combo = (session.combo || 0) + 1;
+      const cb = session.combo >= COMBO_AT ? COMBO_BONUS : 0;
+      e.record({ firstTry: true, ratio, secs, bonus: sb + cb, timed: st.timed });
+      recordAnswer(S.stats, q.skillId, true, undefined, ratio);
+      gain = (fix ? 15 : 10) + sb + cb;
+      st.sb = sb;
+      st.cb = cb;
       st.phase = 'correct';
       st.msg = fix ? t('gotItNow') : pick(t('good'), hashCode(q.id));
     } else {
+      session.combo = 0;
       st.firstTag = tag;
       st.phase = 'hint';
     }
   } else if (correct) {
-    e.record({ firstTry: false, recovered: true, tag: st.firstTag });
+    e.record({ firstTry: false, recovered: true, tag: st.firstTag, timed: st.timed });
     recordAnswer(S.stats, q.skillId, false, st.firstTag);
     gain = 5;
     st.phase = 'correct';
     st.msg = t('gotItNow');
   } else {
     const tg = st.firstTag || tag;
-    e.record({ firstTry: false, recovered: false, tag: tg });
+    e.record({ firstTry: false, recovered: false, tag: tg, timed: st.timed });
     recordAnswer(S.stats, q.skillId, false, tg);
     st.phase = 'final';
   }
@@ -330,7 +372,11 @@ function finishSession() {
     const sum = roundSummary(e.results);
     S.rounds++;
     S.days = touchDay(S.days);
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only };
+    // A personal best only counts for full rounds, and not the very first one.
+    const prev = S.best || 0;
+    const isBest = !session.only && prev > 0 && sum.xp > prev;
+    if (!session.only) S.best = Math.max(prev, sum.xp);
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0 };
   }
   persist();
   session = null;
@@ -370,7 +416,10 @@ function renderResult() {
       <h1>${esc(t('roundDone'))}</h1>
       <p class="big">${esc(t('firstTry', s.first, s.total))}</p>
       ${s.fixTotal ? `<p class="muted">${esc(t('fixedLine', s.fixed, s.fixTotal))}</p>` : ''}
+      ${s.timedQs ? `<p class="muted">⚡ ${esc(t('quickLine', s.quick, s.timedQs))}${s.fastest != null ? ' · ' + esc(t('fastestLine', s.fastest)) : ''}</p>` : ''}
       <p class="xpgain big2">${esc(t('xpGain', s.xp))}</p>
+      ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
+      ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
@@ -405,10 +454,20 @@ function renderReport() {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="rgrade"><h4>${esc(gradeName(g))}</h4>${skills.map((s) => {
       const stt = S.stats[s.id], st = status(stt), acc = accuracy(stt);
-      const detail = stt && stt.hist.length ? t('recent', stt.hist.reduce((a, b) => a + b, 0), stt.hist.length) : t('notTried');
+      const spd = speedStatus(stt);
+      const detail = (stt && stt.hist.length ? t('recent', stt.hist.reduce((a, b) => a + b, 0), stt.hist.length) : t('notTried')) + (spd ? ` · ${spd === 'fast' ? '⚡ ' + t('speedFast') : spd === 'slow' ? '🐢 ' + t('speedSlow') : t('speedOk')}` : '');
       return `<div class="rskill"><div><b>${esc(L(s.name))}</b><small>${esc(L(STRANDS[s.strand]))} · ${esc(detail)}</small></div><span class="lg st-${st}">${esc(statusLabel(st))}</span></div>`;
     }).join('')}</div>`;
   }).join('');
+
+  const timedSkills = subj.skills.map((s) => ({ s, v: speedStatus(S.stats[s.id]) })).filter((x) => x.v);
+  const group = (v, cls) => {
+    const xs = timedSkills.filter((x) => x.v === v);
+    return xs.length ? `<div class="spgroup"><span class="lg ${cls}">${esc(v === 'fast' ? t('speedFast') : v === 'slow' ? t('speedSlow') : t('speedOk'))}</span> ${xs.map((x) => `<b>${esc(L(x.s.name))}</b> <small>(${esc(gradeName(x.s.grade))})</small>`).join(getLang() === 'zh' ? '、' : ', ')}</div>` : '';
+  };
+  const speedBlock = timedSkills.length
+    ? group('fast', 'st-strong') + group('ok', 'st-early') + group('slow', 'st-shaky') + (timedSkills.some((x) => x.v === 'slow') ? `<p class="tiny muted">${esc(t('speedSlowHint'))}</p>` : '')
+    : `<p class="muted">${esc(t('speedNone'))}</p>`;
 
   shell(`
     <section class="card report">
@@ -425,6 +484,12 @@ function renderReport() {
     <section class="card">
       <h2>${esc(t('slips'))}</h2>
       ${slips.length ? `<ul class="plain">${slips.map((x) => `<li><b>${esc(L(SKILL_BY_ID[x.skillId].name))}</b><br>${esc(childName())}${getLang() === 'zh' ? '' : ' '}${esc(L(TAGS[x.tag]))} <small class="muted">(${esc(t('slipTimes', x.n))})</small></li>`).join('')}</ul>` : `<p class="muted">${esc(t('slipsEmpty'))}</p>`}
+    </section>
+
+    <section class="card">
+      <h2>⏱ ${esc(t('speedTitle'))}</h2>
+      <p class="muted">${esc(t('speedSub'))}</p>
+      ${speedBlock}
     </section>
 
     <section class="card"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
@@ -465,6 +530,7 @@ app.addEventListener('click', (ev) => {
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
+    case 'timer': S.timer = !timerOn(); persist(); return renderHome();
     case 'home': return go('#home');
     case 'report': return go('#report');
     case 'print': return window.print();

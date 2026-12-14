@@ -13,8 +13,14 @@ import { today } from './store.js';
 
 export const newStat = () => ({ att: 0, cor: 0, hist: [], lvl: 2, run: 0, tags: {}, last: null });
 
-export function recordAnswer(stats, skillId, correct, tag) {
+// `ratio` is time taken divided by the target time. Only answers that were right first time
+// and timed are passed in, so a fast guess never counts as speed.
+export function recordAnswer(stats, skillId, correct, tag, ratio = null) {
   const s = (stats[skillId] ||= newStat());
+  if (ratio != null && correct) {
+    (s.sp ||= []).push(Math.round(ratio * 100) / 100);
+    if (s.sp.length > 6) s.sp.shift();
+  }
   s.att++;
   if (correct) s.cor++;
   s.hist.push(correct ? 1 : 0);
@@ -39,6 +45,36 @@ export function status(stat) {
   const acc = h.reduce((a, b) => a + b, 0) / h.length;
   return acc >= 0.8 ? 'strong' : acc >= 0.5 ? 'shaky' : 'gap';
 }
+
+// fast | ok | slow, from the last few timed first-try answers. Needs three before it says anything.
+export function speedStatus(stat) {
+  const sp = stat && stat.sp;
+  if (!sp || sp.length < 3) return null;
+  const sorted = sp.slice().sort((a, b) => a - b);
+  const med = sorted[Math.floor(sorted.length / 2)];
+  return med <= 0.6 ? 'fast' : med <= 1 ? 'ok' : 'slow';
+}
+
+// Seconds a child gets to earn the speed bonus. These are starting guesses, not measured on children.
+// A skill can set its own `secs` to override.
+export function targetSecs(q) {
+  const skill = SKILL_BY_ID[q.skillId];
+  if (skill && skill.secs) return skill.secs;
+  const g = q.grade;
+  const base = g <= 0 ? 15 : g === 1 ? 15 : g === 2 ? 20 : g === 3 ? 25 : g === 4 ? 30 : g === 5 ? 40 : 45;
+  const lv = q.level === 1 ? 0.8 : q.level === 3 ? 1.4 : 1;
+  const kind = q.kind === 'number' ? 1.2 : 1;
+  const vis = q.visual ? 1.2 : 1;
+  return Math.min(75, Math.max(8, Math.round(base * lv * kind * vis)));
+}
+
+// Bonus XP for a first-try right answer. Quick earns 3, very quick earns 5. Base XP is 10, so accuracy still counts most.
+export function speedBonus(ratio) {
+  return ratio <= 0.5 ? 5 : ratio <= 1 ? 3 : 0;
+}
+
+export const COMBO_AT = 3;
+export const COMBO_BONUS = 2;
 
 export const accuracy = (stat) => (stat && stat.hist.length ? stat.hist.reduce((a, b) => a + b, 0) / stat.hist.length : null);
 
@@ -182,10 +218,10 @@ export class PracticeRound {
   }
 
   // firstTry: right on the first attempt. recovered: right after the hint.
-  record({ firstTry, recovered = false, tag }) {
+  record({ firstTry, recovered = false, tag, ratio = null, secs = null, bonus = 0, timed = false }) {
     const q = this.cur;
     const kind = q.item.kind;
-    this.results.push({ skillId: q.skillId, kind, firstTry, recovered, tag, level: q.level });
+    this.results.push({ skillId: q.skillId, kind, firstTry, recovered, tag, level: q.level, ratio, secs, bonus, timed });
     if (!firstTry && kind !== 'fix') {
       // A fresh question on the same skill a couple of turns later, to see if it stuck.
       this.queue.splice(Math.min(this.queue.length, 2), 0, { skill: q.item.skill, level: q.item.level, kind: 'fix' });
@@ -199,16 +235,24 @@ export class PracticeRound {
 }
 
 export function roundSummary(results) {
-  let xp = 0, first = 0, fixed = 0, fixTotal = 0;
+  let xp = 0, first = 0, fixed = 0, fixTotal = 0, timed = 0, timedQs = 0, quick = 0, bonusXp = 0, fastest = null;
   const mains = results.filter((r) => r.kind !== 'fix');
   for (const r of results) {
+    if (r.timed) timedQs++;
+    if (r.firstTry && r.ratio != null) {
+      timed++;
+      if (r.ratio <= 1) quick++;
+      if (fastest == null || r.secs < fastest) fastest = r.secs;
+    }
+    bonusXp += r.bonus || 0;
+    xp += r.bonus || 0;
     if (r.firstTry) { xp += r.kind === 'fix' ? 15 : 10; if (r.kind !== 'fix') first++; }
     else if (r.recovered) xp += 5;
     if (r.kind === 'fix') { fixTotal++; if (r.firstTry) fixed++; }
   }
   const acc = mains.length ? first / mains.length : 0;
   const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
-  return { xp, first, total: mains.length, fixed, fixTotal, stars };
+  return { xp, first, total: mains.length, fixed, fixTotal, stars, timed, timedQs, quick, bonusXp, fastest };
 }
 
 // ---------------------------------------------------------------- rewards
