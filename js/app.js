@@ -265,7 +265,6 @@ function renderWelcome() {
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
       </div>
-      ${editing ? '' : `<p class="tiny muted">${esc(t('comingSoon'))}</p>`}
     </section>`);
 }
 
