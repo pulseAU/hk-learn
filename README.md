@@ -53,13 +53,16 @@ How the banks were checked. The generator test checks the same things as for mat
 
 ### The buddy
 
-Each child picks an animal that idles and moves on every screen. Practice earns coins, and coins look after it.
+Each child picks an animal. The six animals are drawn as layered, shaded vector characters in `js/pets.js` (no images, no emoji). They breathe, blink, look around and move their ears and tails, and each one has its own flourishes. Hats, clothes, food icons and the seven rooms are drawn the same way, and growing up adds a scarf, a badge and a glow.
 
-- **Earning.** A first try right answer pays 2 coins. Speed adds 1, a combo adds 1, and a fix it question adds 1. Getting it right after a hint pays 1. The first finished round or placement of each day pays 5.
+Practice earns coins, and coins look after the buddy.
+
+- **Earning.** A first try right answer pays 2 coins. Speed adds 1, a combo adds 1, and a fix it question adds 1. Getting it right after a hint pays 1. Streak milestones at 5, 10, 15 and 20 in a row pay 3, 5, 8 and 12 extra. The first finished round or placement of each day pays 5.
+- **Reactions.** Every right answer makes the buddy jump in a speech bubble. A streak turns the jump into a flip, and a milestone adds a bigger burst and confetti. Coins fly from the buddy into the purse at the top, and a streak bar shows how far off the next bonus is. A wrong answer only gets a gentle head tilt. Short synthesised sounds go with each (a switch in the header turns them off, no audio files).
 - **Spending.** Food (6 items) raises Power and fills the tummy bar. Hats and clothes (8) and rooms (7) are bought once and kept. Growing up (Baby, Rookie, Hero, Legend) needs enough total XP and coins. Power is XP divided by 10, plus what the buddy has eaten.
-- **Gentle by design.** Nothing is ever taken away. The tummy bar falls slowly and never below 20. After two or more days away the buddy just gets sleepy, then cheers when practice starts again.
+- **Gentle by design.** Nothing is ever taken away. The tummy bar falls slowly and never below 20. After two or more days away the buddy just gets sleepy, then cheers when practice starts again. Rewards depend on skill and effort, never on chance.
 
-The rules live in `js/buddy.js` and are checked by `tests/buddy.test.js`. Prices, items and stage thresholds are all in that one file.
+Game rules are in `js/buddy.js` and checked by `tests/buddy.test.js`. Prices, items, stage thresholds and milestones are all in that one file. The animals are drawn, not photographed, so they are polished illustrations rather than photo realistic.
 
 ### Bands and HKDSE levels
 

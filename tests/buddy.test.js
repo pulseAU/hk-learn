@@ -11,6 +11,8 @@ check(B.coinsForAnswer({ firstTry: true, speed: 3 }) === 3, 'quick adds 1');
 check(B.coinsForAnswer({ firstTry: true, speed: 3, combo: 2, fix: true }) === 5, 'quick, combo and fix it add up to 5');
 check(B.coinsForAnswer({ firstTry: false }) === 1, 'right after a hint is 1');
 
+check(B.milestoneCoins(5) === 3 && B.milestoneCoins(10) === 5 && B.milestoneCoins(4) === 0 && B.milestoneCoins(20) === 12, 'streak milestones pay 3, 5, 8 and 12');
+
 // feeding
 let b = { ...B.newBuddy(), coins: 10 };
 let r = B.feed(b, 'apple', 1000);

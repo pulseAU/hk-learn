@@ -82,7 +82,7 @@ try:
         answer(page, right=True)
         page.wait_for_selector('.panel.ok')
         page.screenshot(path=f'{shots}/06-recovered.png')
-        check(page.query_selector('.panel.ok .bchip') is None, 'a right answer after the hint should not earn a speed bonus')
+        check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a speed bonus')
         page.click('[data-act="next"]')
         seen_fix = False
         seen_bonus = False
@@ -91,7 +91,7 @@ try:
             if not page.evaluate('window.__hk.q'): break
             if page.query_selector('.qcard.fix'): seen_fix = True
             answer(page, right=True)
-            if page.query_selector('.panel.ok .bchip'):
+            if page.query_selector('.panel.ok .rw.sp'):
                 if not seen_bonus: page.screenshot(path=f'{shots}/06b-speed-bonus.png')
                 seen_bonus = True
             nxt = page.query_selector('[data-act="next"]')
@@ -321,7 +321,7 @@ try:
         bp.wait_for_selector('.qcard')
         answer(bp, right=True)
         bp.wait_for_selector('.panel.ok')
-        check(bp.query_selector('.coingain') is not None, 'a right answer should show the coins earned')
+        check(bp.query_selector('.rw.cn') is not None, 'a right answer should show the coins earned')
         coins_now = bp.evaluate('window.__hk.state')['buddy']['coins']
         check(coins_now >= 2, f'a first try right answer earns at least 2 coins, got {coins_now}')
         bp.click('[data-act="next"]')
@@ -354,7 +354,7 @@ try:
         bp.wait_for_selector('.btabs')
         bp.click('[data-act="buddy-tab"][data-id="hats"]')
         bp.click('[data-act="hat"][data-id="crown"]')
-        bp.wait_for_selector('.bud .wear')
+        bp.wait_for_selector('.scene .hatg')
         bp.click('[data-act="buddy-tab"][data-id="rooms"]')
         bp.click('[data-act="room"][data-id="space"]')
         bp.click('[data-act="buddy-tab"][data-id="grow"]')
@@ -367,7 +367,7 @@ try:
         check(fin['hat'] == 'crown' and fin['room'] == 'space' and fin['stage'] == 2, f'hat, room and stage should be saved, got {fin}')
         bp.reload()
         bp.wait_for_selector('.scene.room-space')
-        check(bp.query_selector('.scene .bud .wear') is not None, 'the hat should still show after a reload')
+        check(bp.query_selector('.scene .hatg') is not None, 'the hat should still show after a reload')
         bp.wait_for_timeout(900)
         bp.screenshot(path=f'{shots}/46-buddy-home.png', full_page=True)
 

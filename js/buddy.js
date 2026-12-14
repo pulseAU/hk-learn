@@ -5,10 +5,10 @@
 import { bi } from './util.js';
 
 export const STAGES = [
-  { id: 0, xp: 0, cost: 0, scale: 0.82, name: bi('寶寶', 'Baby') },
-  { id: 1, xp: 150, cost: 40, scale: 1, name: bi('小勇士', 'Rookie') },
-  { id: 2, xp: 500, cost: 100, scale: 1.12, name: bi('英雄', 'Hero') },
-  { id: 3, xp: 1200, cost: 200, scale: 1.24, name: bi('傳奇', 'Legend') },
+  { id: 0, xp: 0, cost: 0, scale: 0.8, name: bi('寶寶', 'Baby') },
+  { id: 1, xp: 150, cost: 40, scale: 0.9, name: bi('小勇士', 'Rookie') },
+  { id: 2, xp: 500, cost: 100, scale: 1, name: bi('英雄', 'Hero') },
+  { id: 3, xp: 1200, cost: 200, scale: 1.08, name: bi('傳奇', 'Legend') },
 ];
 
 // power is what feeding adds, full is how much it fills the tummy bar (0 to 100)
@@ -62,6 +62,10 @@ export function coinsForAnswer({ firstTry, speed = 0, combo = 0, fix = false }) 
   return 2 + (speed > 0 ? 1 : 0) + (combo > 0 ? 1 : 0) + (fix ? 1 : 0);
 }
 export const DAILY_BONUS = 5;
+
+// Streak milestones pay a bonus the moment the streak reaches them, so keeping a run going feels worth it.
+export const MILESTONES = { 5: 3, 10: 5, 15: 8, 20: 12 };
+export const milestoneCoins = (combo) => MILESTONES[combo] || 0;
 
 export function earn(b, n) {
   return { ...b, coins: b.coins + n };

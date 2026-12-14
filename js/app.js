@@ -7,6 +7,8 @@ import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
 import * as B from './buddy.js';
+import * as Pets from './pets.js';
+import * as Sfx from './sfx.js';
 import { bi } from './util.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status, accuracy,
@@ -24,15 +26,20 @@ let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {
 
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
-// A buddy is its emoji inside a span that carries its own idle animation (each animal moves differently).
-// opts: { hat, stage, sleepy } dress it for the stage it has grown to, what it wears and how awake it is.
+// A buddy is a drawn character (js/pets.js) inside a span. The profile still stores the old emoji as the
+// key, so existing children keep the animal they picked.
+// opts: { hat, stage, sleepy, state } dress it for the stage it has grown to, what it wears and how awake it is.
+const speciesOf = (a) => Pets.SPECIES[Math.max(0, AVATARS.indexOf(a))];
 const buddy = (a, extra = '', opts = {}) => {
-  const h = opts.hat ? B.hat(opts.hat) : null;
   const stage = opts.stage || 0;
-  const cls = `bud bud${Math.max(0, AVATARS.indexOf(a))} ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}${opts.sleepy ? ' sleepy' : ''}`;
-  return `<span class="${cls}" style="--s:${B.STAGES[stage].scale}" aria-hidden="true">${esc(a)}${h ? `<i class="wear on${h.pos === 'top' ? 'head' : 'face'}">${h.emoji}</i>` : ''}${opts.sleepy ? '<i class="zzz">💤</i>' : ''}</span>`;
+  const idx = Math.max(0, AVATARS.indexOf(a));
+  const state = opts.sleepy ? 'sleepy' : opts.state || 'idle';
+  const cls = `bud ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}`;
+  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
 };
-const myBuddy = (extra = '') => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy' });
+const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
+const CI = Pets.coinIcon();
+const FI = Pets.flameIcon();
 
 const BT = {
   tummy: bi('飽肚度', 'Tummy'),
@@ -66,18 +73,20 @@ const BT = {
   yum: bi('好味！', 'Yum!'),
   grew: (n) => bi(`長大了，變成${n}！`, `Grew up into a ${n}!`),
   daily: bi('今日第一課獎勵', 'First round today'),
+  streak: bi('連勝', 'Streak'),
+  bonusAt: (n) => bi(`${n} 題有獎`, `Bonus at ${n}`),
+  milestone: (n, c) => bi(`連續答對 ${n} 題！額外 +${c} 金幣`, `${n} in a row! +${c} bonus coins`),
   coinsEarned: (n) => bi(`+${n} 金幣`, `+${n} coins`),
 };
 const bt = (k, ...a) => L(typeof BT[k] === 'function' ? BT[k](...a) : BT[k]);
 
-// A small stage with the buddy standing on it. The room sets the sky and ground, the decor floats about.
+// A small stage with the buddy standing on it. The room is a drawn scene that moves gently.
 const sceneHtml = (kind) => {
   const r = B.room(S.buddy.room);
   const mood = B.mood(S.buddy, S.days.last);
-  return `<div class="scene ${kind} room-${r.id} mood-${mood}" style="background:${r.bg}">
-    ${r.decor.map((d, i) => `<i class="decor d${i}">${d}</i>`).join('')}
-    <button class="sceneBud" data-act="cheer" aria-label="${esc(bt('title'))}">${myBuddy('xl')}</button>
-    <span class="ground"></span>
+  return `<div class="scene ${kind} room-${r.id} mood-${mood}">
+    ${Pets.roomSvg(r.id)}
+    <button class="sceneBud petwrap" data-act="cheer" aria-label="${esc(bt('title'))}">${myBuddy('xl')}<span class="pfx"></span></button>
   </div>`;
 };
 
@@ -163,7 +172,6 @@ function tapCount(el) {
   el.classList.add('tapped');
 }
 
-const CONFETTI = ['⭐', '✨', '🎉', '💫', '🌟', '🎈'];
 function confetti(n = 14, power = 1) {
   if (reduceMotion()) return;
   const host = document.createElement('div');
@@ -175,8 +183,9 @@ function confetti(n = 14, power = 1) {
     b.style.setProperty('--dy', `${(-70 - Math.random() * 150 * power).toFixed(0)}px`);
     b.style.setProperty('--r', `${(Math.random() * 720 - 360).toFixed(0)}deg`);
     b.style.animationDelay = `${(Math.random() * 0.12).toFixed(2)}s`;
-    if (i % 3 === 0) b.className = 'sq', b.style.background = ['#3b82f6', '#f43f5e', '#f5b301', '#22c55e', '#a855f7'][i % 5];
-    else b.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+    const col = ['#3b82f6', '#f43f5e', '#f5b301', '#22c55e', '#a855f7', '#06b6d4'][i % 6];
+    if (i % 4 === 3) b.innerHTML = Pets.starIcon('', col), b.className = 'st';
+    else b.className = i % 4 === 2 ? 'ci' : 'sq', b.style.background = col;
     host.appendChild(b);
   }
   document.body.appendChild(host);
@@ -235,16 +244,20 @@ setInterval(() => {
   paintTimer();
 }, 100);
 
+const soundIcon = () => Sfx.isOn()
+  ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
 function shell(inner, cls = '') {
   const enter = ui.enter;
   ui.enter = false;
   if (enter) cls += ' enter';
   document.documentElement.lang = getLang() === 'zh' ? 'zh-Hant-HK' : 'en-HK';
   document.title = t('appName');
-  app.innerHTML = `
+  app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <a class="brand" href="#home"><span class="logo">🧮</span><span>${esc(t('appName'))}</span></a>
-      <div class="top-actions"><button class="chip-btn" data-act="lang" aria-label="Language">${esc(t('langToggle'))}</button></div>
+      <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="Sound">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="Language">${esc(t('langToggle'))}</button></div>
     </header>
     <main class="screen ${cls}">${inner}</main>`;
   window.scrollTo(0, 0);
@@ -319,7 +332,7 @@ function renderWelcome() {
       <div class="field"><span>${esc(t('yourGrade'))}</span>
         ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
-        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${buddy(a, 'lg')}</button>`).join('')}</div></div>
+        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${buddy(a, 'lg')}<span class="bname">${esc(L(bi(...Pets.speciesName(speciesOf(a)))))}</span></button>`).join('')}</div></div>
       <div class="row">
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
@@ -361,7 +374,7 @@ function renderHome() {
         <p class="muted">${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</p>
       </div>
       <div class="bchips">
-        <span class="chip cash">🪙 ${S.buddy.coins}</span>
+        <span class="chip cash">${CI} ${S.buddy.coins}</span>
         <span class="chip">💪 ${B.power(S.buddy, S.xp)}</span>
         <span class="chip tummy" title="${esc(L(BT.tummy))}"><i style="width:${B.fullness(S.buddy)}%"></i></span>
         <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
@@ -478,8 +491,11 @@ function drawQuestion() {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
       <div class="actions"><button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button></div>`;
   } else if (st.phase === 'correct') {
-    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${myBuddy('md')}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span> <span class="coingain">🪙 +${st.coins || 0}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
-      <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
+    panel = `<div class="panel ok" aria-live="polite"><span class="petwrap celebrate" id="celebrate">${myBuddy('md', 'happy')}<span class="pfx"></span></span>
+        <div class="bubble"><b>${esc(st.msg)}</b>
+          <div class="rewards"><span class="rw xp">${esc(t('xpGain', st.gain))}</span><span class="rw cn">${CI} +${st.coins || 0}</span>${st.sb ? `<span class="rw sp">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="rw sp">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>
+          ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>
+      <div class="actions"><button class="btn primary big pulse" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
       <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
@@ -494,7 +510,7 @@ function drawQuestion() {
       <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
-      ${session.mode !== 'placement' && (session.combo || 0) >= 2 ? `<div class="combo">${esc(t('comboChip', session.combo))}</div>` : ''}
+      ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
     <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
       ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
@@ -507,9 +523,111 @@ function drawQuestion() {
     <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>`, `quiz ${fresh ? 'fresh' : ''}`);
   applyTaps();
   if (clockShown()) paintTimer();
-  if (fx === 'ok') confetti(st.sb || st.cb ? 30 : 14, st.sb || st.cb ? 1.3 : 1);
+  if (fx === 'ok' && session.mode !== 'placement') celebrate(st);
+  if (fx === 'bad' && session.mode !== 'placement') { react(document.getElementById('hudPet'), 'oops'); Sfx.oops(); }
+  if (fx === 'ok' && (st.sb || st.cb)) confetti(st.cb ? 26 : 16, 1.2);
   if (fx === 'ok' && navigator.vibrate) navigator.vibrate(25);
   if (fx === 'bad' && navigator.vibrate) navigator.vibrate([30, 40, 30]);
+}
+
+// ---------------------------------------------------------------- pet reactions
+
+const reduceMotionNow = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HEART = (c) => `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z" fill="${c}"/></svg>`;
+
+// Plays one of the reaction animations (r-ok, r-streak, r-wow, r-oops, r-grow) on a .petwrap.
+function react(el, kind) {
+  if (!el || reduceMotionNow()) return;
+  const all = ['r-ok', 'r-streak', 'r-wow', 'r-oops', 'r-grow'];
+  el.classList.remove(...all);
+  void el.offsetWidth;
+  el.classList.add('r-' + kind);
+  const done = (e) => { if (e.target !== el) return; el.classList.remove('r-' + kind); el.removeEventListener('animationend', done); };
+  el.addEventListener('animationend', done);
+}
+
+// A puff of stars or hearts around a pet.
+function burst(host, n = 8, power = 1, kind = 'star') {
+  const fxHost = host && host.querySelector('.pfx');
+  if (!fxHost || reduceMotionNow()) return;
+  const cols = ['#ffd23f', '#ff8fd0', '#7fd6ff', '#b79cff', '#7ee0a2', '#ff9a5c'];
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+    const d = (46 + Math.random() * 46) * power;
+    const el = document.createElement('i');
+    el.innerHTML = kind === 'heart' ? HEART(i % 2 ? '#ff6b9a' : '#ff9ec0') : Pets.starIcon('', cols[i % cols.length]);
+    fxHost.appendChild(el);
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d - 24 * power;
+    const anim = el.animate([
+      { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 0 },
+      { opacity: 1, offset: 0.22 },
+      { transform: `translate(${dx}px,${dy}px) scale(${0.7 + Math.random() * 0.8}) rotate(${(Math.random() - 0.5) * 260}deg)`, opacity: 0 },
+    ], { duration: 850 + Math.random() * 450, easing: 'cubic-bezier(.2,.8,.3,1)', delay: Math.random() * 140 });
+    anim.onfinish = () => el.remove();
+  }
+}
+
+// Coins leave the buddy and land in the purse at the top, and the number counts up as they arrive.
+function flyCoins(from, n) {
+  const to = document.getElementById('hudCoins');
+  const total = S.buddy.coins;
+  const setNum = (v) => { const cur = document.getElementById('hudCoins'); if (cur) cur.querySelector('b').textContent = v; };
+  if (!from || !to || reduceMotionNow() || n <= 0) { setNum(total); return; }
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const sx = a.left + a.width / 2, sy = a.top + a.height * 0.35, ex = b.left + 20, ey = b.top + b.height / 2;
+  const k = Math.min(n, 7);
+  let shown = total - n;
+  for (let i = 0; i < k; i++) {
+    const chunk = Math.floor(n / k) + (i < n % k ? 1 : 0);
+    const el = document.createElement('div');
+    el.className = 'flycoin';
+    el.innerHTML = CI;
+    document.body.appendChild(el);
+    const mx = sx + (ex - sx) * 0.4 + (Math.random() - 0.5) * 90, my = Math.min(sy, ey) - 50 - Math.random() * 40;
+    const anim = el.animate([
+      { transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 },
+      { transform: `translate(${mx}px,${my}px) scale(1.15)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(${ex}px,${ey}px) scale(.7)`, opacity: 1 },
+    ], { duration: 780, delay: 260 + i * 90, easing: 'cubic-bezier(.4,.1,.5,1)', fill: 'backwards' });
+    anim.onfinish = () => {
+      el.remove();
+      shown += chunk;
+      setNum(shown);
+      const cur = document.getElementById('hudCoins');
+      if (cur) { cur.classList.remove('pop'); void cur.offsetWidth; cur.classList.add('pop'); }
+      if (i === 0 || i === k - 1) Sfx.coin();
+      if (i === k - 1) setNum(total);
+    };
+  }
+}
+
+// What happens when a question is answered right, scaled to how well the child is doing.
+function celebrate(st) {
+  const pet = document.getElementById('celebrate');
+  const kind = st.milestone ? 'wow' : st.cb ? 'streak' : 'ok';
+  react(pet, kind);
+  burst(pet, kind === 'wow' ? 18 : kind === 'streak' ? 12 : 7, kind === 'wow' ? 1.5 : 1);
+  if (kind === 'wow') { confetti(70, 1.7); Sfx.streak(st.combo); }
+  else if (kind === 'streak') Sfx.streak(st.combo);
+  else Sfx.ok(st.combo);
+  const sc = document.getElementById('hudStreak');
+  if (sc) { sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); }
+  flyCoins(pet, st.coins || 0);
+}
+
+// The strip above a question. The buddy watches, the purse fills, the streak builds toward a bonus.
+function hudHtml(st, fx) {
+  const c = session.combo || 0;
+  const startCoins = fx === 'ok' ? S.buddy.coins - (st.coins || 0) : S.buddy.coins;
+  const next = [5, 10, 15, 20].find((m) => m > c);
+  const prev = [0, 5, 10, 15].filter((m) => m <= c).pop() || 0;
+  const pct = next ? Math.round(((c - prev) / (next - prev)) * 100) : 100;
+  return `<div class="hud">
+    <span class="petwrap hudPet" id="hudPet">${myBuddy('hud')}<span class="pfx"></span></span>
+    <span class="chip cash" id="hudCoins">${CI}<b>${startCoins}</b></span>
+    <span class="streakChip ${c >= 2 ? 'on' : ''} ${c >= 5 ? 'hot' : ''}" id="hudStreak">${FI}<b>${c}</b>
+      <span class="sbar"><u style="width:${pct}%"></u></span><small>${next ? esc(bt('bonusAt', next)) : ''}</small></span>
+  </div>`;
 }
 
 function evaluate(unsure = false) {
@@ -552,10 +670,12 @@ function resolve(correct, tag) {
       const sb = ratio != null ? speedBonus(ratio) : 0;
       session.combo = (session.combo || 0) + 1;
       const cb = session.combo >= COMBO_AT ? COMBO_BONUS : 0;
+      st.milestone = B.milestoneCoins(session.combo);
+      st.combo = session.combo;
       e.record({ firstTry: true, ratio, secs, bonus: sb + cb, timed: st.timed });
       recordAnswer(S.stats, q.skillId, true, undefined, ratio);
       gain = (fix ? 15 : 10) + sb + cb;
-      coins = B.coinsForAnswer({ firstTry: true, speed: sb, combo: cb, fix });
+      coins = B.coinsForAnswer({ firstTry: true, speed: sb, combo: cb, fix }) + st.milestone;
       st.sb = sb;
       st.cb = cb;
       st.phase = 'correct';
@@ -645,20 +765,20 @@ function renderBuddy() {
   const mood = B.mood(b, S.days.last);
   const full = B.fullness(b);
   const g = B.growInfo(b, S.xp);
-  const price = (cost, can) => `<span class="price ${can ? '' : 'no'}">🪙 ${cost}</span>`;
+  const price = (cost, can) => `<span class="price ${can ? '' : 'no'}">${CI} ${cost}</span>`;
 
   let body = '';
   if (tab === 'food') {
     body = `<p class="muted tiny">${esc(bt('foodNote'))}</p><div class="shop">${B.FOODS.map((f) => `
       <button class="item ${b.coins >= f.cost ? '' : 'cant'}" data-act="buy-food" data-id="${f.id}">
-        <span class="ie">${f.emoji}</span><b>${esc(L(f.name))}</b>
+        <span class="ie">${Pets.foodIcon(f.id)}</span><b>${esc(L(f.name))}</b>
         <small>💪 +${f.power}</small>${price(f.cost, b.coins >= f.cost)}
       </button>`).join('')}</div>`;
   } else if (tab === 'hats') {
     body = `<div class="shop">${B.HATS.map((h) => {
       const own = b.own.includes(h.id), on = b.hat === h.id;
       return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < h.cost ? 'cant' : ''}" data-act="hat" data-id="${h.id}">
-        <span class="ie">${h.emoji}</span><b>${esc(L(h.name))}</b>
+        <span class="ie hat">${Pets.hatIcon(h.id)}</span><b>${esc(L(h.name))}</b>
         ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(h.cost, b.coins >= h.cost)}
       </button>`;
     }).join('')}</div>`;
@@ -666,17 +786,17 @@ function renderBuddy() {
     body = `<div class="shop rooms">${B.ROOMS.map((r) => {
       const own = B.ownsRoom(b, r.id), on = b.room === r.id;
       return `<button class="item roomItem ${on ? 'on' : ''} ${!own && b.coins < r.cost ? 'cant' : ''}" data-act="room" data-id="${r.id}">
-        <span class="swatch" style="background:${r.bg}">${r.decor[0]}</span><b>${esc(L(r.name))}</b>
+        <span class="swatch">${Pets.roomSvg(r.id)}</span><b>${esc(L(r.name))}</b>
         ${own ? `<span class="price own">${on ? esc(bt('inUse')) : esc(bt('owned'))}</span>` : price(r.cost, b.coins >= r.cost)}
       </button>`;
     }).join('')}</div>`;
   } else {
-    const rows = B.STAGES.map((st) => `<li class="${st.id < b.stage ? 'past' : st.id === b.stage ? 'now' : ''}"><b>${esc(L(st.name))}</b><span>${st.xp} XP${st.cost ? ` · 🪙 ${st.cost}` : ''}</span></li>`).join('');
+    const rows = B.STAGES.map((st) => `<li class="${st.id < b.stage ? 'past' : st.id === b.stage ? 'now' : ''}"><b>${esc(L(st.name))}</b><span>${st.xp} XP${st.cost ? ` · ${CI} ${st.cost}` : ''}</span></li>`).join('');
     body = `<ol class="stages">${rows}</ol>
       ${g.max ? `<p class="big2">${esc(bt('maxed'))} 🌟</p>` : `
         <p class="muted">${esc(bt('nextStage'))}：<b>${esc(L(g.next.name))}</b></p>
         <div class="mbar"><i style="width:${Math.min(100, Math.round((S.xp / g.next.xp) * 100))}%"></i></div>
-        <p class="tiny muted">${S.xp} / ${g.next.xp} XP · 🪙 ${b.coins} / ${g.next.cost}</p>
+        <p class="tiny muted">${S.xp} / ${g.next.xp} XP · ${CI} ${b.coins} / ${g.next.cost}</p>
         <button class="btn primary big" data-act="grow" ${g.ready ? '' : 'disabled'}>${esc(bt('growBtn'))}</button>
         ${g.ready ? '' : `<p class="tiny muted">${esc(g.xpOk ? L(BT.short(g.next.cost - b.coins)) : L(BT.xpNeed(g.next.xp - S.xp)))}</p>`}`}`;
   }
@@ -685,7 +805,7 @@ function renderBuddy() {
     <section class="buddyHead">
       <button class="btn soft sm" data-act="home">← ${esc(bt('back'))}</button>
       <h1>${esc(bt('title'))}</h1>
-      <span class="chip cash big">🪙 ${b.coins}</span>
+      <span class="chip cash big">${CI} ${b.coins}</span>
     </section>
     <section class="card buddyCard">
       ${sceneHtml('big')}
@@ -703,19 +823,30 @@ function renderBuddy() {
   ui.welcomeBack = false;
 }
 
-// Floats a food emoji up to the buddy, with hearts, then clears itself.
-function playEat(emoji) {
+// Floats the food up to the buddy, who chews, then hearts drift up.
+function playEat(id) {
   const sc = app.querySelector('.scene');
   if (!sc) return;
-  sc.classList.remove('eating'); void sc.offsetWidth; sc.classList.add('eating');
-  const f = document.createElement('i');
-  f.className = 'flyfood'; f.textContent = emoji;
+  Sfx.eat();
+  const pet = sc.querySelector('.pet');
+  if (pet) { pet.classList.remove('s-idle'); pet.classList.add('s-eat'); setTimeout(() => { pet.classList.remove('s-eat'); pet.classList.add('s-idle'); }, 1300); }
+  const f = document.createElement('div');
+  f.className = 'flyfood';
+  f.innerHTML = Pets.foodIcon(id);
   sc.appendChild(f);
-  ['❤️', '✨', '❤️'].forEach((h, i) => { const e = document.createElement('i'); e.className = 'heart h' + i; e.textContent = h; sc.appendChild(e); });
-  setTimeout(() => { sc.classList.remove('eating'); sc.querySelectorAll('.flyfood,.heart').forEach((n) => n.remove()); }, 1400);
+  setTimeout(() => f.remove(), 1100);
+  const wrap = sc.querySelector('.sceneBud');
+  setTimeout(() => { react(wrap, 'ok'); burst(wrap, 6, 0.9, 'heart'); }, 900);
 }
 
 // ---------------------------------------------------------------- result
+
+function resultFx() {
+  const w = document.getElementById('resPet');
+  react(w, 'wow');
+  burst(w, 16, 1.5);
+  Sfx.streak(4);
+}
 
 function renderResult() {
   const r = lastResult;
@@ -726,13 +857,13 @@ function renderResult() {
     const msg = foundation ? t('foundation') : level > g ? t('ahead') : level === g ? t('onTrack') : t('below', gradeName(level));
     shell(`
       <section class="card result" data-confetti="30">
-        <div class="burst">🎉</div>
+        <div class="resultPet petwrap" id="resPet">${myBuddy('lg', 'happy')}<span class="pfx"></span></div>
         <h1>${esc(t('placementDone'))}</h1>
         <p class="big">${esc(t('levelLine', gradeName(level)))}</p>
         <p class="muted">${esc(msg)}</p>
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
-        ${r.daily ? `<p class="coinline">🪙 ${esc(bt('daily'))} +${r.daily}</p>` : ''}
+        ${r.daily ? `<p class="coinline">${CI} ${esc(bt('daily'))} +${r.daily}</p>` : ''}
         <div class="actions col">
           <button class="btn primary big" data-act="start-practice">${esc(t('practice'))}</button>
           <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
@@ -740,11 +871,13 @@ function renderResult() {
           <button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>
         </div>
       </section>`);
+    resultFx();
     return;
   }
   const s = r.sum;
   shell(`
     <section class="card result" data-confetti="${r.isBest ? 60 : 36}">
+      <div class="resultPet petwrap" id="resPet">${myBuddy('lg', 'happy')}<span class="pfx"></span></div>
       <div class="stars">${[1, 2, 3].map((i) => `<span class="${i <= s.stars ? 'on' : ''}" style="animation-delay:${i * 0.15}s">⭐</span>`).join('')}</div>
       <h1>${esc(t('roundDone'))}</h1>
       <p class="big">${esc(t('firstTry', s.first, s.total))}</p>
@@ -754,7 +887,7 @@ function renderResult() {
       ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
       ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
-      <p class="coinline">🪙 ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
+      <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
         <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
@@ -762,6 +895,7 @@ function renderResult() {
         <button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>
       </div>
     </section>`);
+  resultFx();
 }
 
 const stickerCard = (s) => `<div class="newSticker"><span>${s.emoji}</span><div><small>${esc(t('newSticker'))}</small><b>${esc(L(s.name))}</b></div></div>`;
@@ -889,14 +1023,15 @@ app.addEventListener('click', (ev) => {
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
     case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
-    case 'cheer': el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin'); return confetti(18);
+    case 'cheer': react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
+    case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); if (Sfx.isOn()) Sfx.tap(); return;
     case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
     case 'buy-food': {
       const f = B.food(el.dataset.id);
       const r = B.feed(S.buddy, el.dataset.id);
       if (!r.ok) return shake(el);
-      S.buddy = r.b; persist(); renderBuddy(); playEat(f.emoji); return;
+      S.buddy = r.b; persist(); renderBuddy(); playEat(f.id); return;
     }
     case 'hat': {
       const id = el.dataset.id;
@@ -908,13 +1043,14 @@ app.addEventListener('click', (ev) => {
     case 'grow': {
       const r = B.grow(S.buddy, S.xp);
       if (!r.ok) return;
-      S.buddy = r.b; persist(); renderBuddy(); confetti(50); return;
+      S.buddy = r.b; persist(); renderBuddy(); confetti(70, 1.6); Sfx.grow();
+      { const w = app.querySelector('.sceneBud'); react(w, 'grow'); burst(w, 22, 1.7); } return;
     }
     case 'home': return go('#home');
     case 'report': return go('#report');
     case 'print': return window.print();
     case 'quit': session = null; ui.q = null; return go('#home');
-    case 'pick': ui.q.picked = el.dataset.id; return drawQuestion();
+    case 'pick': ui.q.picked = el.dataset.id; Sfx.tap(); return drawQuestion();
     case 'key': {
       const k = el.dataset.k, st = ui.q;
       if (k === '⌫') st.typed = st.typed.slice(0, -1);
