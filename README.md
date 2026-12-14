@@ -51,6 +51,16 @@ Sources for level setting are the EDB Chinese Language Education Key Learning Ar
 
 How the banks were checked. The generator test checks the same things as for maths (three or four options, exactly one right, no duplicate options, at least eight distinct questions per level). On top of that, the following were re-checked against independent sources that are not part of this repo, which are `cnchar` and `makemeahanzi` for stroke counts and character components, `pluralize` and `lemminflect` for plurals, past tense, past participles, third person forms and comparatives, and the `word-list` package for spelling (every right spelling is a word and every wrong spelling is not). Items where more than one option could be defended were reworded or removed in a review pass, but classical Chinese, literary and register items rest on the author's judgement and need a teacher's eye.
 
+### The buddy
+
+Each child picks an animal that idles and moves on every screen. Practice earns coins, and coins look after it.
+
+- **Earning.** A first try right answer pays 2 coins. Speed adds 1, a combo adds 1, and a fix it question adds 1. Getting it right after a hint pays 1. The first finished round or placement of each day pays 5.
+- **Spending.** Food (6 items) raises Power and fills the tummy bar. Hats and clothes (8) and rooms (7) are bought once and kept. Growing up (Baby, Rookie, Hero, Legend) needs enough total XP and coins. Power is XP divided by 10, plus what the buddy has eaten.
+- **Gentle by design.** Nothing is ever taken away. The tummy bar falls slowly and never below 20. After two or more days away the buddy just gets sleepy, then cheers when practice starts again.
+
+The rules live in `js/buddy.js` and are checked by `tests/buddy.test.js`. Prices, items and stage thresholds are all in that one file.
+
 ### Bands and HKDSE levels
 
 The parent report has two rough guides, shown for secondary classes only. For Chinese and English they use the same method, but they only reflect the multiple choice items on this site, so they say nothing about writing, listening or speaking, and those are a large part of the real HKDSE grade.

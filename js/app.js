@@ -6,6 +6,8 @@ import { makeRng, fmtNum } from './util.js';
 import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.js';
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
+import * as B from './buddy.js';
+import { bi } from './util.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status, accuracy,
   speedStatus, targetSecs, speedBonus, COMBO_AT, COMBO_BONUS,
@@ -23,7 +25,61 @@ let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
 // A buddy is its emoji inside a span that carries its own idle animation (each animal moves differently).
-const buddy = (a, extra = '') => `<span class="bud bud${Math.max(0, AVATARS.indexOf(a))} ${extra}" aria-hidden="true">${esc(a)}</span>`;
+// opts: { hat, stage, sleepy } dress it for the stage it has grown to, what it wears and how awake it is.
+const buddy = (a, extra = '', opts = {}) => {
+  const h = opts.hat ? B.hat(opts.hat) : null;
+  const stage = opts.stage || 0;
+  const cls = `bud bud${Math.max(0, AVATARS.indexOf(a))} ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}${opts.sleepy ? ' sleepy' : ''}`;
+  return `<span class="${cls}" style="--s:${B.STAGES[stage].scale}" aria-hidden="true">${esc(a)}${h ? `<i class="wear on${h.pos === 'top' ? 'head' : 'face'}">${h.emoji}</i>` : ''}${opts.sleepy ? '<i class="zzz">💤</i>' : ''}</span>`;
+};
+const myBuddy = (extra = '') => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy' });
+
+const BT = {
+  tummy: bi('飽肚度', 'Tummy'),
+  visit: bi('照顧小夥伴', 'Look after buddy'),
+  title: bi('我的小夥伴', 'My buddy'),
+  back: bi('返回', 'Back'),
+  coins: bi('金幣', 'Coins'),
+  power: bi('力量', 'Power'),
+  stage: bi('階段', 'Stage'),
+  tabs: { food: bi('食物', 'Food'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  happy: bi('精神飽滿', 'Happy'),
+  hungry: bi('想食小食', 'Fancies a snack'),
+  sleepy: bi('睏睏的，等你回來', 'Sleepy, waiting for you'),
+  welcomeBack: bi('歡迎回來！我好掛住你！', 'Welcome back! I missed you!'),
+  earn: bi('做練習、答對題目就可以賺金幣。', 'Answer questions to earn coins.'),
+  foodNote: bi('食物會令小夥伴更有力量。', 'Food makes your buddy stronger.'),
+  buy: bi('買', 'Buy'),
+  feedBtn: bi('餵', 'Feed'),
+  wear: bi('戴上', 'Wear'),
+  takeOff: bi('脫下', 'Take off'),
+  wearing: bi('戴着', 'Wearing'),
+  owned: bi('已擁有', 'Owned'),
+  use: bi('使用', 'Use'),
+  inUse: bi('使用中', 'In use'),
+  short: (n) => bi(`還差 ${n} 金幣`, `${n} more coins`),
+  xpNeed: (n) => bi(`還差 ${n} 經驗值`, `${n} more XP`),
+  growBtn: bi('長大！', 'Grow up!'),
+  maxed: bi('已經是最強形態', 'Fully grown'),
+  growNote: bi('需要足夠經驗值和金幣。', 'Needs enough XP and coins.'),
+  nextStage: bi('下一階段', 'Next stage'),
+  yum: bi('好味！', 'Yum!'),
+  grew: (n) => bi(`長大了，變成${n}！`, `Grew up into a ${n}!`),
+  daily: bi('今日第一課獎勵', 'First round today'),
+  coinsEarned: (n) => bi(`+${n} 金幣`, `+${n} coins`),
+};
+const bt = (k, ...a) => L(typeof BT[k] === 'function' ? BT[k](...a) : BT[k]);
+
+// A small stage with the buddy standing on it. The room sets the sky and ground, the decor floats about.
+const sceneHtml = (kind) => {
+  const r = B.room(S.buddy.room);
+  const mood = B.mood(S.buddy, S.days.last);
+  return `<div class="scene ${kind} room-${r.id} mood-${mood}" style="background:${r.bg}">
+    ${r.decor.map((d, i) => `<i class="decor d${i}">${d}</i>`).join('')}
+    <button class="sceneBud" data-act="cheer" aria-label="${esc(bt('title'))}">${myBuddy('xl')}</button>
+    <span class="ground"></span>
+  </div>`;
+};
 
 // ---------------------------------------------------------------- helpers
 
@@ -221,6 +277,7 @@ function route() {
     case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
+    case 'buddy': return renderBuddy();
     default: return renderHome();
   }
 }
@@ -297,11 +354,17 @@ function renderHome() {
 
   shell(`
     ${profileStrip()}
-    <section class="hero card">
-      <button class="avatarBig" data-act="cheer" aria-label="${esc(p.avatar)}">${buddy(p.avatar, 'xl')}</button>
+    <section class="hero card withScene">
+      ${sceneHtml('home')}
       <div class="heroText">
         <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
         <p class="muted">${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</p>
+      </div>
+      <div class="bchips">
+        <span class="chip cash">🪙 ${S.buddy.coins}</span>
+        <span class="chip">💪 ${B.power(S.buddy, S.xp)}</span>
+        <span class="chip tummy" title="${esc(L(BT.tummy))}"><i style="width:${B.fullness(S.buddy)}%"></i></span>
+        <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
       </div>
     </section>
 
@@ -415,7 +478,7 @@ function drawQuestion() {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
       <div class="actions"><button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button></div>`;
   } else if (st.phase === 'correct') {
-    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${buddy(S.profile.avatar, 'md')}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
+    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${myBuddy('md')}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span> <span class="coingain">🪙 +${st.coins || 0}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
       <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
@@ -481,7 +544,7 @@ function resolve(correct, tag) {
   }
 
   const fix = q.item.kind === 'fix';
-  let gain = 0;
+  let gain = 0, coins = 0;
   if (st.tries === 1) {
     if (correct) {
       const secs = st.timed ? Math.round((st.ms / 1000) * 10) / 10 : null;
@@ -492,6 +555,7 @@ function resolve(correct, tag) {
       e.record({ firstTry: true, ratio, secs, bonus: sb + cb, timed: st.timed });
       recordAnswer(S.stats, q.skillId, true, undefined, ratio);
       gain = (fix ? 15 : 10) + sb + cb;
+      coins = B.coinsForAnswer({ firstTry: true, speed: sb, combo: cb, fix });
       st.sb = sb;
       st.cb = cb;
       st.phase = 'correct';
@@ -507,6 +571,7 @@ function resolve(correct, tag) {
     e.record({ firstTry: false, recovered: true, tag: st.firstTag, timed: st.timed });
     recordAnswer(S.stats, q.skillId, false, st.firstTag);
     gain = 5;
+    coins = B.coinsForAnswer({ firstTry: false });
     st.phase = 'correct';
     st.fx = 'ok';
     st.msg = t('gotItNow');
@@ -518,8 +583,11 @@ function resolve(correct, tag) {
     st.fx = 'bad';
   }
   st.gain = gain;
+  st.coins = coins;
   S.xp += gain;
+  S.buddy = B.earn(S.buddy, coins);
   session.xp += gain;
+  session.coins = (session.coins || 0) + coins;
   persist();
   drawQuestion();
 }
@@ -530,29 +598,121 @@ function award() {
   return s;
 }
 
+// The first finished round of a new day pays a bonus. Returns the coins paid, or 0.
+function dailyBonus() {
+  const before = S.days.last;
+  if (B.mood(S.buddy, before) === 'sleepy') ui.welcomeBack = true;
+  S.days = touchDay(S.days);
+  if (S.days.last === before) return 0;
+  S.buddy = B.earn(S.buddy, B.DAILY_BONUS);
+  return B.DAILY_BONUS;
+}
+
 function finishSession() {
   const e = session.engine;
   if (session.mode === 'placement') {
     const sum = placementSummary(e.results, S.profile.grade);
     S.placements = { ...S.placements, [S.subject]: { date: Date.now(), grade: S.profile.grade, level: sum.level, foundation: sum.foundation, byGrade: sum.byGrade } };
     S.xp += 20;
-    S.days = touchDay(S.days);
+    const daily = dailyBonus();
     const sticker = S.stickers.length ? null : award();
-    lastResult = { type: 'placement', sum, sticker };
+    lastResult = { type: 'placement', sum, sticker, daily };
   } else {
     const sum = roundSummary(e.results);
     S.rounds++;
-    S.days = touchDay(S.days);
+    const daily = dailyBonus();
     // A personal best only counts for full rounds, and not the very first one.
     const prev = S.best || 0;
     const isBest = !session.only && prev > 0 && sum.xp > prev;
     if (!session.only) S.best = Math.max(prev, sum.xp);
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0 };
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0 };
   }
   persist();
   session = null;
   ui.q = null;
   go('#result');
+}
+
+// A short no-thanks wobble for something that costs too much.
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+// ---------------------------------------------------------------- buddy page
+
+function renderBuddy() {
+  const b = S.buddy;
+  const tab = ui.btab || 'food';
+  const stage = B.STAGES[b.stage];
+  const mood = B.mood(b, S.days.last);
+  const full = B.fullness(b);
+  const g = B.growInfo(b, S.xp);
+  const price = (cost, can) => `<span class="price ${can ? '' : 'no'}">🪙 ${cost}</span>`;
+
+  let body = '';
+  if (tab === 'food') {
+    body = `<p class="muted tiny">${esc(bt('foodNote'))}</p><div class="shop">${B.FOODS.map((f) => `
+      <button class="item ${b.coins >= f.cost ? '' : 'cant'}" data-act="buy-food" data-id="${f.id}">
+        <span class="ie">${f.emoji}</span><b>${esc(L(f.name))}</b>
+        <small>💪 +${f.power}</small>${price(f.cost, b.coins >= f.cost)}
+      </button>`).join('')}</div>`;
+  } else if (tab === 'hats') {
+    body = `<div class="shop">${B.HATS.map((h) => {
+      const own = b.own.includes(h.id), on = b.hat === h.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < h.cost ? 'cant' : ''}" data-act="hat" data-id="${h.id}">
+        <span class="ie">${h.emoji}</span><b>${esc(L(h.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(h.cost, b.coins >= h.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else if (tab === 'rooms') {
+    body = `<div class="shop rooms">${B.ROOMS.map((r) => {
+      const own = B.ownsRoom(b, r.id), on = b.room === r.id;
+      return `<button class="item roomItem ${on ? 'on' : ''} ${!own && b.coins < r.cost ? 'cant' : ''}" data-act="room" data-id="${r.id}">
+        <span class="swatch" style="background:${r.bg}">${r.decor[0]}</span><b>${esc(L(r.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('inUse')) : esc(bt('owned'))}</span>` : price(r.cost, b.coins >= r.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else {
+    const rows = B.STAGES.map((st) => `<li class="${st.id < b.stage ? 'past' : st.id === b.stage ? 'now' : ''}"><b>${esc(L(st.name))}</b><span>${st.xp} XP${st.cost ? ` · 🪙 ${st.cost}` : ''}</span></li>`).join('');
+    body = `<ol class="stages">${rows}</ol>
+      ${g.max ? `<p class="big2">${esc(bt('maxed'))} 🌟</p>` : `
+        <p class="muted">${esc(bt('nextStage'))}：<b>${esc(L(g.next.name))}</b></p>
+        <div class="bar"><i style="width:${Math.min(100, Math.round((S.xp / g.next.xp) * 100))}%"></i></div>
+        <p class="tiny muted">${S.xp} / ${g.next.xp} XP · 🪙 ${b.coins} / ${g.next.cost}</p>
+        <button class="btn primary big" data-act="grow" ${g.ready ? '' : 'disabled'}>${esc(bt('growBtn'))}</button>
+        ${g.ready ? '' : `<p class="tiny muted">${esc(g.xpOk ? L(BT.short(g.next.cost - b.coins)) : L(BT.xpNeed(g.next.xp - S.xp)))}</p>`}`}`;
+  }
+
+  shell(`
+    <section class="buddyHead">
+      <button class="btn soft sm" data-act="home">← ${esc(bt('back'))}</button>
+      <h1>${esc(bt('title'))}</h1>
+      <span class="chip cash big">🪙 ${b.coins}</span>
+    </section>
+    <section class="card buddyCard">
+      ${sceneHtml('big')}
+      <p class="moodline">${mood === 'sleepy' ? '💤 ' : mood === 'hungry' ? '🍽️ ' : '😊 '}${esc(bt(mood))}</p>
+      ${ui.welcomeBack ? `<p class="coinline">${esc(bt('welcomeBack'))}</p>` : ''}
+      <div class="bstats">
+        <span><small>${esc(bt('stage'))}</small><b>${esc(L(stage.name))}</b></span>
+        <span><small>${esc(bt('power'))}</small><b>💪 ${B.power(b, S.xp)}</b></span>
+        <span><small>${esc(bt('tummy'))}</small><div class="bar sm"><i style="width:${full}%"></i></div></span>
+      </div>
+    </section>
+    <nav class="btabs">${Object.keys(BT.tabs).map((k) => `<button class="${tab === k ? 'on' : ''}" data-act="buddy-tab" data-id="${k}">${esc(L(BT.tabs[k]))}${k === 'grow' && g.ready ? ' ✨' : ''}</button>`).join('')}</nav>
+    <section class="card shopCard">${body}</section>
+    <p class="tiny muted center">${esc(bt('earn'))}</p>`);
+  ui.welcomeBack = false;
+}
+
+// Floats a food emoji up to the buddy, with hearts, then clears itself.
+function playEat(emoji) {
+  const sc = app.querySelector('.scene');
+  if (!sc) return;
+  sc.classList.remove('eating'); void sc.offsetWidth; sc.classList.add('eating');
+  const f = document.createElement('i');
+  f.className = 'flyfood'; f.textContent = emoji;
+  sc.appendChild(f);
+  ['❤️', '✨', '❤️'].forEach((h, i) => { const e = document.createElement('i'); e.className = 'heart h' + i; e.textContent = h; sc.appendChild(e); });
+  setTimeout(() => { sc.classList.remove('eating'); sc.querySelectorAll('.flyfood,.heart').forEach((n) => n.remove()); }, 1400);
 }
 
 // ---------------------------------------------------------------- result
@@ -572,8 +732,10 @@ function renderResult() {
         <p class="muted">${esc(msg)}</p>
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
+        ${r.daily ? `<p class="coinline">🪙 ${esc(bt('daily'))} +${r.daily}</p>` : ''}
         <div class="actions col">
           <button class="btn primary big" data-act="start-practice">${esc(t('practice'))}</button>
+          <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
           <button class="btn soft" data-act="report">${esc(t('seeReport'))}</button>
           <button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>
         </div>
@@ -592,8 +754,10 @@ function renderResult() {
       ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
       ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
+      <p class="coinline">🪙 ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
+        <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
         <button class="btn soft" data-act="report">${esc(t('seeReport'))}</button>
         <button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>
       </div>
@@ -726,6 +890,26 @@ app.addEventListener('click', (ev) => {
     case 'drill-again': return startSession('practice', el.dataset.id);
     case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
     case 'cheer': el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin'); return confetti(18);
+    case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
+    case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
+    case 'buy-food': {
+      const f = B.food(el.dataset.id);
+      const r = B.feed(S.buddy, el.dataset.id);
+      if (!r.ok) return shake(el);
+      S.buddy = r.b; persist(); renderBuddy(); playEat(f.emoji); return;
+    }
+    case 'hat': {
+      const id = el.dataset.id;
+      if (S.buddy.own.includes(id)) S.buddy = B.wear(S.buddy, id);
+      else { const r = B.buyHat(S.buddy, id); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'room': { const r = B.buyRoom(S.buddy, el.dataset.id); if (!r.ok) return shake(el); S.buddy = r.b; persist(); return renderBuddy(); }
+    case 'grow': {
+      const r = B.grow(S.buddy, S.xp);
+      if (!r.ok) return;
+      S.buddy = r.b; persist(); renderBuddy(); confetti(50); return;
+    }
     case 'home': return go('#home');
     case 'report': return go('#report');
     case 'print': return window.print();

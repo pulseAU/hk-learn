@@ -18,6 +18,7 @@ export function fresh() {
     rounds: 0,
     stickers: [],
     days: { count: 0, last: null },
+    buddy: { coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow' },
   };
 }
 
@@ -34,6 +35,7 @@ function readData(id) {
     // Records from before there were several subjects held one placement, and it was for maths.
     if (d.placement) { d.placements = { maths: d.placement, ...d.placements }; }
     delete d.placement;
+    d.buddy = { ...fresh().buddy, ...(d.buddy || {}), own: [...((d.buddy && d.buddy.own) || [])] };
     return d;
   } catch {
     return null;

@@ -1,0 +1,75 @@
+// Checks the buddy rules: earning, feeding, buying, wearing, rooms and growing up.
+import * as B from '../js/buddy.js';
+
+let fails = 0;
+const check = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } };
+const H = 3600 * 1000;
+
+// earning
+check(B.coinsForAnswer({ firstTry: true }) === 2, 'plain first try is 2 coins');
+check(B.coinsForAnswer({ firstTry: true, speed: 3 }) === 3, 'quick adds 1');
+check(B.coinsForAnswer({ firstTry: true, speed: 3, combo: 2, fix: true }) === 5, 'quick, combo and fix it add up to 5');
+check(B.coinsForAnswer({ firstTry: false }) === 1, 'right after a hint is 1');
+
+// feeding
+let b = { ...B.newBuddy(), coins: 10 };
+let r = B.feed(b, 'apple', 1000);
+check(r.ok && r.b.coins === 7 && r.b.power === 2, 'apple costs 3 and adds 2 power');
+check(r.b.full === 80 && r.b.fedAt === 1000, 'apple fills 20 on top of 60');
+check(!B.feed({ ...b, coins: 1 }, 'cake', 1000).ok, 'cannot afford a cupcake with 1 coin');
+check(b.coins === 10, 'feeding does not change the original');
+check(B.feed({ ...r.b, coins: 20 }, 'icecream', 2000).b.full === 100, 'fullness caps at 100');
+
+// the tummy bar falls slowly and never below 20
+const fed = { ...B.newBuddy(), full: 100, fedAt: 1 };
+check(B.fullness(fed, 1 + 10 * H) === 85, '10 hours later it is 85');
+check(B.fullness(fed, 1 + 1000 * H) === 20, 'it never drops under 20');
+check(B.fullness({ ...B.newBuddy(), fedAt: 0 }, 5) === 60, 'a new buddy starts at 60');
+
+// mood
+check(B.mood({ ...B.newBuddy(), full: 100, fedAt: 0 }, '2026-12-14', Date.parse('2026-12-14T12:00:00')) === 'happy', 'fed and practising is happy');
+check(B.mood(B.newBuddy(), '2026-12-10', Date.parse('2026-12-14T12:00:00')) === 'sleepy', 'four days away is sleepy');
+check(B.mood({ ...B.newBuddy(), full: 25, fedAt: 0 }, '2026-12-14', Date.parse('2026-12-14T12:00:00')) === 'hungry', 'low tummy is hungry');
+
+// hats
+b = { ...B.newBuddy(), coins: 40 };
+r = B.buyHat(b, 'tophat');
+check(r.ok && r.b.coins === 15 && r.b.hat === 'tophat' && r.b.own.includes('tophat'), 'buying a hat wears it');
+check(!B.buyHat(r.b, 'tophat').ok, 'cannot buy twice');
+check(B.wear(r.b, 'tophat').hat === null, 'tapping a worn hat takes it off');
+check(B.wear(b, 'crown').hat === null, 'cannot wear what is not owned');
+check(!B.buyHat({ ...b, coins: 5 }, 'crown').ok, 'cannot afford a crown with 5');
+
+// rooms
+b = { ...B.newBuddy(), coins: 100 };
+check(B.buyRoom(b, 'meadow').ok && B.buyRoom(b, 'meadow').b.coins === 100, 'the meadow is free');
+r = B.buyRoom(b, 'space');
+check(r.ok && r.b.coins === 50 && r.b.room === 'space' && B.ownsRoom(r.b, 'space'), 'space costs 50');
+check(B.buyRoom(r.b, 'meadow').b.room === 'meadow', 'switch back for free');
+check(B.buyRoom(B.buyRoom(r.b, 'meadow').b, 'space').b.coins === 50, 'a room bought once is free to return to');
+check(!B.buyRoom({ ...b, coins: 10 }, 'city').ok, 'cannot afford the city');
+
+// growing
+b = { ...B.newBuddy(), coins: 50 };
+check(B.growInfo(b, 100).xpOk === false, 'not enough XP at 100');
+check(B.grow(b, 100).reason === 'xp', 'grow says it needs XP');
+check(B.grow({ ...b, coins: 10 }, 200).reason === 'coins', 'grow says it needs coins');
+r = B.grow(b, 200);
+check(r.ok && r.b.stage === 1 && r.b.coins === 10, 'growing to Rookie costs 40');
+check(B.grow({ ...b, stage: 3 }, 9999).reason === 'max', 'Legend is the last stage');
+check(B.stageIndexFor(0) === 0 && B.stageIndexFor(150) === 1 && B.stageIndexFor(1199) === 2 && B.stageIndexFor(5000) === 3, 'stage thresholds');
+check(B.power({ ...B.newBuddy(), power: 6 }, 95) === 15, 'power is XP over 10 plus feeding');
+
+// every item is well formed
+for (const list of [B.FOODS, B.HATS, B.ROOMS]) {
+  const ids = new Set();
+  for (const it of list) {
+    check(!ids.has(it.id), `duplicate id ${it.id}`); ids.add(it.id);
+    check(it.name.zh && it.name.en, `${it.id} needs both names`);
+    check(Number.isInteger(it.cost) && it.cost >= 0, `${it.id} cost`);
+  }
+}
+check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 5, 'normalise fills gaps');
+
+console.log(fails ? `${fails} buddy check(s) failed` : 'Buddy checks passed.');
+process.exit(fails ? 1 : 0);

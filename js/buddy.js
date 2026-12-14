@@ -1,0 +1,140 @@
+// The buddy. Practice earns coins, coins buy food, hats and rooms, and growing up
+// needs both XP and coins. It is deliberately gentle. Nothing is lost when a child
+// is away, the buddy just gets sleepy, and it cheers when they come back.
+
+import { bi } from './util.js';
+
+export const STAGES = [
+  { id: 0, xp: 0, cost: 0, scale: 0.82, name: bi('寶寶', 'Baby') },
+  { id: 1, xp: 150, cost: 40, scale: 1, name: bi('小勇士', 'Rookie') },
+  { id: 2, xp: 500, cost: 100, scale: 1.12, name: bi('英雄', 'Hero') },
+  { id: 3, xp: 1200, cost: 200, scale: 1.24, name: bi('傳奇', 'Legend') },
+];
+
+// power is what feeding adds, full is how much it fills the tummy bar (0 to 100)
+export const FOODS = [
+  { id: 'apple', emoji: '🍎', cost: 3, power: 2, full: 20, name: bi('蘋果', 'Apple') },
+  { id: 'dumpling', emoji: '🥟', cost: 6, power: 4, full: 30, name: bi('餃子', 'Dumpling') },
+  { id: 'rice', emoji: '🍙', cost: 8, power: 5, full: 40, name: bi('飯糰', 'Rice ball') },
+  { id: 'tea', emoji: '🧋', cost: 10, power: 7, full: 40, name: bi('奶茶', 'Milk tea') },
+  { id: 'cake', emoji: '🧁', cost: 12, power: 9, full: 50, name: bi('杯子蛋糕', 'Cupcake') },
+  { id: 'icecream', emoji: '🍦', cost: 15, power: 12, full: 60, name: bi('雪糕', 'Ice cream') },
+];
+
+// pos is where the item sits on the buddy
+export const HATS = [
+  { id: 'flower', emoji: '🌸', cost: 12, pos: 'top', name: bi('小花', 'Flower') },
+  { id: 'cap', emoji: '🧢', cost: 15, pos: 'top', name: bi('鴨舌帽', 'Cap') },
+  { id: 'bow', emoji: '🎀', cost: 15, pos: 'top', name: bi('蝴蝶結', 'Bow') },
+  { id: 'tophat', emoji: '🎩', cost: 25, pos: 'top', name: bi('高帽子', 'Top hat') },
+  { id: 'shades', emoji: '🕶️', cost: 25, pos: 'face', name: bi('太陽眼鏡', 'Sunglasses') },
+  { id: 'phones', emoji: '🎧', cost: 30, pos: 'top', name: bi('耳機', 'Headphones') },
+  { id: 'grad', emoji: '🎓', cost: 35, pos: 'top', name: bi('畢業帽', 'Graduation cap') },
+  { id: 'crown', emoji: '👑', cost: 60, pos: 'top', name: bi('皇冠', 'Crown') },
+];
+
+export const ROOMS = [
+  { id: 'meadow', cost: 0, name: bi('草地', 'Meadow'), bg: 'linear-gradient(180deg,#cfeaff 0%,#e6f7ff 55%,#b8e6a8 56%,#9ad98a 100%)', decor: ['☁️', '🌳', '🌼'] },
+  { id: 'beach', cost: 30, name: bi('沙灘', 'Beach'), bg: 'linear-gradient(180deg,#bfe9ff 0%,#8fd3f5 48%,#f6e3a4 49%,#efd58a 100%)', decor: ['☀️', '🌴', '🐚'] },
+  { id: 'candy', cost: 40, name: bi('糖果屋', 'Candy land'), bg: 'linear-gradient(180deg,#ffd6ec 0%,#ffe9f5 55%,#ffc2dc 56%,#ffadc9 100%)', decor: ['🍭', '🧁', '🍬'] },
+  { id: 'snow', cost: 40, name: bi('雪地', 'Snowfield'), bg: 'linear-gradient(180deg,#d6e6ff 0%,#eef4ff 55%,#ffffff 56%,#e5eefc 100%)', decor: ['❄️', '⛄', '🌲'] },
+  { id: 'space', cost: 50, name: bi('太空', 'Space'), bg: 'linear-gradient(180deg,#0f1b4d 0%,#2b2f77 60%,#4b3f8f 100%)', decor: ['🪐', '⭐', '🚀'] },
+  { id: 'castle', cost: 60, name: bi('城堡', 'Castle'), bg: 'linear-gradient(180deg,#ffe3b0 0%,#ffeed2 55%,#d9c3a0 56%,#c9ae86 100%)', decor: ['🏰', '🚩', '🌷'] },
+  { id: 'city', cost: 70, name: bi('夜景', 'City night'), bg: 'linear-gradient(180deg,#141b3f 0%,#2a3a7a 60%,#3b4d94 100%)', decor: ['🌃', '🌙', '✨'] },
+];
+
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow' });
+
+// Older records have no buddy at all, so fill in whatever is missing.
+export const normalise = (b) => ({ ...newBuddy(), ...(b || {}), own: [...((b && b.own) || [])] });
+
+const find = (list, id) => list.find((x) => x.id === id);
+export const food = (id) => find(FOODS, id);
+export const hat = (id) => find(HATS, id);
+export const room = (id) => find(ROOMS, id) || ROOMS[0];
+
+// ---- earning
+
+// Coins for one answer. A first try right answer earns 2, a quick one 1 more, a combo 1 more,
+// a fix it question 1 more, and getting it right after a hint earns 1.
+export function coinsForAnswer({ firstTry, speed = 0, combo = 0, fix = false }) {
+  if (!firstTry) return 1;
+  return 2 + (speed > 0 ? 1 : 0) + (combo > 0 ? 1 : 0) + (fix ? 1 : 0);
+}
+export const DAILY_BONUS = 5;
+
+export function earn(b, n) {
+  return { ...b, coins: b.coins + n };
+}
+
+// ---- care
+
+const HOUR = 3600 * 1000;
+// The tummy bar falls slowly but never below 20, so the buddy is never in trouble.
+export function fullness(b, now = Date.now()) {
+  if (!b.fedAt) return Math.max(20, Math.min(100, b.full));
+  const hours = Math.max(0, (now - b.fedAt) / HOUR);
+  return Math.round(Math.max(20, Math.min(100, b.full - hours * 1.5)));
+}
+
+// happy, hungry for a snack, or sleepy because practice has been missed for two days
+export function mood(b, lastDay, now = Date.now()) {
+  if (lastDay) {
+    const d = new Date(lastDay + 'T00:00:00');
+    if (!Number.isNaN(d.getTime()) && (now - d.getTime()) / (24 * HOUR) >= 2.5) return 'sleepy';
+  }
+  return fullness(b, now) < 40 ? 'hungry' : 'happy';
+}
+
+export const power = (b, xp) => Math.floor(xp / 10) + b.power;
+
+export function stageIndexFor(xp) {
+  let i = 0;
+  STAGES.forEach((s) => { if (xp >= s.xp) i = s.id; });
+  return i;
+}
+
+// ---- spending. Each returns { b, ok, reason? } and leaves the original untouched.
+
+export function feed(b, id, now = Date.now()) {
+  const f = food(id);
+  if (!f) return { b, ok: false, reason: 'unknown' };
+  if (b.coins < f.cost) return { b, ok: false, reason: 'coins' };
+  const cur = fullness(b, now);
+  return { ok: true, b: { ...b, coins: b.coins - f.cost, power: b.power + f.power, full: Math.min(100, cur + f.full), fedAt: now } };
+}
+
+export function buyHat(b, id) {
+  const h = hat(id);
+  if (!h) return { b, ok: false, reason: 'unknown' };
+  if (b.own.includes(id)) return { b, ok: false, reason: 'owned' };
+  if (b.coins < h.cost) return { b, ok: false, reason: 'coins' };
+  return { ok: true, b: { ...b, coins: b.coins - h.cost, own: [...b.own, id], hat: id } };
+}
+
+export function wear(b, id) {
+  if (id !== null && !b.own.includes(id)) return b;
+  return { ...b, hat: b.hat === id ? null : id };
+}
+
+export function buyRoom(b, id) {
+  const r = find(ROOMS, id);
+  if (!r) return { b, ok: false, reason: 'unknown' };
+  const key = 'room:' + id;
+  if (r.cost === 0 || b.own.includes(key)) return { ok: true, b: { ...b, room: id } };
+  if (b.coins < r.cost) return { b, ok: false, reason: 'coins' };
+  return { ok: true, b: { ...b, coins: b.coins - r.cost, own: [...b.own, key], room: id } };
+}
+export const ownsRoom = (b, id) => room(id).cost === 0 || b.own.includes('room:' + id);
+
+// Growing up needs the XP for the next stage and the coins for it.
+export function growInfo(b, xp) {
+  const next = STAGES[b.stage + 1];
+  if (!next) return { max: true };
+  return { next, xpOk: xp >= next.xp, coinOk: b.coins >= next.cost, ready: xp >= next.xp && b.coins >= next.cost };
+}
+export function grow(b, xp) {
+  const g = growInfo(b, xp);
+  if (g.max || !g.ready) return { b, ok: false, reason: g.max ? 'max' : g.xpOk ? 'coins' : 'xp' };
+  return { ok: true, b: { ...b, coins: b.coins - g.next.cost, stage: g.next.id } };
+}
