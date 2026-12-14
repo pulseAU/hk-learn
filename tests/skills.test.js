@@ -1,0 +1,158 @@
+// Checks every skill generator at every level across many random seeds.
+// Run with `npm test`.
+
+import { ALL_SKILLS, generate } from '../js/skills/index.js';
+import { TAGS } from '../js/tags.js';
+import { makeRng } from '../js/util.js';
+
+let failures = 0;
+const fail = (msg) => {
+  failures++;
+  if (failures <= 40) console.error('FAIL', msg);
+};
+
+const BAD = /NaN|undefined|Infinity|\bnull\b|-0\b/;
+const SEEDS = 400;
+
+function textOf(x) {
+  if (typeof x === 'string') return x;
+  if (x && typeof x === 'object' && 'zh' in x) return `${x.zh} | ${x.en}`;
+  return String(x);
+}
+
+function checkBi(b, where) {
+  if (!b || typeof b.zh !== 'string' || typeof b.en !== 'string' || !b.zh.trim() || !b.en.trim()) {
+    fail(`${where}: missing zh/en text`);
+    return;
+  }
+  if (BAD.test(b.zh) || BAD.test(b.en)) fail(`${where}: suspicious text "${textOf(b)}"`);
+}
+
+// Independent arithmetic check for questions written as "a op b = ?".
+function arithmeticCheck(q, where) {
+  const m = /^(\d+(?:\.\d+)?) ([+−×÷]) (\d+(?:\.\d+)?) = \?$/.exec(q.text.en);
+  if (!m || q.kind !== 'number') return;
+  const a = Number(m[1]), b = Number(m[3]);
+  const v = { '+': a + b, '−': a - b, '×': a * b, '÷': a / b }[m[2]];
+  if (Math.abs(v - q.answer) > 1e-9) fail(`${where}: "${q.text.en}" has answer ${q.answer}, expected ${v}`);
+}
+
+// ---- Independent checks for time and fraction questions -------------------
+
+const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+const rat = (n, d) => { const g = gcd(n, d) || 1; return [n / g, d / g]; };
+function parseRat(s) {
+  s = s.trim();
+  let m = /^(\d+) \{(\d+)\/(\d+)\}$/.exec(s);
+  if (m) return rat(Number(m[1]) * Number(m[3]) + Number(m[2]), Number(m[3]));
+  m = /^\{(\d+)\/(\d+)\}$/.exec(s);
+  if (m) return rat(Number(m[1]), Number(m[2]));
+  m = /^(\d+)$/.exec(s);
+  if (m) return [Number(m[1]), 1];
+  return null;
+}
+function fractionCheck(q, where) {
+  const m = /^(.+?) ([+−×÷]) (.+?) = \?$/.exec(q.text.en);
+  if (!m || q.kind !== 'choice') return;
+  const a = parseRat(m[1]), b = parseRat(m[3]);
+  if (!a || !b) return;
+  let r;
+  if (m[2] === '+') r = rat(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+  else if (m[2] === '−') r = rat(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+  else if (m[2] === '×') r = rat(a[0] * b[0], a[1] * b[1]);
+  else r = rat(a[0] * b[1], a[1] * b[0]);
+  const correct = q.choices.find((c) => c.correct);
+  const got = parseRat(correct.label);
+  if (!got || got[0] !== r[0] || got[1] !== r[1]) fail(`${where}: "${q.text.en}" marked ${correct.label}, expected ${r[0]}/${r[1]}`);
+}
+const parseClock = (s) => {
+  const m = /(\d+):(\d+) ([ap])\.m\./.exec(s);
+  if (!m) return null;
+  let h = Number(m[1]) % 12;
+  if (m[3] === 'p') h += 12;
+  return h * 60 + Number(m[2]);
+};
+function timeCheck(q, where) {
+  if (q.kind !== 'choice' || !/p3-time|p4-timeback/.test(q.skillId)) return;
+  const t = parseClock(q.text.en);
+  if (t === null) return fail(`${where}: no time in "${q.text.en}"`);
+  let d;
+  let m = /lasts (\d+) minutes/.exec(q.text.en);
+  if (m) d = Number(m[1]);
+  else {
+    m = /is (?:(\d+) hours?)?(?: ?(\d+) minutes)? long/.exec(q.text.en);
+    d = Number(m[1] || 0) * 60 + Number(m[2] || 0);
+  }
+  const back = /When did it start/.test(q.text.en);
+  const want = back ? t - d : t + d;
+  const got = parseClock(q.choices.find((c) => c.correct).label.en);
+  if (got !== want) fail(`${where}: "${q.text.en}" marked ${got}, expected ${want}`);
+  if (q.hintVisual) {
+    const [s0, mid, s1] = q.hintVisual.stops;
+    if (s0 !== (back ? want : t) || s1 !== (back ? t : want)) fail(`${where}: timeline ends do not match`);
+    if (!(s0 < mid && mid < s1)) fail(`${where}: timeline stops out of order ${q.hintVisual.stops}`);
+    if (q.hintVisual.steps[0] !== mid - s0 || q.hintVisual.steps[1] !== s1 - mid) fail(`${where}: timeline steps wrong`);
+  }
+}
+
+for (const skill of ALL_SKILLS) {
+  for (const level of [1, 2, 3]) {
+    const seen = new Set();
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const where = `${skill.id} L${level} seed ${seed}`;
+      let q;
+      try {
+        q = generate(skill, level, makeRng(seed));
+      } catch (e) {
+        fail(`${where}: threw ${e.message}`);
+        continue;
+      }
+      seen.add(JSON.stringify({ ...q, id: 0, choices: q.choices && q.choices.map((c) => c.label).sort() }));
+      checkBi(q.text, where + ' text');
+      checkBi(q.hint, where + ' hint');
+      checkBi(q.explain, where + ' explain');
+
+      if (q.kind === 'number') {
+        if (!Number.isFinite(q.answer)) fail(`${where}: bad answer ${q.answer}`);
+        if (q.answer < 0) fail(`${where}: negative answer ${q.answer}`);
+        if (q.tags) {
+          for (const [val, tag] of Object.entries(q.tags)) {
+            if (!TAGS[tag]) fail(`${where}: unknown tag ${tag}`);
+            if (Number(val) === q.answer) fail(`${where}: tag ${tag} points at the correct answer`);
+          }
+        }
+        if (q.unit) checkBi(q.unit, where + ' unit');
+        arithmeticCheck(q, where);
+      } else if (q.kind === 'choice') {
+        fractionCheck(q, where);
+        timeCheck(q, where);
+        const cs = q.choices;
+        if (!Array.isArray(cs) || cs.length < 3 || cs.length > 4) fail(`${where}: ${cs && cs.length} choices`);
+        else {
+          if (cs.filter((c) => c.correct).length !== 1) fail(`${where}: need exactly one correct choice`);
+          const labels = new Set(cs.map((c) => JSON.stringify(c.label)));
+          if (labels.size !== cs.length) fail(`${where}: duplicate choice labels`);
+          for (const c of cs) {
+            if (c.tag && !TAGS[c.tag]) fail(`${where}: unknown tag ${c.tag}`);
+            if (c.correct && c.tag) fail(`${where}: correct choice has a tag`);
+            if (BAD.test(textOf(c.label))) fail(`${where}: bad label ${textOf(c.label)}`);
+          }
+        }
+      } else {
+        fail(`${where}: unknown kind ${q.kind}`);
+      }
+
+      // Same seed, same question.
+      const again = generate(skill, level, makeRng(seed));
+      if (JSON.stringify({ ...again, id: 0 }) !== JSON.stringify({ ...q, id: 0 })) fail(`${where}: not deterministic`);
+    }
+    if (seen.size < 8) fail(`${skill.id} L${level}: only ${seen.size} distinct questions in ${SEEDS} seeds`);
+  }
+}
+
+console.log(`${ALL_SKILLS.length} skills x 3 levels x ${SEEDS} seeds checked.`);
+if (failures) {
+  console.error(`${failures} failure(s).`);
+  process.exit(1);
+}
+console.log('All generator checks passed.');

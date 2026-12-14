@@ -1,0 +1,250 @@
+// The learning engine. No DOM in here, so it can be tested with plain node.
+//
+// Three pieces
+//   Placement      finds the child's working level and which skills are shaky
+//   PracticeRound  a short round that leans on weak skills and fixes mistakes
+//   recordAnswer   keeps per skill history that the report reads
+
+import { ALL_SKILLS, SKILL_BY_ID, skillsOfGrade, generate } from './skills/index.js';
+import { bi } from './util.js';
+import { today } from './store.js';
+
+// ---------------------------------------------------------------- stats
+
+export const newStat = () => ({ att: 0, cor: 0, hist: [], lvl: 2, run: 0, tags: {}, last: null });
+
+export function recordAnswer(stats, skillId, correct, tag) {
+  const s = (stats[skillId] ||= newStat());
+  s.att++;
+  if (correct) s.cor++;
+  s.hist.push(correct ? 1 : 0);
+  if (s.hist.length > 6) s.hist.shift();
+  if (correct) {
+    s.run++;
+    if (s.run >= 2) { s.lvl = Math.min(3, s.lvl + 1); s.run = 0; }
+  } else {
+    s.run = 0;
+    s.lvl = Math.max(1, s.lvl - 1);
+    if (tag) s.tags[tag] = (s.tags[tag] || 0) + 1;
+  }
+  s.last = Date.now();
+}
+
+// unseen | early | strong | shaky | gap
+// One right answer is only 'early'. A parent report should not call that strong.
+export function status(stat) {
+  if (!stat || !stat.att) return 'unseen';
+  const h = stat.hist;
+  if (h.length === 1) return h[0] ? 'early' : 'shaky';
+  const acc = h.reduce((a, b) => a + b, 0) / h.length;
+  return acc >= 0.8 ? 'strong' : acc >= 0.5 ? 'shaky' : 'gap';
+}
+
+export const accuracy = (stat) => (stat && stat.hist.length ? stat.hist.reduce((a, b) => a + b, 0) / stat.hist.length : null);
+
+// ---------------------------------------------------------------- placement
+
+export class Placement {
+  constructor(subject, grade, rng) {
+    this.subject = subject;
+    this.grade = grade;
+    this.rng = rng;
+    this.phase = 'own'; // own -> probe -> confirm -> done
+    this.results = [];
+    this.cur = null;
+    this.queue = rng.shuffle(skillsOfGrade(subject, grade)).map((skill) => ({ skill, level: 2, kind: 'main' }));
+  }
+
+  next() {
+    if (this.cur) return this.cur;
+    while (!this.queue.length && this.phase !== 'done') this._advance();
+    if (!this.queue.length) return null;
+    const item = this.queue.shift();
+    const q = generate(item.skill, item.level, this.rng);
+    q.item = item;
+    this.cur = q;
+    return q;
+  }
+
+  record(correct, tag) {
+    const q = this.cur;
+    this.results.push({ skillId: q.skillId, grade: q.grade, level: q.level, kind: q.item.kind, correct, tag });
+    this.cur = null;
+  }
+
+  get asked() { return this.results.length; }
+  get estimatedTotal() {
+    const more = this.phase === 'own' ? 5 : this.phase === 'probe' ? 2 : 0;
+    return this.results.length + this.queue.length + (this.cur ? 1 : 0) + more;
+  }
+  get done() { return this.phase === 'done' && !this.cur && !this.queue.length; }
+
+  _advance() {
+    if (this.phase === 'own') {
+      const own = this.results.filter((r) => r.kind === 'main');
+      const acc = own.filter((r) => r.correct).length / Math.max(1, own.length);
+      const up = this.grade < 6, down = this.grade > 1;
+      const pick = (g, n) => this.rng.shuffle(skillsOfGrade(this.subject, g)).slice(0, n).map((skill) => ({ skill, level: 2, kind: 'probe' }));
+      let probes = [];
+      if (acc >= 0.75) { if (up) probes = pick(this.grade + 1, 3); }
+      else if (acc <= 0.4) { if (down) probes = pick(this.grade - 1, 3); }
+      else { if (down) probes.push(...pick(this.grade - 1, 2)); if (up) probes.push(...pick(this.grade + 1, 2)); }
+      this.queue = probes;
+      this.phase = 'probe';
+    } else if (this.phase === 'probe') {
+      // Ask a fresh question on anything missed, so one slip is not read as a gap.
+      const wrong = this.results.filter((r) => !r.correct && r.kind !== 'confirm');
+      this.queue = wrong.slice(0, 6).map((r) => ({ skill: SKILL_BY_ID[r.skillId], level: r.level, kind: 'confirm' }));
+      this.phase = 'confirm';
+    } else {
+      this.phase = 'done';
+    }
+  }
+}
+
+export function placementSummary(results, ownGrade) {
+  const by = {};
+  for (const r of results) {
+    if (r.kind === 'confirm') continue;
+    const g = (by[r.grade] ||= { n: 0, c: 0 });
+    g.n++;
+    if (r.correct) g.c++;
+  }
+  const grades = Object.keys(by).map(Number);
+  const ok = grades.filter((g) => by[g].n >= 2 && by[g].c / by[g].n >= 0.6).sort((a, b) => b - a);
+  const level = ok.length ? ok[0] : Math.max(1, Math.min(...grades) - 1);
+  const foundation = !ok.length;
+  return { grade: ownGrade, level, foundation, byGrade: by };
+}
+
+// ---------------------------------------------------------------- practice
+
+const WEIGHT = { gap: 3, shaky: 2, unseen: 1.5, early: 1, strong: 0.6 };
+
+export function practicePool(subject, grade, level) {
+  const lo = Math.max(1, Math.min(grade, level) - 1);
+  const hi = Math.min(6, Math.max(grade, level));
+  return ALL_SKILLS.filter((s) => s.subject === subject && s.grade >= lo && s.grade <= hi);
+}
+
+export class PracticeRound {
+  // `only` is a skill id for a round that drills one skill.
+  constructor(subject, profile, stats, placement, rng, n = 6, only = null) {
+    this.rng = rng;
+    this.stats = stats;
+    this.results = [];
+    this.cur = null;
+    const level = placement ? placement.level : profile.grade;
+    const pool = only ? [SKILL_BY_ID[only]] : practicePool(subject, profile.grade, level);
+    this.queue = this._plan(pool, only ? Math.min(n, 5) : n);
+  }
+
+  _plan(pool, n) {
+    const out = [];
+    let left = pool.slice();
+    let lastId = null;
+    while (out.length < n) {
+      if (!left.length) left = pool.slice();
+      let cands = left.filter((s) => s.id !== lastId);
+      if (!cands.length) cands = left;
+      const ws = cands.map((s) => WEIGHT[status(this.stats[s.id])]);
+      let x = this.rng.next() * ws.reduce((a, b) => a + b, 0), i = 0;
+      while (i < ws.length - 1 && x >= ws[i]) { x -= ws[i]; i++; }
+      const skill = cands[i];
+      left = left.filter((s) => s.id !== skill.id);
+      lastId = skill.id;
+      const st = this.stats[skill.id];
+      out.push({ skill, level: st ? st.lvl : 2, kind: 'main' });
+    }
+    return out;
+  }
+
+  next() {
+    if (this.cur) return this.cur;
+    if (!this.queue.length) return null;
+    const item = this.queue.shift();
+    const q = generate(item.skill, item.level, this.rng);
+    q.item = item;
+    this.cur = q;
+    return q;
+  }
+
+  // firstTry: right on the first attempt. recovered: right after the hint.
+  record({ firstTry, recovered = false, tag }) {
+    const q = this.cur;
+    const kind = q.item.kind;
+    this.results.push({ skillId: q.skillId, kind, firstTry, recovered, tag, level: q.level });
+    if (!firstTry && kind !== 'fix') {
+      // A fresh question on the same skill a couple of turns later, to see if it stuck.
+      this.queue.splice(Math.min(this.queue.length, 2), 0, { skill: q.item.skill, level: q.item.level, kind: 'fix' });
+    }
+    this.cur = null;
+  }
+
+  get asked() { return this.results.length; }
+  get estimatedTotal() { return this.results.length + this.queue.length + (this.cur ? 1 : 0); }
+  get done() { return !this.cur && !this.queue.length; }
+}
+
+export function roundSummary(results) {
+  let xp = 0, first = 0, fixed = 0, fixTotal = 0;
+  const mains = results.filter((r) => r.kind !== 'fix');
+  for (const r of results) {
+    if (r.firstTry) { xp += r.kind === 'fix' ? 15 : 10; if (r.kind !== 'fix') first++; }
+    else if (r.recovered) xp += 5;
+    if (r.kind === 'fix') { fixTotal++; if (r.firstTry) fixed++; }
+  }
+  const acc = mains.length ? first / mains.length : 0;
+  const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
+  return { xp, first, total: mains.length, fixed, fixTotal, stars };
+}
+
+// ---------------------------------------------------------------- rewards
+
+export const STICKERS = [
+  { id: 'tram', emoji: '🚋', name: bi('叮叮', 'Ding Ding tram') },
+  { id: 'ferry', emoji: '⛴️', name: bi('天星小輪', 'Star Ferry') },
+  { id: 'peak', emoji: '🏔️', name: bi('太平山頂', 'Victoria Peak') },
+  { id: 'dimsum', emoji: '🥟', name: bi('點心', 'Dim sum') },
+  { id: 'tea', emoji: '🧋', name: bi('絲襪奶茶', 'Milk tea') },
+  { id: 'harbour', emoji: '🌃', name: bi('維港夜景', 'Harbour lights') },
+  { id: 'dragon', emoji: '🐉', name: bi('龍舟', 'Dragon boat') },
+  { id: 'lantern', emoji: '🏮', name: bi('燈籠', 'Lantern') },
+  { id: 'waffle', emoji: '🧇', name: bi('雞蛋仔', 'Egg waffle') },
+  { id: 'mtr', emoji: '🚇', name: bi('港鐵', 'MTR') },
+  { id: 'redpacket', emoji: '🧧', name: bi('利是', 'Red packet') },
+  { id: 'skyline', emoji: '🏙️', name: bi('城市天際線', 'City skyline') },
+];
+
+export function nextSticker(owned) {
+  return STICKERS.find((s) => !owned.includes(s.id)) || null;
+}
+
+export function touchDay(days) {
+  const t = today();
+  if (days.last === t) return days;
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  const yd = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return { count: days.last === yd ? days.count + 1 : 1, last: t };
+}
+
+// ---------------------------------------------------------------- report helpers
+
+// Slips that happened at least twice. These are the ones worth telling a parent about.
+export function recurringSlips(stats, minCount = 2) {
+  const out = [];
+  for (const [skillId, st] of Object.entries(stats)) {
+    for (const [tag, n] of Object.entries(st.tags || {})) {
+      if (n >= minCount) out.push({ skillId, tag, n });
+    }
+  }
+  return out.sort((a, b) => b.n - a.n);
+}
+
+export function focusSkills(subject, stats, limit = 3) {
+  const rank = { gap: 0, shaky: 1 };
+  return ALL_SKILLS.filter((s) => s.subject === subject && status(stats[s.id]) in rank)
+    .sort((a, b) => rank[status(stats[a.id])] - rank[status(stats[b.id])] || a.grade - b.grade)
+    .slice(0, limit);
+}

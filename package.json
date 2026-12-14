@@ -1,0 +1,11 @@
+{
+  "name": "hk-learn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive placement and practice for Hong Kong students. Maths P1 to P6 first.",
+  "scripts": {
+    "test": "node tests/skills.test.js && node tests/engine.test.js",
+    "start": "python3 -m http.server 8080"
+  }
+}
