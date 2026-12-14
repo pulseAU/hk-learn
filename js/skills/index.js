@@ -3,6 +3,8 @@ import { K_SKILLS } from './maths_k.js';
 import { MORE_SKILLS } from './maths_more.js';
 import { JUNIOR_SKILLS } from './maths_junior.js';
 import { SENIOR_SKILLS } from './maths_senior.js';
+import { CHINESE_SKILLS } from './chinese.js';
+import { ENGLISH_SKILLS } from './english.js';
 import { bi } from '../util.js';
 
 // One ladder from kindergarten to the end of secondary school. K1 is -2, K2 is -1,
@@ -22,6 +24,20 @@ export const SUBJECTS = {
     grades: GRADES,
     skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS, ...JUNIOR_SKILLS, ...SENIOR_SKILLS].sort(byGrade),
   },
+  chinese: {
+    id: 'chinese',
+    name: bi('中文', 'Chinese'),
+    emoji: '📖',
+    grades: GRADES,
+    skills: [...CHINESE_SKILLS].sort(byGrade),
+  },
+  english: {
+    id: 'english',
+    name: bi('英文', 'English'),
+    emoji: '🔤',
+    grades: GRADES,
+    skills: [...ENGLISH_SKILLS].sort(byGrade),
+  },
 };
 
 export const STRANDS = {
@@ -29,6 +45,15 @@ export const STRANDS = {
   measures: bi('度量', 'Measures'),
   shape: bi('圖形與空間', 'Shape and space'),
   data: bi('數據處理', 'Data handling'),
+  'cn-char': bi('字形與字音', 'Characters'),
+  'cn-word': bi('詞語', 'Words'),
+  'cn-sent': bi('句子與標點', 'Sentences and punctuation'),
+  'cn-read': bi('閱讀理解', 'Reading'),
+  'cn-cult': bi('文言與文學', 'Classical Chinese and literature'),
+  'en-sound': bi('字母與語音', 'Letters and sounds'),
+  'en-vocab': bi('詞彙', 'Vocabulary'),
+  'en-gram': bi('語法', 'Grammar'),
+  'en-read': bi('閱讀理解', 'Reading'),
 };
 
 export const ALL_SKILLS = Object.values(SUBJECTS).flatMap((s) => s.skills.map((k) => ({ ...k, subject: s.id })));

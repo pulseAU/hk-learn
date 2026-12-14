@@ -494,3 +494,15 @@ button:disabled { cursor: not-allowed; }
 .kid { border: 2px solid #c9d6f5; background: #fff; color: #14306b; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .kid.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 .kid.add { border-style: dashed; background: transparent; }
+
+/* language subjects */
+.v-glyph { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.v-glyph span { display: grid; place-items: center; min-width: 120px; padding: 6px 18px; font-size: 4.2rem; line-height: 1.1; font-weight: 700; color: #14306b; border: 3px solid #1d4ed8; border-radius: 14px; background:
+  linear-gradient(#0000 49.4%, #c9d6f5 49.4% 50.6%, #0000 50.6%), linear-gradient(90deg, #0000 49.4%, #c9d6f5 49.4% 50.6%, #0000 50.6%), #fff; }
+.v-glyph.nogrid span { background: #fff; font-size: 2.6rem; }
+.v-glyph small { color: var(--muted); font-weight: 600; }
+.v-pic { font-size: 5.5rem; line-height: 1; text-align: center; animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards; }
+.passage { background: #f3f6ff; border-left: 5px solid #1d4ed8; border-radius: 10px; padding: 12px 14px; margin: 8px 0 12px; white-space: pre-line; line-height: 1.7; font-size: 1.02rem; }
+.passage .ptitle { display: block; font-weight: 800; margin-bottom: 4px; }
+.choice.lang { text-align: left; }
+.subjects .subj { cursor: pointer; font: inherit; font-weight: 700; }

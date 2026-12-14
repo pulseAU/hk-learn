@@ -387,6 +387,24 @@ export function renderVisual(v, lang) {
     case 'circ': return circ(v);
     case 'sector': return sector(v);
     case 'table': return table(v, lang);
+    case 'glyph': return glyph(v);
+    case 'pic': return pic(v);
     default: return '';
   }
+}
+
+
+// ---------------------------------------------------------------- language visuals
+
+const escHtml = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// A big character or word in a practice square, like the 田字格 children write in.
+function glyph(v) {
+  const sub = v.sub ? `<small>${escHtml(v.sub)}</small>` : '';
+  return `<div class="v-glyph ${v.grid === false ? 'nogrid' : ''}"><span>${escHtml(v.text)}</span>${sub}</div>`;
+}
+
+// One large picture, for naming things.
+function pic(v) {
+  return `<div class="v-pic" role="img" aria-label="picture">${escHtml(v.emoji)}</div>`;
 }

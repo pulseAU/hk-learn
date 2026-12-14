@@ -13,7 +13,7 @@ export function fresh() {
     profile: null, // { name, grade, avatar }
     subject: 'maths',
     stats: {}, // skillId -> see engine.newStat
-    placement: null, // { date, grade, level, byGrade }
+    placements: {}, // subject -> { date, grade, level, foundation, byGrade }
     xp: 0,
     rounds: 0,
     stickers: [],
@@ -29,7 +29,12 @@ const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).s
 function readData(id) {
   try {
     const raw = get(dataKey(id));
-    return raw ? { ...fresh(), ...JSON.parse(raw) } : null;
+    if (!raw) return null;
+    const d = { ...fresh(), ...JSON.parse(raw) };
+    // Records from before there were several subjects held one placement, and it was for maths.
+    if (d.placement) { d.placements = { maths: d.placement, ...d.placements }; }
+    delete d.placement;
+    return d;
   } catch {
     return null;
   }

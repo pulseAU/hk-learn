@@ -37,13 +37,16 @@ const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0
 
 function persist() { save(S); }
 
+// The placement for the subject on screen. Each subject has its own.
+const plc = () => (S.placements && S.placements[S.subject]) || null;
+
 // Grades are grouped into Kindergarten, Primary and Secondary so fifteen classes do not make one long page.
 const STAGES = ['k', 'p', 's'];
 const gradesOf = (st) => GRADES.filter((g) => stageOf(g) === st);
 function stageOpen(prefix, st) {
   const key = prefix + st;
   if (key in ui.stage) return ui.stage[key];
-  const here = new Set([S.profile && S.profile.grade, S.placement && S.placement.level].filter((g) => g !== null && g !== undefined).map(stageOf));
+  const here = new Set([S.profile && S.profile.grade, plc() && plc().level].filter((g) => g !== null && g !== undefined).map(stageOf));
   return here.has(st);
 }
 const stageBlock = (prefix, st, inner) => `<details class="stage" data-stage="${prefix}${st}" ${stageOpen(prefix, st) ? 'open' : ''}><summary>${esc(stageName(st))}</summary>${inner}</details>`;
@@ -268,9 +271,14 @@ function renderWelcome() {
 
 // ---------------------------------------------------------------- home
 
+// One tab per subject. Each subject keeps its own level and skill map.
+function subjectTabs() {
+  return `<section class="subjects noprint">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" data-act="subject" data-id="${x.id}">${x.emoji} ${esc(L(x.name))}</button>`).join('')}</section>`;
+}
+
 function renderHome() {
   const p = S.profile;
-  const placed = S.placement;
+  const placed = plc();
   const subj = SUBJECTS[S.subject];
   const owned = STICKERS.filter((s) => S.stickers.includes(s.id));
   const nxt = nextSticker(S.stickers);
@@ -302,11 +310,7 @@ function renderHome() {
       <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
     </section>
 
-    <section class="subjects">
-      <button class="subj on">${subj.emoji} ${esc(L(subj.name))}</button>
-      <span class="subj off">📖 ${esc(getLang() === 'zh' ? '中文' : 'Chinese')} <em>${esc(t('soon'))}</em></span>
-      <span class="subj off">🔤 ${esc(getLang() === 'zh' ? '英文' : 'English')} <em>${esc(t('soon'))}</em></span>
-    </section>
+    ${subjectTabs()}
 
     <section class="ctas">
       ${placed
@@ -344,7 +348,7 @@ function startSession(mode, only = null) {
   const rng = makeRng();
   const engine = mode === 'placement'
     ? new Placement(S.subject, S.profile.grade, rng)
-    : new PracticeRound(S.subject, S.profile, S.stats, S.placement, rng, 6, only);
+    : new PracticeRound(S.subject, S.profile, S.stats, plc(), rng, 6, only);
   session = { mode: only ? 'drill' : mode, only, engine, xp: 0 };
   ui.q = null;
   go('#quiz');
@@ -396,6 +400,7 @@ function drawQuestion() {
     const short = q.choices.every((c) => L(c.label).length <= 6);
     answerArea = `<div class="choices ${short ? 'short' : ''}">${q.choices.map((c) => {
       const cls = ['choice'];
+      if (!short) cls.push('lang');
       if (st.picked === c.id) cls.push('sel');
       if (st.wrongIds.includes(c.id)) cls.push('wrong');
       if (st.phase === 'final' && c.correct) cls.push('right');
@@ -428,6 +433,7 @@ function drawQuestion() {
       ${session.mode !== 'placement' && (session.combo || 0) >= 2 ? `<div class="combo">${esc(t('comboChip', session.combo))}</div>` : ''}
     </div>
     <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
+      ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
       <h1 class="qtext">${rich(L(q.text))}</h1>
       ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
       ${answerArea}
@@ -527,7 +533,7 @@ function finishSession() {
   const e = session.engine;
   if (session.mode === 'placement') {
     const sum = placementSummary(e.results, S.profile.grade);
-    S.placement = { date: Date.now(), grade: S.profile.grade, level: sum.level, foundation: sum.foundation, byGrade: sum.byGrade };
+    S.placements = { ...S.placements, [S.subject]: { date: Date.now(), grade: S.profile.grade, level: sum.level, foundation: sum.foundation, byGrade: sum.byGrade } };
     S.xp += 20;
     S.days = touchDay(S.days);
     const sticker = S.stickers.length ? null : award();
@@ -598,7 +604,7 @@ const stickerCard = (s) => `<div class="newSticker"><span>${s.emoji}</span><div>
 // ---------------------------------------------------------------- report
 
 function renderReport() {
-  const p = S.profile, pl = S.placement, subj = SUBJECTS[S.subject];
+  const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
   const slips = recurringSlips(S.stats);
   const focus = focusSkills(S.subject, S.stats, 3);
   const date = pl ? new Date(pl.date).toLocaleDateString(getLang() === 'zh' ? 'zh-HK' : 'en-HK', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
@@ -631,7 +637,7 @@ function renderReport() {
   const dse = p.grade >= 10 ? dseGuide(S.stats, subj.skills.filter((x) => x.grade >= 10 && x.grade <= p.grade)) : null;
   const guideBlock = (title, sub, big, basis, note) => `<section class="card guide"><h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p>${big ? `<div class="guideBig">${esc(big)}</div>` : ''}<p>${esc(basis)}</p><p class="tiny muted">${esc(note)}</p></section>`;
   const bandBlock = guideBlock(t('bandTitle'), t('bandSub', cls), bg.band ? t('bandLine', bg.band) : '', bg.band ? t('bandBasis', bg.counted, bg.total, cls) : t('bandNone', cls), t('bandNote'));
-  const dseBlock = dse ? guideBlock(t('dseTitle'), t('dseSub'), dse.level ? `Level ${dse.level}` : '', dse.level ? t('dseBasis', dse.counted, dse.total) : t('dseNone'), t('dseNote')) : '';
+  const dseBlock = dse ? guideBlock(t('dseTitle'), t('dseSub', L(subj.name)), dse.level ? `Level ${dse.level}` : '', dse.level ? t('dseBasis', dse.counted, dse.total) : t('dseNone'), t('dseNote', S.subject)) : '';
 
   const timedSkills = subj.skills.map((s) => ({ s, v: speedStatus(S.stats[s.id]) })).filter((x) => x.v);
   const group = (v, cls) => {
@@ -643,8 +649,9 @@ function renderReport() {
     : `<p class="muted">${esc(t('speedNone'))}</p>`;
 
   shell(`
+    ${subjectTabs()}
     <section class="card report">
-      <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))}${date ? ' · ' + esc(date) : ''}</p></div>
+      <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
         ${framed ? '' : `<button class="btn soft noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
       ${levelBlock}
     </section>
@@ -716,6 +723,7 @@ app.addEventListener('click', (ev) => {
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
+    case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
     case 'cheer': el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin'); return confetti(18);
     case 'home': return go('#home');
     case 'report': return go('#report');

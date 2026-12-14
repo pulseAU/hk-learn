@@ -1,10 +1,10 @@
 # HK Learn (working title)
 
-Interactive placement and practice for Hong Kong students. This version covers Maths from K1 to S6, in Traditional Chinese and English. That is 113 skills across fifteen classes (K1 to K3, P1 to P6, S1 to S6).
+Interactive placement and practice for Hong Kong students. This version covers Maths, Chinese and English from K1 to S6, with the interface in Traditional Chinese and English. That is 197 skills across fifteen classes (K1 to K3, P1 to P6, S1 to S6), 113 in Maths, 37 in Chinese and 47 in English.
 
 A child finds their working level with a short adaptive quiz, gets a map of strong and weak skills, then practises in short game style rounds. A wrong answer leads to a hint, a second try, and a fresh question a couple of turns later to check it stuck. Parents get a plain language report that names the slips that keep repeating.
 
-Chinese and English are planned but not built yet. The senior secondary years cover the Compulsory Part only. The M1 and M2 extension modules are not included.
+Chinese and English are multiple choice only. Nothing here marks writing, listening or speaking, which are large parts of the real subjects. The senior secondary maths years cover the Compulsory Part only, and the M1 and M2 extension modules are not included.
 
 ## Run it
 
@@ -22,7 +22,8 @@ To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| Skills | `js/skills/maths_k.js`, `maths.js`, `maths_more.js`, `maths_junior.js`, `maths_s23.js`, `maths_senior.js` | 113 skills (19 kindergarten, 48 primary, 46 secondary). Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
+| Skills | `js/skills/maths_k.js`, `maths.js`, `maths_more.js`, `maths_junior.js`, `maths_s23.js`, `maths_senior.js` | 113 maths skills (19 kindergarten, 48 primary, 46 secondary). Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
+| Language skills | `js/skills/chinese*.js`, `english*.js`, helpers in `lang.js` and `en_util.js` | 84 skills. Each one draws from a hand written bank of items (a question, the right answer, wrong answers with slip tags, a tier from 1 to 3). Level 1 uses tiers 1 and 2, level 2 uses all, level 3 uses tiers 2 and 3. Reading skills hold short passages with four or five questions each. |
 | Slip tags | `js/tags.js` | Names the common wrong answers, e.g. forgetting to borrow when counting back across the hour. |
 | Placement | `js/engine.js` | Asks one question per skill at the child's year, probes the year above or below depending on the result, then re-asks anything missed so one slip is not read as a gap. Usually 10 to 14 questions, never more than 16. |
 | Practice | `js/engine.js` | Six questions weighted towards gaps and shaky skills, difficulty follows recent results. |
@@ -40,9 +41,19 @@ Each generated question carries its own hint, worked explanation, and tagged wro
 - Running out of time never ends a question and never loses points.
 - Speed is stored per skill from the last six first-try right answers, and the parent report only labels a skill fast, good pace or slow after three timed answers. A fast wrong answer never counts as speed.
 
+### Chinese and English
+
+Each subject has its own placement, its own map and its own report. The tabs at the top of the home screen switch between them, and each child keeps one placement per subject.
+
+Chinese covers pictures and characters, numerals, antonyms, stroke counts (K1 to K3), measure words, punctuation, radicals and components, synonyms, similar characters, collocation (P1 to P3), word classes, idioms, rhetoric, faulty sentences, connectives, a short poem and reading (P4 to P6), then classical words and function words, figures of speech, explanation and argument methods, sentence faults, literary knowledge, idiom use, word discrimination, classical sentence patterns, sentence ordering, classical translation and reading (S1 to S6). English covers letters, picture words, first sounds, number words, colours, rhymes and everyday phrases (K1 to K3), articles, plurals, this and that, be, prepositions, word groups, simple present, spelling, opposites (P1 to P3), simple past, comparison, question words, present perfect, future forms, modals, connectives, first conditional, word forms and reading (P4 to P6), then past continuous, quantifiers, passive, relative clauses, reported speech, second and third conditionals, verb patterns, vocabulary, cloze, word formation, phrasal verbs, register, error spotting, advanced grammar, vocabulary in context and reading (S1 to S6).
+
+Sources for level setting are the EDB Chinese Language Education Key Learning Area Primary Learning Objectives (2023) language knowledge items, the junior and senior secondary Chinese curriculum guides, the EDB English Language Curriculum Guide (Primary 1 to 6) with its KS1 and KS2 grammar item lists, and the secondary English curriculum guide. The grade for each skill is a best fit and has not been checked by a teacher.
+
+How the banks were checked. The generator test checks the same things as for maths (three or four options, exactly one right, no duplicate options, at least eight distinct questions per level). On top of that, the following were re-checked against independent sources that are not part of this repo, which are `cnchar` and `makemeahanzi` for stroke counts and character components, `pluralize` and `lemminflect` for plurals, past tense, past participles, third person forms and comparatives, and the `word-list` package for spelling (every right spelling is a word and every wrong spelling is not). Items where more than one option could be defended were reworded or removed in a review pass, but classical Chinese, literary and register items rest on the author's judgement and need a teacher's eye.
+
 ### Bands and HKDSE levels
 
-The parent report has two rough guides, shown for secondary classes only.
+The parent report has two rough guides, shown for secondary classes only. For Chinese and English they use the same method, but they only reflect the multiple choice items on this site, so they say nothing about writing, listening or speaking, and those are a large part of the real HKDSE grade.
 
 - **School Band 1, 2, 3** (S1 to S6). Each skill gets a mastery score, which is the first try accuracy weighted by the level of question (level 1 counts 0.6, level 2 counts 0.85, level 3 counts 1). The mean over the skills of the child's own class gives Band 1 at 0.8 or more, Band 2 at 0.55 or more, otherwise Band 3.
 - **HKDSE level 1 to 5\*\*** (S4 to S6). The same mastery score, averaged over S4 to the child's current class, is mapped to 1, 2, 3, 4, 5, 5\*, 5\*\* at thresholds of 0.4, 0.55, 0.7, 0.82, 0.9 and 0.95.
@@ -51,6 +62,9 @@ The parent report has two rough guides, shown for secondary classes only.
 The cut points are judgement calls and have not been calibrated against real Band allocations or DSE results. They describe how the child is doing on this site and are not predictions. See `bandGuide` and `dseGuide` in `js/engine.js`.
 
 ## Adding a skill
+
+For Chinese or English, add an item to a bank in `js/skills/chinese_*.js` or `english_*.js`, or build a new skill with `itemSkill`, `pairSkill` or `readSkill` from `js/skills/lang.js`. New slip tags go in `js/tags_lang.js`. For maths:
+
 
 Add an object to one of the lists in `js/skills/` (`maths_k.js` for kindergarten, `maths.js` or `maths_more.js` for primary, `maths_junior.js`, `maths_s23.js` or `maths_senior.js` for secondary) with an `id`, `grade`, `strand`, bilingual `name`, and a `gen(rng, level)` function. Use `makeChoices` for multiple choice and tag the wrong options with a slip from `js/tags.js`. Run `npm test`. It checks every skill at every level over 400 seeds, including answer checks for the arithmetic, time and fraction questions. Secondary questions are also re-checked by an independent evaluator in `tests/evalmath.js` and `tests/secondary_checks.js`, which re-derives each answer from the question text (polynomials, surds, equations, inequalities, trigonometry, probability and so on) rather than trusting the generator.
 
@@ -69,7 +83,7 @@ Kindergarten is different. The EDB Kindergarten Education Curriculum Guide (2017
 ## Things to be aware of
 
 - Time targets for secondary questions (12s up to 120s) are guesses too.
-- Question content has not been reviewed by a Hong Kong teacher or tutor yet. The skill list follows the EDB syllabus but is not a line by line mapping, and the kindergarten levels are inferred. That review is the most important next step before real children use it.
+- Question content, Chinese and English especially, has not been reviewed by a Hong Kong teacher or tutor yet. The skill list follows the EDB syllabus but is not a line by line mapping, and the kindergarten levels are inferred. That review is the most important next step before real children use it.
 - Placement accuracy has only been tested against simulated children (about 86% exact level, always within one year). Real children will behave differently, so treat the level as an estimate.
 - Progress lives in one browser on one device. Accounts, syncing and a parent login are not built.
 - The name "HK Learn" and the interface name 學習樂園 are placeholders.

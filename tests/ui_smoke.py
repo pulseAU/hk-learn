@@ -65,7 +65,7 @@ try:
         page.wait_for_timeout(1500)
         page.screenshot(path=f'{shots}/04-placement-result.png')
         st = page.evaluate('window.__hk.state')
-        check(st['placement']['level'] == 4, f"placement level {st['placement']['level']}, expected 4")
+        check(st['placements']['maths']['level'] == 4, f"placement level {st['placements']['maths']['level']}, expected 4")
 
         # Practice. Miss the first question to see the hint, then the retry.
         page.click('[data-act="start-practice"]')
@@ -146,7 +146,7 @@ try:
             if n >= 25: break
         k.wait_for_selector('.result')
         check(5 <= n <= 16, f'K3 placement asked {n} questions')
-        lvl = k.evaluate('window.__hk.state')['placement']['level']
+        lvl = k.evaluate('window.__hk.state')['placements']['maths']['level']
         check(lvl == -1, f'K3 child who answers right up to K2 should place at K2, got {lvl}')
         k.wait_for_timeout(1200)
         k.screenshot(path=f'{shots}/14-k3-result.png')
@@ -190,7 +190,7 @@ try:
             if n >= 25: break
         sc.wait_for_selector('.result')
         check(8 <= n <= 16, f'S5 placement asked {n} questions')
-        lvl = sc.evaluate('window.__hk.state')['placement']['level']
+        lvl = sc.evaluate('window.__hk.state')['placements']['maths']['level']
         check(lvl == 10, f'S5 child who answers right up to S4 should place at S4, got {lvl}')
         # Directed numbers drill, so some answers are negative and need the minus key.
         sc.click('[data-act="home"]') if sc.query_selector('[data-act="home"]') else sc.click('.brand')
@@ -246,6 +246,64 @@ try:
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1 and 'Elena' in sc.inner_text('.hero h1'), 'clearing one child should leave the other')
         sc.wait_for_timeout(1500)
         sc.screenshot(path=f'{shots}/25-kids.png')
+
+        # Chinese and English. For each case a new child picks a grade, switches subject, runs the
+        # placement and one practice round, and the report is opened for that subject.
+        for tag, grade, subject, shotn in [('k1', '-2', 'chinese', 30), ('k3', '0', 'english', 32), ('p4', '4', 'english', 34), ('s5', '11', 'chinese', 36), ('s5', '11', 'english', 38), ('s2', '8', 'chinese', 40)]:
+            lc = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+            lg = lc.new_page()
+            lg.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+            lg.on('pageerror', lambda e: errors.append(str(e)))
+            lg.goto('http://localhost:8123/index.html?debug')
+            lg.wait_for_selector('.welcome')
+            lg.fill('#name', 'Lang')
+            lg.click(f'[data-act="grade"][data-v="{grade}"]')
+            lg.click('[data-act="welcome-go"]')
+            lg.wait_for_selector('.hero')
+            check(lg.query_selector(f'.subj[data-id="{subject}"]') is not None, f'{tag}: subject tab for {subject} should exist')
+            lg.click(f'.subj[data-id="{subject}"]')
+            lg.wait_for_selector('.hero')
+            check(lg.query_selector(f'.subj.on[data-id="{subject}"]') is not None, f'{tag}: {subject} tab should be selected')
+            lg.screenshot(path=f'{shots}/{shotn}-{tag}-home.png', full_page=True)
+            lg.click('[data-act="start-placement"]')
+            lg.wait_for_selector('.qcard')
+            n = 0
+            while True:
+                q = lg.evaluate('window.__hk.q')
+                if not q: break
+                check(q['kind'] == 'choice', f'{tag}: language questions are multiple choice')
+                check(len(q['choices']) >= 3, f'{tag}: needs at least three choices')
+                if n < 2: lg.screenshot(path=f'{shots}/{shotn + 1}-{tag}-q{n + 1}.png')
+                answer(lg, right=(q['grade'] <= int(grade)))
+                n += 1
+                if n > 40: break
+            check(n >= 6, f'{tag}: placement should ask several questions, asked {n}')
+            lg.wait_for_selector('[data-act="start-practice"]')
+            st = lg.evaluate('window.__hk.state')
+            check(st['placements'].get(subject) is not None, f'{tag}: placement should be saved for {subject}')
+            others = [k for k in st['placements'] if k != subject]
+            check(not others, f'{tag}: no placement for other subjects, found {others}')
+            lg.click('[data-act="start-practice"]')
+            lg.wait_for_selector('.qcard')
+            lg.screenshot(path=f'{shots}/{shotn + 1}-{tag}-practice.png')
+            answer(lg, right=False)
+            lg.wait_for_selector('.panel.hint')
+            lg.screenshot(path=f'{shots}/{shotn + 1}-{tag}-hint.png', full_page=True)
+            lg.click('[data-act="retry"]')
+            answer(lg, right=True)
+            lg.wait_for_selector('.panel.ok')
+            lg.click('[data-act="next"]')
+            for i in range(30):
+                if not lg.evaluate('window.__hk.q'): break
+                answer(lg, right=True)
+                nxt = lg.query_selector('[data-act="next"]')
+                if nxt: nxt.click()
+            lg.wait_for_selector('.result')
+            lg.goto('http://localhost:8123/index.html?debug#report')
+            lg.wait_for_selector('.report, .hero, .welcome')
+            lg.wait_for_timeout(600)
+            lg.screenshot(path=f'{shots}/{shotn + 1}-{tag}-report.png', full_page=True)
+            lc.close()
         b.close()
 finally:
     server.terminate()

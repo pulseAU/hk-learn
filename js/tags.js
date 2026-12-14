@@ -4,6 +4,7 @@
 
 import { bi } from './util.js';
 import { SECONDARY_TAGS } from './tags_secondary.js';
+import { LANG_TAGS } from './tags_lang.js';
 
 export const TAGS = {
   'place-swap': bi('十位和個位的數字倒轉了。', 'swaps the tens and ones digits.'),
@@ -91,4 +92,4 @@ export const TAGS = {
   'area-circumference-mixup': bi('把圓周和面積混淆。', 'mixes up circumference and area.'),
 };
 
-Object.assign(TAGS, SECONDARY_TAGS);
+Object.assign(TAGS, SECONDARY_TAGS, LANG_TAGS);
