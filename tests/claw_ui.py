@@ -79,19 +79,19 @@ try:
         # Browsers without WebGL can play the same simulation in the overhead view.
         flat = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
         flat.on('pageerror', lambda e: errors.append(str(e)))
-        flat.add_init_script("""() => {
+        flat.add_init_script("""(() => {
           const getContext = HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext = function(type, ...args) {
             return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
           };
-        }""")
+        })();""")
         flat.goto('http://127.0.0.1:8127/claw.html')
         flat.locator('[data-claw="insert"]').click()
         check(flat.locator('#clawOverhead').is_visible(), 'the overhead board should replace 3D without WebGL')
         check(not flat.locator('#clawCv').is_visible(), 'the 3D canvas should be hidden in overhead mode')
         flat.locator('#clawDrop').tap()
         flat.wait_for_function("__claw.state.phase==='dropping'")
-        flat.evaluate("()=>{const {sim}=__claw; for(let i=0;i<60*15 && sim.phase!=='idle';i++)sim.advance(1/60)}")
+        flat.evaluate("()=>{const {sim}=__claw; for(let i=0;i<60*20 && __claw.state.phase==='dropping';i++)sim.advance(1/60)}")
         flat.wait_for_function("__claw.state.phase==='result'")
         check(flat.locator('.clawOverlay.show h2').is_visible(), 'the overhead round should display a result')
         b.close()
