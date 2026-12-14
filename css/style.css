@@ -799,3 +799,8 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .clawPage .clawPulse, .clawPage .cf { animation: none; }
 }
+.clawPage .clawViews { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; gap: 6px; }
+.clawPage .clawViews button { border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 0.8rem; color: #fff; background: rgba(21, 13, 43, 0.62); backdrop-filter: blur(4px); cursor: pointer; }
+.clawPage .clawViews button.zm { width: 32px; padding: 6px 0; font-size: 1rem; line-height: 1; }
+.clawPage .clawViews button:active { background: rgba(91, 124, 255, 0.9); }
+.clawPage .clawHud { left: 10px; right: auto; justify-content: flex-start; }

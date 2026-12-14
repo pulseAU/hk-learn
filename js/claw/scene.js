@@ -46,7 +46,7 @@ export function createScene(canvas, sim, opts = {}) {
   scene.environmentIntensity = 0.7;
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
-  const view = { yaw: 0, pitch: 0.12, tYaw: 0, tPitch: 0.12, dist: 22 };
+  const view = { yaw: 0, pitch: 0.12, tYaw: 0, tPitch: 0.12, zoom: 1, tZoom: 1, fit: 22, t: 0.3, aspect: 0.8, preset: 'front' };
   const target = new THREE.Vector3(0, 3.1, 0.6);
 
   // ---- materials -----------------------------------------------------------------------------------
@@ -106,9 +106,6 @@ export function createScene(canvas, sim, opts = {}) {
 
   // back, sides, top
   add(box(W + 0.6, 8.6, 0.2), backMat, 0, 4.3, zMin - 0.1, false, true);
-  const sideMat = new THREE.MeshStandardMaterial({ color: '#2a1f4d', roughness: 0.7 });
-  add(box(0.2, 8.6, D), sideMat, xMin - 0.1, 4.3, 0, false, true);
-  add(box(0.2, 8.6, D), sideMat, xMax + 0.1, 4.3, 0, false, true);
   add(box(W + 0.4, 0.3, D + 0.2), dark, 0, 8.75, 0, false, false);
 
   // base
@@ -287,26 +284,62 @@ export function createScene(canvas, sim, opts = {}) {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const aspect = camera.aspect;
-    camera.fov = aspect < 0.9 ? 36 : 30;
-    // fit width and height of the cabinet
-    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const fitW = 6.2 / (t * aspect), fitH = 9.9 / t;
-    view.dist = Math.max(fitW, fitH * 0.98);
+    camera.fov = camera.aspect < 0.9 ? 36 : 30;
+    view.t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    view.aspect = camera.aspect;
     camera.updateProjectionMatrix();
   }
-  let drag = null;
-  const onDown = (e) => { drag = { x: e.clientX, y: e.clientY, yaw: view.tYaw, pitch: view.tPitch }; canvas.setPointerCapture?.(e.pointerId); };
-  const onMove = (e) => {
-    if (!drag) return;
-    view.tYaw = THREE.MathUtils.clamp(drag.yaw - (e.clientX - drag.x) * 0.006, -0.6, 0.6);
-    view.tPitch = THREE.MathUtils.clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -0.05, 0.5);
+  // How far back the camera must be to fit the cabinet, for the angle it is looking from.
+  function fitDist(yaw) {
+    const halfW = Math.abs(Math.cos(yaw)) * 6.2 + Math.abs(Math.sin(yaw)) * 4.9;
+    return Math.max(halfW / (view.t * view.aspect), 9.9 / view.t);
+  }
+  const PRESETS = { front: [0, 0.12], side: [1.5, 0.1], high: [0.0, 0.85] };
+  function setView(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    view.preset = name;
+    view.tYaw = p[0]; view.tPitch = p[1]; view.tZoom = 1;
+  }
+  const zoomBy = (f) => { view.tZoom = THREE.MathUtils.clamp(view.tZoom * f, 0.8, 3.2); };
+
+  // One finger or the mouse turns the view, two fingers pinch to zoom, the wheel zooms.
+  const ptrs = new Map();
+  let pinch = 0;
+  const onDown = (e) => {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture?.(e.pointerId);
+    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, yaw: view.tYaw, pitch: view.tPitch };
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); drag = null; }
   };
-  const onUp = () => { drag = null; };
+  const onMove = (e) => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch > 0 && d > 0) view.tZoom = THREE.MathUtils.clamp(view.tZoom * (d / pinch), 0.8, 3.2);
+      pinch = d;
+      return;
+    }
+    if (!drag) return;
+    view.tYaw = THREE.MathUtils.clamp(drag.yaw - (e.clientX - drag.x) * 0.007, -1.75, 1.75);
+    view.tPitch = THREE.MathUtils.clamp(drag.pitch + (e.clientY - drag.y) * 0.005, -0.05, 1.15);
+    view.preset = '';
+  };
+  const onUp = (e) => {
+    ptrs.delete(e.pointerId);
+    pinch = 0;
+    drag = null;
+    if (ptrs.size === 1) { const [p] = [...ptrs.values()]; drag = { x: p.x, y: p.y, yaw: view.tYaw, pitch: view.tPitch }; }
+  };
+  const onWheel = (e) => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); };
+  let drag = null;
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
 
   const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   let time = 0;
@@ -349,12 +382,14 @@ export function createScene(canvas, sim, opts = {}) {
     // camera easing and a slow idle sway
     view.yaw += (view.tYaw - view.yaw) * 0.08;
     view.pitch += (view.tPitch - view.pitch) * 0.08;
-    const sway = drag ? 0 : Math.sin(time * 0.35) * 0.025;
+    view.zoom += (view.tZoom - view.zoom) * 0.12;
+    const sway = drag || ptrs.size ? 0 : Math.sin(time * 0.35) * 0.025;
     const yaw = view.yaw + sway, pitch = view.pitch;
+    const dist = fitDist(view.yaw) / view.zoom;
     camera.position.set(
-      target.x + Math.sin(yaw) * Math.cos(pitch) * view.dist,
-      target.y + Math.sin(pitch) * view.dist,
-      target.z + Math.cos(yaw) * Math.cos(pitch) * view.dist,
+      target.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+      target.y + Math.sin(pitch) * dist,
+      target.z + Math.cos(yaw) * Math.cos(pitch) * dist,
     );
     camera.lookAt(target);
     renderer.render(scene, camera);
@@ -365,11 +400,12 @@ export function createScene(canvas, sim, opts = {}) {
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onUp);
+    canvas.removeEventListener('wheel', onWheel);
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     envTex.dispose(); pmrem.dispose();
     renderer.dispose();
   }
 
   resize();
-  return { frame, resize, addPrize, removePrize, setControls, dispose, renderer, scene, camera };
+  return { frame, resize, addPrize, removePrize, setControls, setView, zoomBy, dispose, renderer, scene, camera, view };
 }

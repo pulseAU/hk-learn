@@ -37,6 +37,8 @@ const T = {
   collection: bi('我的公仔', 'My plushies'),
   kinds: (n, m) => bi(`已收集 ${n} / ${m}`, `Collected ${n} / ${m}`),
   noGL: bi('這部機需要 3D 顯示，這個瀏覽器暫時不支援。', 'This machine needs 3D graphics, which this browser does not offer.'),
+  vFront: bi('正面', 'Front'), vSide: bi('側面', 'Side'), vHigh: bi('高處', 'High'),
+  zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
   loading: bi('準備緊機器…', 'Warming up the machine…'),
   goldName: bi('金色', 'Golden'),
   wait: bi('小心，爪仲喺度郁…', 'Hold on, the claw is moving…'),
@@ -57,6 +59,10 @@ export async function mountClaw(root, api) {
       <div class="clawStage" id="clawStage">
         <canvas id="clawCv" aria-label="${t('title')}"></canvas>
         <div class="clawHud"><span class="clawTime" id="clawTime"></span></div>
+        <div class="clawViews" id="clawViews">
+          <button data-claw="view-front">${t('vFront')}</button><button data-claw="view-side">${t('vSide')}</button><button data-claw="view-high">${t('vHigh')}</button>
+          <button class="zm" data-claw="zoom-in" aria-label="${t('zin')}">+</button><button class="zm" data-claw="zoom-out" aria-label="${t('zout')}">−</button>
+        </div>
         <div class="clawOverlay show" id="clawOv"><p class="tiny">${t('loading')}</p></div>
       </div>
       <div class="clawPad" id="clawPad">
@@ -94,7 +100,7 @@ export async function mountClaw(root, api) {
 
   function markGolden() {
     if (sim.prizes.some((p) => p.golden && !p.collected)) return;
-    const pool = sim.prizes.filter((p) => !p.collected && p.body.position.y < 1.4);
+    const pool = sim.prizes.filter((p) => !p.collected && p.body.position.y < 3.5);
     if (pool.length) pool[Math.floor(sim.rand() * pool.length)].golden = true;
   }
 
@@ -243,6 +249,11 @@ export async function mountClaw(root, api) {
         case 'buddy': return api.onBuddy();
         case 'insert': return insert();
         case 'drop': return dropNow();
+        case 'view-front': return scene?.setView('front');
+        case 'view-side': return scene?.setView('side');
+        case 'view-high': return scene?.setView('high');
+        case 'zoom-in': return scene?.zoomBy(1.3);
+        case 'zoom-out': return scene?.zoomBy(1 / 1.3);
         default:
       }
     });

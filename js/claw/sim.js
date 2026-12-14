@@ -18,7 +18,7 @@ export const DIM = { xMin: -3.6, xMax: 3.6, zMin: -3.0, zMax: 3.0, top: 8.4, rai
 export const CHUTE = { x0: -3.6, x1: -1.45, z0: 0.95, z1: 3.0, cx: -2.52, cz: 1.97, binY: -3.2 };
 export const GANTRY = { xMin: -2.75, xMax: 2.75, zMin: -2.3, zMax: 2.3, startX: -2.52, startZ: 1.97 };
 
-export const HEAD = { top: 6.4, minY: 2.3, hubR: 0.46, hinge: 0.42 };
+export const HEAD = { top: 6.9, minY: 2.3, hubR: 0.46, hinge: 0.42 };
 // One prong, drawn from the hinge down. x points out from the claw's axis.
 export const PRONG_PTS = [[0, 0], [0.2, -0.85], [0.03, -1.68], [-0.5, -2.12]];
 export const PRONG_T = 0.1, PRONG_D = 0.15;
@@ -55,7 +55,7 @@ const ang = (a, b, k) => a + (b - a) * k;
 export class ClawSim {
   constructor(seed = 1, opts = {}) {
     this.rand = rng(seed);
-    this.count = opts.count ?? 20;
+    this.count = opts.count ?? 40;
     this.fixed = 1 / 120;
     this.time = 0;
     this.events = [];
@@ -80,7 +80,7 @@ export class ClawSim {
     this.buildClaw();
     this.fill();
     // Let the pile settle before anyone sees it.
-    for (let i = 0; i < 700; i++) this.world.step(this.fixed);
+    for (let i = 0; i < 1300; i++) this.world.step(this.fixed);
     // A toy that rolled into the chute while the pile settled goes back on the heap.
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
@@ -185,7 +185,7 @@ export class ClawSim {
       const inChute = x < CHUTE.x1 + 0.9 && z > CHUTE.z0 - 0.9;
       if (!inChute) break;
     }
-    b.position.set(x, 1.0 + (i % 4) * 1.15 + r() * 0.3, z);
+    b.position.set(x, 1.0 + (i % 8) * 1.05 + r() * 0.3, z);
     b.quaternion.setFromEuler((r() - 0.5) * 0.9, r() * Math.PI * 2, (r() - 0.5) * 0.9);
     this.world.addBody(b);
     const p = { id: this.nextId = (this.nextId || 0) + 1, species, variant, scale: sc, body: b, collected: false };
@@ -240,10 +240,12 @@ export class ClawSim {
         break;
       case 'lowering': {
         if (c.t > 0.35) {
-          const dist = c.y - HEAD.minY;
+          // Lower until the prongs have dug a little way into whatever is underneath, or reach the floor.
+          const stop = this.stopHeight();
+          const dist = c.y - stop;
           const speed = clamp(dist * 2.4, 0.5, 3.1);
           c.vy = -speed * TUNE.drop;
-          if (dist <= 0.01) { c.y = HEAD.minY; c.vy = 0; c.phase = 'settle'; c.t = 0; }
+          if (dist <= 0.01) { c.y = stop; c.vy = 0; c.phase = 'settle'; c.t = 0; }
         }
         break;
       }
@@ -342,6 +344,21 @@ export class ClawSim {
     const dphi = c.phiTarget - c.phi;
     const step = c.phiRate * dt;
     c.phi = Math.abs(dphi) <= step ? c.phiTarget : c.phi + Math.sign(dphi) * step;
+  }
+
+  // How low the head may go. It stops when the prong tips have pushed a good way into the pile.
+  stopHeight() {
+    const c = this.claw, hp = c.headPos;
+    let top = 0;
+    for (const p of this.prizes) {
+      if (p.collected) continue;
+      const b = p.body.position;
+      if (Math.hypot(b.x - hp.x, b.z - hp.z) > 0.8) continue;
+      const sh = shapeOf(p.species);
+      const t = sh.rh ? b.y + (sh.hy + sh.rh) * p.scale : b.y + sh.rb * p.scale;
+      if (t > top) top = t;
+    }
+    return clamp(top + 2.12 - 1.2, HEAD.minY, HEAD.top);
   }
 
   // Works out where the head and prongs should be and gives the bodies the velocity to get there.
