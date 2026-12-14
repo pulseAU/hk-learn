@@ -325,7 +325,8 @@ button:disabled { cursor: not-allowed; }
 
 /* ================= motion ================= */
 .floaters { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.floaters span { position: absolute; bottom: -60px; color: var(--blue); opacity: 0.07; font-weight: 800; animation: floatUp linear infinite; }
+.floaters span { position: absolute; bottom: -60px; color: #14306b; opacity: 0.2; font-weight: 800; animation: floatUp linear infinite; }
+.floaters span.ic { opacity: 0.3; }
 @keyframes floatUp { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-120vh) rotate(300deg); } }
 
 /* screens come in one card after another */
@@ -448,3 +449,43 @@ button:disabled { cursor: not-allowed; }
   40% { transform: translate(calc(var(--dx) * 0.75), var(--dy)) rotate(calc(var(--r) * 0.5)) scale(1.1); opacity: 1; }
   100% { transform: translate(var(--dx), calc(var(--dy) + 340px)) rotate(var(--r)) scale(0.8); opacity: 0; }
 }
+
+/* secondary school geometry */
+.v-geo { width: min(100%, 300px); height: auto; }
+.v-geo.coord { width: min(100%, 290px); }
+.v-geo .tri, .v-geo .cir, .v-geo .sect { fill: #e8f1ff; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.v-geo .cir { fill: #f3f8ff; }
+.v-geo .cir.faint { fill: none; stroke: var(--line); stroke-width: 2; stroke-dasharray: 5 5; }
+.v-geo .sect { fill: #ffe9a8; }
+.v-geo .seg { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.v-geo .arcm { fill: none; stroke: var(--red); stroke-width: 2.5; }
+.v-geo .arrowm { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.v-geo .lbl { font: 800 15px var(--font); }
+.v-geo .lbl.given { fill: var(--blue); }
+.v-geo .lbl.ask { fill: var(--red); }
+.v-geo .plbl { font: 800 13px var(--font); fill: var(--ink); }
+.v-geo .hub { fill: var(--ink); }
+.v-geo .grid { stroke: var(--line); stroke-width: 1; }
+.v-geo .axis { stroke: var(--ink); stroke-width: 2; }
+.v-geo .tk { font: 700 9px var(--font); fill: var(--muted); }
+.v-geo .curve { fill: none; stroke: #e11d48; stroke-width: 3; stroke-linejoin: round; }
+.v-geo .gline { stroke: #2563eb; stroke-width: 3; stroke-linecap: round; }
+.v-geo .gpt { fill: #f5b301; stroke: var(--ink); stroke-width: 2; }
+.fresh .vis .v-geo .lbl, .fresh .vis .v-geo .gpt { transform-box: fill-box; transform-origin: center; animation: popIn 0.45s 0.45s backwards; }
+.fresh .vis .v-geo .curve, .fresh .vis .v-geo .gline { stroke-dasharray: 600; animation: drawIn 1s ease-out 0.2s backwards; }
+@keyframes drawIn { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+.v-table { border-collapse: collapse; margin: 0 auto; font-weight: 700; }
+.v-table th, .v-table td { border: 2px solid var(--line); padding: 5px 12px; text-align: center; }
+.v-table th { background: var(--blue-soft); }
+.keypad.neg { grid-template-columns: repeat(4, 1fr); }
+.keypad.neg .key.zero { grid-column: span 4; }
+.stage { margin: 10px 0; }
+.stage > summary { cursor: pointer; font-weight: 800; padding: 8px 4px; list-style: none; }
+.stage > summary::before { content: '▸ '; }
+.stage[open] > summary::before { content: '▾ '; }
+.stage > summary::-webkit-details-marker { display: none; }
+.pillgroup { margin: 6px 0 10px; }
+.pillgroup > small { display: block; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+
+.guide .guideBig { font-size: 2.4rem; font-weight: 900; color: var(--blue); margin: 4px 0 6px; }
+.btn.noprint { white-space: nowrap; }

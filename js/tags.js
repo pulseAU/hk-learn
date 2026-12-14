@@ -3,6 +3,7 @@
 // names it in plain words. Wording is deliberately gentle and specific.
 
 import { bi } from './util.js';
+import { SECONDARY_TAGS } from './tags_secondary.js';
 
 export const TAGS = {
   'place-swap': bi('十位和個位的數字倒轉了。', 'swaps the tens and ones digits.'),
@@ -89,3 +90,5 @@ export const TAGS = {
   'radius-diameter': bi('把半徑和直徑混淆。', 'mixes up radius and diameter.'),
   'area-circumference-mixup': bi('把圓周和面積混淆。', 'mixes up circumference and area.'),
 };
+
+Object.assign(TAGS, SECONDARY_TAGS);

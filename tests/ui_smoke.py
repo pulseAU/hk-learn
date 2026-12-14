@@ -23,7 +23,7 @@ def answer(page, right):
     if q['kind'] == 'number':
         val = str(q['answer']) if right else str(q['answer'] + 7)
         for ch in val:
-            page.click(f'.key[data-k="{ch}"]')
+            page.click(f'.key[data-k="{"−" if ch == "-" else ch}"]')
     else:
         want = [c for c in q['choices'] if c['correct'] == right]
         page.click(f'.choice[data-id="{want[0]["id"]}"]')
@@ -115,7 +115,7 @@ try:
         page.screenshot(path=f'{shots}/10-home-en.png', full_page=True)
 
         # Drill a single skill by tapping its tile.
-        page.click('.tile >> nth=0')
+        page.click('details.stage[open] .tile >> nth=0', force=True)
         page.wait_for_selector('.qcard')
         check('Skill practice' in page.inner_text('.qhead'), 'drill mode label')
 
@@ -155,11 +155,65 @@ try:
         k.screenshot(path=f'{shots}/15-k3-practice.png')
         check(k.query_selector('#tbar') is not None, 'kindergarten practice shows the clock too')
         # Tap the pictures to count them, if this question has any.
-        if k.query_selector('.vis .v-emoji span:not(.x)'):
+        if len(k.query_selector_all('.vis .v-emoji span:not(.x)')) >= 2:
             k.click('.vis .v-emoji span:not(.x) >> nth=0', force=True)
             k.click('.vis .v-emoji span:not(.x) >> nth=1', force=True)
             check(k.inner_text('.vis .v-emoji span.tapped >> nth=1') != '' and k.get_attribute('.vis .v-emoji span.tapped >> nth=1', 'data-n') == '2', 'tapping pictures should number them')
         k.screenshot(path=f'{shots}/17-k3-clock.png')
+        # A secondary school child (S5): grouped class buttons, the minus key, band and DSE guides.
+        ctx3 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        sc = ctx3.new_page()
+        sc.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        sc.on('pageerror', lambda e: errors.append(str(e)))
+        sc.goto('http://localhost:8123/index.html?debug')
+        sc.wait_for_selector('.welcome')
+        check(len(sc.query_selector_all('.pillgroup')) == 3, 'class buttons should be grouped into three stages')
+        sc.fill('#name', 'Kit')
+        sc.click('[data-act="grade"][data-v="11"]')
+        sc.screenshot(path=f'{shots}/20-welcome-s5.png', full_page=True)
+        sc.click('[data-act="welcome-go"]')
+        sc.wait_for_selector('.hero')
+        check(sc.query_selector('details.stage[data-stage="ms"][open]') is not None, 'the secondary stage should be open for an S5 child')
+        check(sc.query_selector('details.stage[data-stage="mp"][open]') is None, 'the primary stage should start closed for an S5 child')
+        check(sc.query_selector('.floaters span') is not None, 'floating background should be present')
+        sc.wait_for_timeout(1800)
+        sc.screenshot(path=f'{shots}/21-home-s5.png', full_page=True)
+        sc.click('[data-act="start-placement"]')
+        sc.wait_for_selector('.qcard')
+        n = 0
+        while True:
+            q = sc.evaluate('window.__hk.q')
+            if not q: break
+            if n < 3: sc.screenshot(path=f'{shots}/22-s5-q{n + 1}.png')
+            answer(sc, right=(q['grade'] <= 10))
+            n += 1
+            if n >= 25: break
+        sc.wait_for_selector('.result')
+        check(8 <= n <= 16, f'S5 placement asked {n} questions')
+        lvl = sc.evaluate('window.__hk.state')['placement']['level']
+        check(lvl == 10, f'S5 child who answers right up to S4 should place at S4, got {lvl}')
+        # Directed numbers drill, so some answers are negative and need the minus key.
+        sc.click('[data-act="home"]') if sc.query_selector('[data-act="home"]') else sc.click('.brand')
+        sc.wait_for_selector('.hero')
+        sc.click('.tile[data-id="s1-directed"]')
+        sc.wait_for_selector('.qcard')
+        typed_neg = False
+        for _ in range(8):
+            q = sc.evaluate('window.__hk.q')
+            if not q: break
+            if q['kind'] == 'number' and q['answer'] < 0:
+                typed_neg = True
+                sc.screenshot(path=f'{shots}/23-minus-key.png')
+            answer(sc, right=True)
+            nxt = sc.query_selector('[data-act="next"]')
+            if nxt: nxt.click()
+        check(typed_neg, 'the directed numbers drill should include a negative answer typed with the minus key')
+        sc.goto('http://localhost:8123/index.html?debug#report')
+        sc.wait_for_selector('.report')
+        check(sc.query_selector('.guide') is not None, 'the report should show the Band guide')
+        check(len(sc.query_selector_all('.guide')) == 2, 'an S5 report should show both the Band and the DSE guide')
+        sc.wait_for_timeout(1800)
+        sc.screenshot(path=f'{shots}/24-report-s5.png', full_page=True)
         b.close()
 finally:
     server.terminate()

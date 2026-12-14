@@ -4,11 +4,18 @@
 import { ALL_SKILLS, generate } from '../js/skills/index.js';
 import { TAGS } from '../js/tags.js';
 import { makeRng } from '../js/util.js';
+import { secondaryCheck } from './secondary_checks.js';
 
 let failures = 0;
+const firstBySkill = new Map();
 const fail = (msg) => {
   failures++;
-  if (failures <= 40) console.error('FAIL', msg);
+  const key = msg.split(' ').slice(0, 2).join(' ');
+  if (!firstBySkill.has(key)) {
+    firstBySkill.set(key, [0, msg]);
+    console.error('FAIL', msg);
+  }
+  firstBySkill.get(key)[0]++;
 };
 
 const BAD = /NaN|undefined|Infinity|\bnull\b|-0\b/;
@@ -117,13 +124,14 @@ for (const skill of ALL_SKILLS) {
         continue;
       }
       seen.add(JSON.stringify({ ...q, id: 0, choices: q.choices && q.choices.map((c) => c.label).sort() }));
+      try { secondaryCheck(q, fail, where); } catch (e) { fail(`${where}: independent check threw ${e.message}`); }
       checkBi(q.text, where + ' text');
       checkBi(q.hint, where + ' hint');
       checkBi(q.explain, where + ' explain');
 
       if (q.kind === 'number') {
         if (!Number.isFinite(q.answer)) fail(`${where}: bad answer ${q.answer}`);
-        if (q.answer < 0) fail(`${where}: negative answer ${q.answer}`);
+        if (q.answer < 0 && skill.grade < 7) fail(`${where}: negative answer ${q.answer}`);
         if (q.tags) {
           for (const [val, tag] of Object.entries(q.tags)) {
             if (!TAGS[tag]) fail(`${where}: unknown tag ${tag}`);
@@ -162,6 +170,7 @@ for (const skill of ALL_SKILLS) {
 
 console.log(`${ALL_SKILLS.length} skills x 3 levels x ${SEEDS} seeds checked.`);
 if (failures) {
+  for (const [k, [n, m]] of firstBySkill) console.error(`  ${k}: ${n} (first: ${m.slice(0, 150)})`);
   console.error(`${failures} failure(s).`);
   process.exit(1);
 }

@@ -1,15 +1,15 @@
 // The interface. One page, hash routing, no build step.
 
 import { load, save, wipe } from './store.js';
-import { t, L, setLang, getLang, gradeName } from './i18n.js';
+import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
-import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES } from './skills/index.js';
+import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.js';
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status, accuracy,
   speedStatus, targetSecs, speedBonus, COMBO_AT, COMBO_BONUS,
-  STICKERS, nextSticker, touchDay, recurringSlips, focusSkills,
+  STICKERS, nextSticker, touchDay, recurringSlips, focusSkills, bandGuide, dseGuide,
 } from './engine.js';
 
 const app = document.getElementById('app');
@@ -18,7 +18,7 @@ setLang(S.lang);
 
 let session = null; // the quiz in progress
 let lastResult = null; // what the result screen shows
-let ui = { welcome: null, editing: false, confirmReset: false, q: null };
+let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} };
 
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
@@ -27,12 +27,27 @@ const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // {3/4} becomes a stacked fraction. Everything else is escaped text.
-const rich = (s) => esc(s).replace(/\{(\d+|□)\/(\d+|□)\}/g, (_, n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`);
+// Fractions are written {n/d} and powers ^{n}. Both turn into proper maths layout.
+const rich = (s) => esc(s)
+  .replace(/\{([^{}/]+)\/([^{}/]+)\}/g, (_, n, d) => `<span class="frac"><span>${n}</span><span>${d}</span></span>`)
+  .replace(/\^\{([^{}]+)\}/g, (_, e) => `<sup>${e}</sup>`);
 const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 
 function persist() { save(S); }
+
+// Grades are grouped into Kindergarten, Primary and Secondary so fifteen classes do not make one long page.
+const STAGES = ['k', 'p', 's'];
+const gradesOf = (st) => GRADES.filter((g) => stageOf(g) === st);
+function stageOpen(prefix, st) {
+  const key = prefix + st;
+  if (key in ui.stage) return ui.stage[key];
+  const here = new Set([S.profile && S.profile.grade, S.placement && S.placement.level].filter((g) => g !== null && g !== undefined).map(stageOf));
+  return here.has(st);
+}
+const stageBlock = (prefix, st, inner) => `<details class="stage" data-stage="${prefix}${st}" ${stageOpen(prefix, st) ? 'open' : ''}><summary>${esc(stageName(st))}</summary>${inner}</details>`;
+document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.stage) ui.stage[d.dataset.stage] = d.open; }, true);
 
 // Beat the clock runs on every question, placement included.
 const timerCls = (frac) => (frac > 0.5 ? 'ok' : frac > 0.25 ? 'mid' : frac > 0 ? 'low' : 'out');
@@ -119,20 +134,31 @@ function countUp(el, to, format = (v) => String(v), ms = 700) {
   requestAnimationFrame(step);
 }
 
-// A few floating maths symbols behind everything.
+// Floating maths symbols, maths icons and the child's own avatar behind everything.
+const FLOAT_SYMBOLS = ['＋', '－', '×', '÷', '＝', '½', '∠', '△', '○', '□', 'π', '√', '%', '²', '7', '3'];
+const FLOAT_ICONS = ['📐', '📏', '🧮', '⭐', '🔢'];
 function floaters() {
-  if (reduceMotion() || document.querySelector('.floaters')) return;
+  if (reduceMotion()) return;
+  const avatar = (S.profile && S.profile.avatar) || '';
+  const old = document.querySelector('.floaters');
+  if (old && old.dataset.avatar === avatar) return;
+  if (old) old.remove();
   const host = document.createElement('div');
   host.className = 'floaters';
+  host.dataset.avatar = avatar;
   host.setAttribute('aria-hidden', 'true');
-  const sy = ['＋', '－', '×', '÷', '＝', '½', '∠', '△', '○', '□', '7', '3'];
-  sy.forEach((c, i) => {
+  const items = [];
+  FLOAT_SYMBOLS.forEach((c) => items.push({ c, icon: false }));
+  FLOAT_ICONS.forEach((c) => items.push({ c, icon: true }));
+  if (avatar) { items.push({ c: avatar, icon: true }, { c: avatar, icon: true }, { c: avatar, icon: true }); }
+  items.forEach((it, i) => {
     const e = document.createElement('span');
-    e.textContent = c;
-    e.style.left = `${(i * 83 + 7) % 100}%`;
-    e.style.fontSize = `${22 + (i * 7) % 26}px`;
-    e.style.animationDuration = `${18 + (i * 5) % 14}s`;
-    e.style.animationDelay = `-${(i * 3.1) % 18}s`;
+    e.textContent = it.c;
+    if (it.icon) e.className = 'ic';
+    e.style.left = `${(i * 37 + 5) % 96}%`;
+    e.style.fontSize = `${it.icon ? 26 + (i * 5) % 18 : 24 + (i * 7) % 30}px`;
+    e.style.animationDuration = `${16 + (i * 5) % 16}s`;
+    e.style.animationDelay = `-${(i * 3.7) % 24}s`;
     host.appendChild(e);
   });
   document.body.prepend(host);
@@ -182,6 +208,7 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 
 function route() {
   ui.enter = true;
+  floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
   if (!S.profile && page !== 'welcome') return go('#welcome');
   switch (page) {
@@ -207,7 +234,7 @@ function renderWelcome() {
       <label class="field"><span>${esc(t('yourName'))}</span>
         <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="${esc(t('namePlaceholder'))}" value="${esc(w.name)}"></label>
       <div class="field"><span>${esc(t('yourGrade'))}</span>
-        <div class="pills">${GRADES.map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>
+        ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
         <div class="pills">${AVATARS.map((a) => `<button class="pill avatar ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div>
       <div class="row">
@@ -227,7 +254,7 @@ function renderHome() {
   const owned = STICKERS.filter((s) => S.stickers.includes(s.id));
   const nxt = nextSticker(S.stickers);
 
-  const map = GRADES.map((g) => {
+  const mapRows = (g) => {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="gradeRow ${g === p.grade ? 'mine' : ''}">
       <h3>${esc(gradeName(g))}${g === p.grade ? ' <span class="star">★</span>' : ''}</h3>
@@ -235,7 +262,8 @@ function renderHome() {
         const st = status(S.stats[s.id]);
         return `<button class="tile st-${st}" data-act="drill" data-id="${s.id}"><span class="tn">${esc(L(s.name))}</span><span class="ts">${esc(statusLabel(st))}${speedStatus(S.stats[s.id]) === 'fast' ? ' ⚡' : ''}</span></button>`;
       }).join('')}</div></div>`;
-  }).join('');
+  };
+  const map = STAGES.map((st) => stageBlock('m', st, gradesOf(st).map(mapRows).join(''))).join('');
 
   shell(`
     <section class="hero card">
@@ -315,9 +343,12 @@ function modeLabel() {
   return t('practising');
 }
 
-function keypad() {
-  const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '⌫'];
-  return `<div class="keypad">${keys.map((k) => `<button class="key" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'backspace' : k}">${k}</button>`).join('')}</div>`;
+// Secondary questions can have negative answers, so those get a minus key.
+function keypad(neg) {
+  const keys = neg
+    ? ['7', '8', '9', '⌫', '4', '5', '6', '−', '1', '2', '3', '.', '0']
+    : ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '⌫'];
+  return `<div class="keypad ${neg ? 'neg' : ''}">${keys.map((k) => `<button class="key ${neg && k === '0' ? 'zero' : ''}" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'backspace' : k === '−' ? 'minus' : k}">${k}</button>`).join('')}</div>`;
 }
 
 function answerText(q) {
@@ -337,7 +368,7 @@ function drawQuestion() {
 
   let answerArea;
   if (q.kind === 'number') {
-    answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${st.typed ? esc(st.typed) : `<i>${esc(t('typeAnswer'))}</i>`}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad() : ''}`;
+    answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${st.typed ? esc(st.typed.replace('-', '−')) : `<i>${esc(t('typeAnswer'))}</i>`}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad(q.grade >= 7) : ''}`;
   } else {
     // Short answers (a number, an emoji, a time) sit in a big two column grid, easy for small fingers.
     const short = q.choices.every((c) => L(c.label).length <= 6);
@@ -561,7 +592,7 @@ function renderReport() {
       }).join('')}</div>`
     : `<p class="muted">${esc(t('notTested'))}</p>`;
 
-  const rows = GRADES.map((g) => {
+  const reportRows = (g) => {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="rgrade"><h4>${esc(gradeName(g))}</h4>${skills.map((s) => {
       const stt = S.stats[s.id], st = status(stt), acc = accuracy(stt);
@@ -569,7 +600,16 @@ function renderReport() {
       const detail = (stt && stt.hist.length ? t('recent', stt.hist.reduce((a, b) => a + b, 0), stt.hist.length) : t('notTried')) + (spd ? ` · ${spd === 'fast' ? '⚡ ' + t('speedFast') : spd === 'slow' ? '🐢 ' + t('speedSlow') : t('speedOk')}` : '');
       return `<div class="rskill"><div><b>${esc(L(s.name))}</b><small>${esc(L(STRANDS[s.strand]))} · ${esc(detail)}</small></div><span class="lg st-${st}">${esc(statusLabel(st))}</span></div>`;
     }).join('')}</div>`;
-  }).join('');
+  };
+  const rows = STAGES.map((st) => stageBlock('r', st, gradesOf(st).map(reportRows).join(''))).join('');
+
+  // Rough Band and HKDSE guides. Both are labelled as rough guides in the report itself.
+  const cls = gradeName(p.grade);
+  const bg = bandGuide(S.stats, subj.skills.filter((x) => x.grade === p.grade));
+  const dse = p.grade >= 10 ? dseGuide(S.stats, subj.skills.filter((x) => x.grade >= 10 && x.grade <= p.grade)) : null;
+  const guideBlock = (title, sub, big, basis, note) => `<section class="card guide"><h2>${esc(title)}</h2><p class="muted">${esc(sub)}</p>${big ? `<div class="guideBig">${esc(big)}</div>` : ''}<p>${esc(basis)}</p><p class="tiny muted">${esc(note)}</p></section>`;
+  const bandBlock = guideBlock(t('bandTitle'), t('bandSub', cls), bg.band ? t('bandLine', bg.band) : '', bg.band ? t('bandBasis', bg.counted, bg.total, cls) : t('bandNone', cls), t('bandNote'));
+  const dseBlock = dse ? guideBlock(t('dseTitle'), t('dseSub'), dse.level ? `Level ${dse.level}` : '', dse.level ? t('dseBasis', dse.counted, dse.total) : t('dseNone'), t('dseNote')) : '';
 
   const timedSkills = subj.skills.map((s) => ({ s, v: speedStatus(S.stats[s.id]) })).filter((x) => x.v);
   const group = (v, cls) => {
@@ -586,6 +626,9 @@ function renderReport() {
         ${framed ? '' : `<button class="btn soft noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
       ${levelBlock}
     </section>
+
+    ${bandBlock}
+    ${dseBlock}
 
     <section class="card">
       <h2>${esc(t('focus'))}</h2>
@@ -652,8 +695,9 @@ app.addEventListener('click', (ev) => {
     case 'key': {
       const k = el.dataset.k, st = ui.q;
       if (k === '⌫') st.typed = st.typed.slice(0, -1);
-      else if (k === '.') { if (!st.typed.includes('.')) st.typed += st.typed ? '.' : '0.'; }
-      else if (st.typed.length < 8) st.typed += k;
+      else if (k === '−') st.typed = st.typed.startsWith('-') ? st.typed.slice(1) : '-' + st.typed;
+      else if (k === '.') { if (!st.typed.includes('.')) st.typed += st.typed && st.typed !== '-' ? '.' : (st.typed === '-' ? '0.' : '0.'); }
+      else if (st.typed.replace('-', '').length < 8) st.typed += k;
       return drawQuestion();
     }
     case 'check': return evaluate();
@@ -678,8 +722,9 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if (st.phase !== 'answer' || st.q.kind !== 'number') return;
-  if (/^[0-9]$/.test(ev.key) && st.typed.length < 8) st.typed += ev.key;
-  else if (ev.key === '.' && !st.typed.includes('.')) st.typed += st.typed ? '.' : '0.';
+  if (/^[0-9]$/.test(ev.key) && st.typed.replace('-', '').length < 8) st.typed += ev.key;
+  else if ((ev.key === '-' || ev.key === '−') && st.q.grade >= 7) st.typed = st.typed.startsWith('-') ? st.typed.slice(1) : '-' + st.typed;
+  else if (ev.key === '.' && !st.typed.includes('.')) st.typed += st.typed && st.typed !== '-' ? '.' : '0.';
   else if (ev.key === 'Backspace') st.typed = st.typed.slice(0, -1);
   else return;
   drawQuestion();

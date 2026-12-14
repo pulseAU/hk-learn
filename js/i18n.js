@@ -8,8 +8,15 @@ export const getLang = () => lang;
 const KG_ZH = { '-2': '幼兒班', '-1': '低班', '0': '高班' };
 export const gradeName = (g, l = lang) => {
   if (g <= 0) return l === 'zh' ? KG_ZH[g] : `K${g + 3}`;
+  if (g >= 7) return l === 'zh' ? `中${'一二三四五六'[g - 7]}` : `S${g - 6}`;
   return l === 'zh' ? `小${'一二三四五六'[g - 1]}` : `P${g}`;
 };
+
+export const stageName = (st, l = lang) => ({
+  k: l === 'zh' ? '幼稚園' : 'Kindergarten',
+  p: l === 'zh' ? '小學' : 'Primary',
+  s: l === 'zh' ? '中學' : 'Secondary',
+}[st]);
 
 const UI = {
   zh: {
@@ -82,6 +89,18 @@ const UI = {
     speedOk: '準確，速度合適',
     speedSlow: '準確但仍然慢',
     speedNone: '計時練習做多幾次，這裏就會顯示速度。',
+    bandTitle: '派位組別參考（Band 1、2、3）',
+    bandSub: (cls) => `按${cls}範圍內的練習成績，粗略估計相當於哪一個組別的水平。`,
+    bandLine: (b) => `Band ${b}`,
+    bandBasis: (n, m, cls) => `根據${cls}的 ${m} 個技能中，已有足夠作答的 ${n} 個。`,
+    bandNone: (cls) => `${cls}的練習還不夠多（每個技能要答至少 3 題，並且至少完成一半技能），所以暫時未能估計。`,
+    bandNote: '這只是根據本網站練習成績得出的粗略參考，沒有用真實的派位或學校評核數據校準，不代表孩子的實際組別。',
+    dseTitle: 'DSE 等級參考（1 至 5**）',
+    dseSub: '按中四至現時班級的練習成績，估計相當於的文憑試數學科（必修部分）等級。',
+    dseBasis: (n, m) => `根據 ${m} 個技能中，已有足夠作答的 ${n} 個。`,
+    dseNone: '中四至現時班級的練習還不夠多，所以暫時未能估計。',
+    dseNote: '這只是根據本網站練習成績得出的粗略參考，沒有用真實的文憑試數據校準，只涵蓋必修部分（不包括延伸單元），也不是預測成績。',
+    stageNote: '展開或收起各學段',
     speedSlowHint: '這些技能答案準確，但需要較長時間。多做幾次限時挑戰，速度自然會提升。',
     // results
     startPoint: '你的起點',
@@ -194,6 +213,18 @@ const UI = {
     speedOk: 'Accurate, good pace',
     speedSlow: 'Accurate but still slow',
     speedNone: 'Do a few more timed rounds and speed will show here.',
+    bandTitle: 'Band guide (Band 1, 2, 3)',
+    bandSub: (cls) => `A rough guide to which band your practice results in ${cls} look closest to.`,
+    bandLine: (b) => `Band ${b}`,
+    bandBasis: (n, m, cls) => `Based on ${n} of the ${m} skills in ${cls} that have enough answers.`,
+    bandNone: (cls) => `Not enough ${cls} practice yet. It needs at least 3 answers per skill, across at least half of the skills.`,
+    bandNote: 'This is only a rough guide from practice on this site. It has not been checked against real school banding or school assessment data, and it does not say which band a child will get.',
+    dseTitle: 'HKDSE level guide (1 to 5**)',
+    dseSub: 'A rough guide to the HKDSE Mathematics (Compulsory Part) level your practice results from S4 up to this class look closest to.',
+    dseBasis: (n, m) => `Based on ${n} of the ${m} skills that have enough answers.`,
+    dseNone: 'Not enough practice from S4 up to this class yet.',
+    dseNote: 'This is only a rough guide from practice on this site. It has not been checked against real HKDSE data, it covers the Compulsory Part only (no Extended Modules), and it is not a prediction.',
+    stageNote: 'Open or close each stage',
     speedSlowHint: 'These skills are accurate but take a while. A few more timed rounds should build speed.',
     startPoint: 'Your starting point',
     placementDone: 'All done!',

@@ -61,11 +61,11 @@ export function targetSecs(q) {
   const skill = SKILL_BY_ID[q.skillId];
   if (skill && skill.secs) return skill.secs;
   const g = q.grade;
-  const base = g <= 0 ? 15 : g === 1 ? 15 : g === 2 ? 20 : g === 3 ? 25 : g === 4 ? 30 : g === 5 ? 40 : 45;
+  const base = g <= 1 ? 15 : g === 2 ? 20 : g === 3 ? 25 : g === 4 ? 30 : g === 5 ? 40 : g === 6 ? 45 : g === 7 ? 40 : g === 8 ? 50 : g === 9 ? 55 : g === 10 ? 60 : g === 11 ? 70 : 75;
   const lv = q.level === 1 ? 0.8 : q.level === 3 ? 1.4 : 1;
   const kind = q.kind === 'number' ? 1.2 : 1;
   const vis = q.visual ? 1.2 : 1;
-  return Math.min(75, Math.max(8, Math.round(base * lv * kind * vis)));
+  return Math.min(120, Math.max(8, Math.round(base * lv * kind * vis)));
 }
 
 // Bonus XP for a first-try right answer. Quick earns 3, very quick earns 5. Base XP is 10, so accuracy still counts most.
@@ -303,4 +303,34 @@ export function focusSkills(subject, stats, limit = 3) {
   return ALL_SKILLS.filter((s) => s.subject === subject && status(stats[s.id]) in rank)
     .sort((a, b) => rank[status(stats[a.id])] - rank[status(stats[b.id])] || a.grade - b.grade)
     .slice(0, limit);
+}
+
+// ---------------------------------------------------------------- Band and HKDSE guides
+// These are rough guides worked out from practice answers on this site. They are not
+// calibrated against real school banding or HKDSE results, and the report says so.
+
+const LEVEL_WEIGHT = { 1: 0.6, 2: 0.85, 3: 1 };
+// How well a skill is known, from 0 to 1. Accuracy counts for more when the questions were harder.
+export function mastery(stat) {
+  if (!stat || stat.hist.length < 3) return null;
+  return accuracy(stat) * (LEVEL_WEIGHT[stat.lvl] || 0.85);
+}
+
+function meanMastery(stats, skills) {
+  const ms = skills.map((s) => mastery(stats[s.id])).filter((m) => m !== null);
+  if (!skills.length || ms.length < Math.max(2, Math.ceil(skills.length / 2))) return { m: null, counted: ms.length, total: skills.length };
+  return { m: ms.reduce((a, b) => a + b, 0) / ms.length, counted: ms.length, total: skills.length };
+}
+
+// Band 1, 2 or 3 for the skills of one class.
+export function bandGuide(stats, classSkills) {
+  const { m, counted, total } = meanMastery(stats, classSkills);
+  return { band: m === null ? null : m >= 0.8 ? 1 : m >= 0.55 ? 2 : 3, m, counted, total };
+}
+
+export const DSE_STEPS = [['5**', 0.95], ['5*', 0.9], ['5', 0.82], ['4', 0.7], ['3', 0.55], ['2', 0.4], ['1', 0]];
+// An estimated HKDSE level from the S4 up to the child's own class skills.
+export function dseGuide(stats, seniorSkills) {
+  const { m, counted, total } = meanMastery(stats, seniorSkills);
+  return { level: m === null ? null : DSE_STEPS.find(([, min]) => m >= min)[0], m, counted, total };
 }
