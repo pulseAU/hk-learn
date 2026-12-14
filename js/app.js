@@ -46,6 +46,7 @@ const BT = {
   visit: bi('照顧小夥伴', 'Look after buddy'),
   title: bi('我的小夥伴', 'My buddy'),
   back: bi('返回', 'Back'),
+  claw: bi('夾公仔機', 'Claw machine'),
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
@@ -281,6 +282,7 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
+  if (clawCtl) { clawCtl.dispose(); clawCtl = null; }
   ui.enter = true;
   floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
@@ -291,10 +293,38 @@ function route() {
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
     case 'buddy': return renderBuddy();
+    case 'claw': return renderClaw();
     default: return renderHome();
   }
 }
 window.addEventListener('hashchange', route);
+
+// The claw machine loads its 3D code only when someone opens it.
+let clawCtl = null;
+async function renderClaw() {
+  const welcome = !!ui.clawWelcome;
+  shell('<div id="clawRoot"></div>', 'clawScreen');
+  const root = document.getElementById('clawRoot');
+  const mine = {};
+  clawCtl = mine;
+  try {
+    const m = await import('./claw/index.js');
+    if (clawCtl !== mine) return; // they left before it finished loading
+    const ctl = await m.mountClaw(root, {
+      CI,
+      welcome,
+      getBuddy: () => S.buddy,
+      setBuddy: (b) => { S.buddy = b; persist(); },
+      onHome: () => { ui.clawWelcome = false; go('#home'); },
+      onBuddy: () => { ui.clawWelcome = false; ui.btab = ui.btab || 'food'; go('#buddy'); },
+    });
+    if (clawCtl !== mine) { ctl.dispose(); return; }
+    clawCtl = ctl;
+  } catch (e) {
+    console.error(e);
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="home">${esc(L(BT.back))}</button></section>`;
+  }
+}
 
 // ---------------------------------------------------------------- children
 
@@ -378,6 +408,7 @@ function renderHome() {
         <span class="chip">💪 ${B.power(S.buddy, S.xp)}</span>
         <span class="chip tummy" title="${esc(L(BT.tummy))}"><i style="width:${B.fullness(S.buddy)}%"></i></span>
         <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
+        <button class="btn soft sm clawLink" data-act="go-claw">${esc(L(BT.claw))}</button>
       </div>
     </section>
 
@@ -807,6 +838,7 @@ function renderBuddy() {
       <h1>${esc(bt('title'))}</h1>
       <span class="chip cash big">${CI} ${b.coins}</span>
     </section>
+    <button class="btn soft clawBanner" data-act="go-claw"><b>${esc(L(BT.claw))}</b><small>${esc(L(bi(`${B.CLAW_COST} 金幣夾一次，夾到有獎`, `${B.CLAW_COST} coins a try. Win plush pals!`)))}</small></button>
     <section class="card buddyCard">
       ${sceneHtml('big')}
       <p class="moodline">${mood === 'sleepy' ? '💤 ' : mood === 'hungry' ? '🍽️ ' : '😊 '}${esc(bt(mood))}</p>
@@ -999,11 +1031,15 @@ app.addEventListener('click', (ev) => {
     case 'avatar': w.avatar = el.dataset.v; return renderWelcome();
     case 'welcome-go': {
       const name = (document.getElementById('name').value || '').trim();
+      const wasEditing = ui.editing;
       S.profile = { name, grade: w.grade, avatar: w.avatar };
       ui.welcome = null;
       ui.editing = false;
       ui.prevProfile = null;
+      const first = !wasEditing && !S.buddy.clawPlays && S.buddy.clawFree > 0;
       persist();
+      // A new child gets one free go on the claw machine as a welcome gift.
+      if (first) { ui.clawWelcome = true; return go('#claw'); }
       return go('#home');
     }
     case 'cancel-edit': {
@@ -1025,6 +1061,7 @@ app.addEventListener('click', (ev) => {
     case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
     case 'cheer': react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); if (Sfx.isOn()) Sfx.tap(); return;
+    case 'go-claw': ui.clawWelcome = false; return go('#claw');
     case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
     case 'buy-food': {

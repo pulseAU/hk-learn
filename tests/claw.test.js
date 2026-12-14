@@ -1,0 +1,95 @@
+// Plays the claw machine physics thousands of steps at a time and checks it behaves.
+import { ClawSim, DIM, CHUTE, GANTRY } from '../js/claw/sim.js';
+
+let fails = 0;
+const check = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } };
+
+// Steers the claw over a point the way a player would, by holding a direction until it is close.
+function moveTo(sim, x, z, maxSecs = 12) {
+  const dt = 1 / 60;
+  for (let t = 0; t < maxSecs; t += dt) {
+    const c = sim.claw;
+    const dx = x - c.x, dz = z - c.z;
+    sim.setInput(Math.abs(dx) < 0.05 ? 0 : Math.sign(dx), Math.abs(dz) < 0.05 ? 0 : Math.sign(dz));
+    sim.advance(dt);
+    if (Math.abs(dx) < 0.07 && Math.abs(dz) < 0.07) break;
+  }
+  sim.setInput(0, 0);
+  // wait for the swing to die down a bit, as a patient player would
+  for (let t = 0; t < 1.2; t += 1 / 60) sim.advance(1 / 60);
+}
+
+function play(sim, tx, tz) {
+  moveTo(sim, tx, tz);
+  check(sim.drop(), 'the claw should accept a drop when idle');
+  let secs = 0, won = 0;
+  while (secs < 60) {
+    sim.advance(1 / 60);
+    secs += 1 / 60;
+    for (const e of sim.takeEvents()) {
+      if (e.type === 'prize') won++;
+      if (e.type === 'round-end') return { won, secs };
+    }
+  }
+  check(false, 'a round should finish within a minute');
+  return { won, secs };
+}
+
+const t0 = Date.now();
+const sim = new ClawSim(7);
+
+// 1. The pile settles inside the box and nothing is NaN.
+for (const p of sim.prizes) {
+  const b = p.body.position;
+  check(Number.isFinite(b.x + b.y + b.z), 'toy position should be a number');
+  check(b.y > -0.3 && b.y < 6 && b.x > DIM.xMin - 0.2 && b.x < DIM.xMax + 0.2 && b.z > DIM.zMin - 0.2 && b.z < DIM.zMax + 0.2, `toy should rest inside the box, got ${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}`);
+  check(!(b.x < CHUTE.x1 && b.z > CHUTE.z0 && b.y < 0.1), 'no toy should start in the chute');
+}
+const restHeights = sim.prizes.map((p) => p.body.position.y);
+check(Math.max(...restHeights) < 4.2, 'the pile should not be taller than the claw reach');
+
+// 2. The claw swings and settles.
+{
+  const s = new ClawSim(3);
+  const c = s.claw;
+  s.setInput(1, 0);
+  for (let i = 0; i < 90; i++) s.advance(1 / 60);
+  s.setInput(0, 0);
+  let peak = 0;
+  for (let i = 0; i < 60; i++) { s.advance(1 / 60); peak = Math.max(peak, Math.abs(c.thx)); }
+  check(peak > 0.05, `the claw should swing after stopping, peak ${peak.toFixed(3)}`);
+  for (let i = 0; i < 60 * 8; i++) s.advance(1 / 60);
+  check(Math.abs(c.thx) < 0.02, `the swing should settle, was ${c.thx.toFixed(3)}`);
+  check(c.x <= GANTRY.xMax + 1e-6 && c.x > 1, 'the gantry should stop at the rail');
+}
+
+// 3. Aim at toys and see how often the claw brings one home.
+let plays = 0, wins = 0, lifted = 0, longest = 0;
+const trials = Number(process.env.CLAW_TRIALS || 24);
+for (let k = 0; k < trials; k++) {
+  const s = new ClawSim(100 + k);
+  // aim at the top toy that is not in the way of the chute
+  const live = s.prizes.filter((p) => !(p.body.position.x < CHUTE.x1 + 0.8 && p.body.position.z > CHUTE.z0 - 0.8));
+  live.sort((a, b) => b.body.position.y - a.body.position.y);
+  const target = live[0];
+  const tx = Math.min(GANTRY.xMax, Math.max(GANTRY.xMin, target.body.position.x));
+  const tz = Math.min(GANTRY.zMax, Math.max(GANTRY.zMin, target.body.position.z));
+  // A real player is never exact, so be off by up to half a toy width.
+  const jitter = (k % 5) * 0.14;
+  const r = play(s, tx + (k % 2 ? jitter : -jitter), tz + (k % 3 ? jitter * 0.6 : -jitter * 0.6));
+  plays++; wins += r.won ? 1 : 0; longest = Math.max(longest, r.secs);
+  const hi = Math.max(...s.prizes.map((p) => p.body.position.y));
+  check(Number.isFinite(hi) && hi < 14, 'no toy should fly out of the machine');
+  for (const p of s.prizes) {
+    const b = p.body.position;
+    check(Number.isFinite(b.x + b.y + b.z), 'toy position should stay a number');
+  }
+  if (target.collected) lifted++;
+}
+const rate = wins / plays;
+console.log(`claw plays ${plays}, toys won ${wins} (${Math.round(rate * 100)}%), aimed toy won ${lifted}, longest round ${longest.toFixed(1)}s, ${((Date.now() - t0) / 1000).toFixed(1)}s to run`);
+check(rate >= 0.2, `a careful player should win sometimes, won ${Math.round(rate * 100)}%`);
+check(rate <= 0.75, `it should not be too easy, won ${Math.round(rate * 100)}%`);
+
+console.log(fails ? `${fails} claw check(s) failed` : 'Claw checks passed.');
+process.exit(fails ? 1 : 0);

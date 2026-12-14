@@ -74,6 +74,16 @@ The parent report has two rough guides, shown for secondary classes only. For Ch
 
 The cut points are judgement calls and have not been calibrated against real Band allocations or DSE results. They describe how the child is doing on this site and are not predictions. See `bandGuide` and `dseGuide` in `js/engine.js`.
 
+## Claw machine
+
+A 3D claw machine with real physics, opened from the home page or the buddy page. New profiles also land on it once, as a welcome gift with one free try.
+
+- It costs 6 coins a try (the first try for each child is free). A plush that drops down the chute pays 8 coins back and joins the child's collection. One toy at a time is a rare golden one that pays 40.
+- Steer with the arrow keys and drop with Space, or use the on screen arrows and the Drop button. The claw hangs on a cable, so it swings and settles after each move. The prongs are real collision bodies and the grip strength changes from try to try.
+- `js/claw/sim.js` is the physics (cannon-es) with no graphics, so `tests/claw.test.js` can play it in Node. `js/claw/scene.js` and `plush.js` draw it with three.js. `js/claw/index.js` is the game flow and loads only when the machine opens.
+- The libraries are vendored as one file, `vendor/claw-libs.js`, so the site still needs no build or network. To rebuild it, install `three`, `cannon-es` and `esbuild` in a scratch folder and run `npx esbuild vendor/entry.src.js --bundle --minify --format=esm --outfile=vendor/claw-libs.js`.
+- `python3 tests/claw_ui.py` opens it in headless Chrome with software WebGL and plays a round.
+
 ## Adding a skill
 
 For Chinese or English, add an item to a bank in `js/skills/chinese_*.js` or `english_*.js`, or build a new skill with `itemSkill`, `pairSkill` or `readSkill` from `js/skills/lang.js`. New slip tags go in `js/tags_lang.js`. For maths:

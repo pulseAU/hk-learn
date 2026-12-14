@@ -73,5 +73,22 @@ for (const list of [B.FOODS, B.HATS, B.ROOMS]) {
 }
 check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 5, 'normalise fills gaps');
 
+// claw machine: a free try first, then 6 coins; a win pays the toy's value and joins the collection
+{
+  const c = B.newBuddy();
+  check(c.clawFree === 1 && c.toys.length === 0, 'a new buddy has one free claw try and no toys');
+  let t = B.clawTry(c);
+  check(t.ok && t.free && t.b.clawFree === 0 && t.b.coins === 0, 'the first try is free');
+  check(!B.clawTry(t.b).ok, 'with no coins and no free try, the claw says no');
+  t = B.clawTry({ ...t.b, coins: 10 });
+  check(t.ok && !t.free && t.b.coins === 10 - B.CLAW_COST, 'a try costs ' + B.CLAW_COST);
+  const w = B.clawWin(t.b, 'panda', 1, false);
+  check(w.value === B.TOY_VALUE && w.b.coins === t.b.coins + B.TOY_VALUE && w.isNew && B.toyCount(w.b, 'panda:1') === 1, 'a win pays the toy value and adds the toy');
+  const w2 = B.clawWin(w.b, 'panda', 1, false);
+  check(!w2.isNew && B.toyCount(w2.b, 'panda:1') === 2 && B.collectionSize(w2.b) === 1, 'a repeat is not new, and the collection counts kinds');
+  check(B.clawWin(c, 'fox', 0, true).value === B.GOLD_VALUE, 'a golden toy pays more');
+  check(B.normalise({ coins: 3 }).toys.length === 0 && B.normalise({ coins: 3 }).clawFree === 1, 'older buddies get the claw fields');
+}
+
 console.log(fails ? `${fails} buddy check(s) failed` : 'Buddy checks passed.');
 process.exit(fails ? 1 : 0);

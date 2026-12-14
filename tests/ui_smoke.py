@@ -17,6 +17,15 @@ def check(cond, msg):
     if not cond:
         fails.append(msg); print('FAIL', msg)
 
+def leave_claw(page, then='.hero'):
+    """A new child lands on the claw machine as a welcome gift. Skip it, or back out if this browser has no WebGL."""
+    page.wait_for_selector('.hero, [data-claw="skip"], .clawCard [data-claw="back"]')
+    if page.query_selector('[data-claw="skip"]'):
+        page.click('[data-claw="skip"]')
+    elif page.query_selector('.clawCard [data-claw="back"]'):
+        page.click('.clawCard [data-claw="back"]')
+    page.wait_for_selector(then)
+
 def answer(page, right):
     """Answer the current question right or wrong, as a child would, with the keypad or a tap."""
     q = page.evaluate('window.__hk.q')
@@ -43,7 +52,7 @@ try:
         page.fill('#name', 'Ming')
         page.click('[data-act="grade"][data-v="4"]')
         page.click('[data-act="welcome-go"]')
-        page.wait_for_selector('.hero')
+        leave_claw(page)
         page.screenshot(path=f'{shots}/02-home.png', full_page=True)
 
         # Placement. Answer right for grade 4 and below, wrong above, to exercise probing.
@@ -132,7 +141,7 @@ try:
         check(not k.is_disabled('[data-act="welcome-go"]'), 'K3 should enable the start button')
         k.screenshot(path=f'{shots}/11-welcome-k3.png', full_page=True)
         k.click('[data-act="welcome-go"]')
-        k.wait_for_selector('.hero')
+        leave_claw(k)
         k.screenshot(path=f'{shots}/12-home-k3.png', full_page=True)
         k.click('[data-act="start-placement"]')
         k.wait_for_selector('.qcard')
@@ -172,7 +181,7 @@ try:
         sc.click('[data-act="grade"][data-v="11"]')
         sc.screenshot(path=f'{shots}/20-welcome-s5.png', full_page=True)
         sc.click('[data-act="welcome-go"]')
-        sc.wait_for_selector('.hero')
+        leave_claw(sc)
         check(sc.query_selector('details.stage[data-stage="ms"][open]') is not None, 'the secondary stage should be open for an S5 child')
         check(sc.query_selector('details.stage[data-stage="mp"][open]') is None, 'the primary stage should start closed for an S5 child')
         check(sc.query_selector('.floaters span') is not None, 'floating background should be present')
@@ -230,7 +239,7 @@ try:
         sc.fill('#name', 'Elena')
         sc.click('[data-act="grade"][data-v="2"]')
         sc.click('[data-act="welcome-go"]')
-        sc.wait_for_selector('.hero')
+        leave_claw(sc)
         check(len(sc.query_selector_all('.kid:not(.add)')) == 2, 'two child chips after adding Elena')
         check('Elena' in sc.inner_text('.hero h1'), 'the new child should be active')
         check(sc.get_attribute('.stat b >> nth=0', 'data-to') == '0', 'the new child should start with no XP')
@@ -259,7 +268,7 @@ try:
             lg.fill('#name', 'Lang')
             lg.click(f'[data-act="grade"][data-v="{grade}"]')
             lg.click('[data-act="welcome-go"]')
-            lg.wait_for_selector('.hero')
+            leave_claw(lg)
             check(lg.query_selector(f'.subj[data-id="{subject}"]') is not None, f'{tag}: subject tab for {subject} should exist')
             lg.click(f'.subj[data-id="{subject}"]')
             lg.wait_for_selector('.hero')
@@ -315,7 +324,7 @@ try:
         bp.fill('#name', 'Pet')
         bp.click('[data-act="grade"][data-v="3"]')
         bp.click('[data-act="welcome-go"]')
-        bp.wait_for_selector('.scene')
+        leave_claw(bp, '.scene')
         check(bp.evaluate('window.__hk.state')['buddy']['coins'] == 0, 'a new buddy starts with no coins')
         bp.click('[data-act="start-practice"]')
         bp.wait_for_selector('.qcard')

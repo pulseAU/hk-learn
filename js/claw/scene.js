@@ -1,0 +1,375 @@
+// The 3D side of the claw machine. It only draws what ClawSim (sim.js) says is happening.
+
+import * as THREE from '../../vendor/claw-libs.js';
+import { RoomEnvironment } from '../../vendor/claw-libs.js';
+import { DIM, CHUTE, GANTRY, HEAD, PRONG_PTS, PRONG_T } from './sim.js';
+import { makePlush } from './plush.js';
+
+const RAIL_Y = 7.75;
+const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+
+function cylBetween(a, b, r, material, seg = 12) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg), material);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  m.castShadow = true;
+  return m;
+}
+
+export function createScene(canvas, sim, opts = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#150d2b');
+  scene.fog = new THREE.Fog('#150d2b', 26, 60);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTex;
+  scene.environmentIntensity = 0.7;
+
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
+  const view = { yaw: 0, pitch: 0.12, tYaw: 0, tPitch: 0.12, dist: 22 };
+  const target = new THREE.Vector3(0, 3.1, 0.6);
+
+  // ---- materials -----------------------------------------------------------------------------------
+  const paint = new THREE.MeshPhysicalMaterial({ color: '#ff5fa2', roughness: 0.32, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const paint2 = new THREE.MeshPhysicalMaterial({ color: '#3ec5c0', roughness: 0.34, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#e8edf3', roughness: 0.12, metalness: 1, envMapIntensity: 1.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#16121f', roughness: 0.6, metalness: 0.2 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#23202b', roughness: 0.85 });
+  const red = new THREE.MeshPhysicalMaterial({ color: '#ff3b4d', roughness: 0.25, clearcoat: 1 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.1, roughness: 0.02, metalness: 0, envMapIntensity: 2.2, side: THREE.DoubleSide, depthWrite: false });
+
+  const felt = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#5a3aa8'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.07})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); }
+  }, [4, 3]);
+  const floorMat = new THREE.MeshStandardMaterial({ map: felt, roughness: 0.95, envMapIntensity: 0.3 });
+
+  const backTex = canvasTex(512, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#2a1d63'); gr.addColorStop(0.55, '#5b34a8'); gr.addColorStop(1, '#ff7ab0');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`;
+      const r = Math.random() * 2.2 + 0.6; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * 0.75, r, 0, 7); g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,.16)';
+    for (const [x, y, s] of [[110, 330, 1], [330, 270, 1.4], [430, 380, 0.9]]) {
+      g.beginPath(); g.arc(x, y, 34 * s, 0, 7); g.arc(x + 36 * s, y + 6, 28 * s, 0, 7); g.arc(x - 34 * s, y + 8, 26 * s, 0, 7); g.fill();
+    }
+  });
+  const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.8, emissive: '#ffffff', emissiveMap: backTex, emissiveIntensity: 0.28 });
+
+  // ---- the cabinet -----------------------------------------------------------------------------------
+  const cab = new THREE.Group();
+  scene.add(cab);
+  const add = (geo, mat, x, y, z, cast = true, recv = true) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = recv; cab.add(m); return m;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const { xMin, xMax, zMin, zMax } = DIM;
+  const W = xMax - xMin, D = zMax - zMin;
+
+  // show floor
+  const fx = (xMax + CHUTE.x1) / 2, fw = xMax - CHUTE.x1;
+  add(box(fw, 0.2, D), floorMat, fx, -0.1, 0);
+  add(box(CHUTE.x1 - xMin, 0.2, CHUTE.z0 - zMin), floorMat, (CHUTE.x1 + xMin) / 2, -0.1, (CHUTE.z0 + zMin) / 2);
+  // chute: lip, bin and glow
+  const lipMat = new THREE.MeshStandardMaterial({ color: '#2fe6a5', emissive: '#12c98a', emissiveIntensity: 0.8, roughness: 0.4 });
+  add(box(0.16, 0.62, CHUTE.z1 - CHUTE.z0), lipMat, CHUTE.x1 + 0.09, 0.31, (CHUTE.z0 + CHUTE.z1) / 2);
+  add(box(CHUTE.x1 - CHUTE.x0, 0.62, 0.16), lipMat, (CHUTE.x0 + CHUTE.x1) / 2, 0.31, CHUTE.z0 - 0.09);
+  add(box(CHUTE.x1 - CHUTE.x0, 0.2, CHUTE.z1 - CHUTE.z0), new THREE.MeshStandardMaterial({ color: '#26203a', roughness: 0.8 }), (CHUTE.x0 + CHUTE.x1) / 2, CHUTE.binY - 0.1, (CHUTE.z0 + CHUTE.z1) / 2);
+  const chuteGlow = new THREE.PointLight('#2fe6a5', 6, 7, 1.6);
+  chuteGlow.position.set(CHUTE.cx, -0.8, CHUTE.cz);
+  cab.add(chuteGlow);
+
+  // back, sides, top
+  add(box(W + 0.6, 8.6, 0.2), backMat, 0, 4.3, zMin - 0.1, false, true);
+  const sideMat = new THREE.MeshStandardMaterial({ color: '#2a1f4d', roughness: 0.7 });
+  add(box(0.2, 8.6, D), sideMat, xMin - 0.1, 4.3, 0, false, true);
+  add(box(0.2, 8.6, D), sideMat, xMax + 0.1, 4.3, 0, false, true);
+  add(box(W + 0.4, 0.3, D + 0.2), dark, 0, 8.75, 0, false, false);
+
+  // base
+  const baseH = 4.0, baseY = -baseH / 2 - 0.2;
+  add(box(W + 1.4, baseH, 0.4), paint, 0, baseY, zMin - 0.2);
+  add(box(0.4, baseH, D + 0.6), paint, xMin - 0.5, baseY, 0.3);
+  add(box(0.4, baseH, D + 0.6), paint, xMax + 0.5, baseY, 0.3);
+  add(box(W + 1.4, 0.3, D + 0.9), dark, 0, -baseH - 0.2, 0.2);
+  // front of the base, right of the prize window
+  const frontX0 = CHUTE.x1 + 0.25, frontX1 = xMax + 0.7;
+  const frontW = frontX1 - frontX0;
+  add(box(frontW, baseH, 0.4), paint, (frontX0 + frontX1) / 2, baseY, zMax + 0.2);
+  add(box(0.5, baseH, 0.4), paint, xMin - 0.5 + 0.35, baseY, zMax + 0.2);
+  add(box(CHUTE.x1 - xMin + 0.4, 0.7, 0.4), paint, (CHUTE.x1 + xMin) / 2 - 0.1, -3.45, zMax + 0.2);
+  add(box(CHUTE.x1 - xMin + 0.4, 0.5, 0.4), paint, (CHUTE.x1 + xMin) / 2 - 0.1, -0.25, zMax + 0.2);
+  // prize window (smoked glass) so you can see a toy land
+  const win = add(box(CHUTE.x1 - xMin - 0.1, 2.8, 0.1), new THREE.MeshPhysicalMaterial({ color: '#2b3a52', transparent: true, opacity: 0.28, roughness: 0.05, envMapIntensity: 2 }), (CHUTE.x1 + xMin) / 2 - 0.1, -1.9, zMax + 0.35, false, false);
+  win.renderOrder = 2;
+  const door = add(box(CHUTE.x1 - xMin - 0.1, 0.12, 0.5), chrome, (CHUTE.x1 + xMin) / 2 - 0.1, -3.3, zMax + 0.4, true, false);
+  door.castShadow = false;
+  // control panel, angled
+  const panel = new THREE.Group();
+  panel.position.set((frontX0 + frontX1) / 2, -1.2, zMax + 0.75);
+  panel.rotation.x = -0.5;
+  cab.add(panel);
+  const pw = frontW - 0.3;
+  const pm = new THREE.Mesh(box(pw, 0.35, 1.4), paint2); pm.castShadow = true; pm.receiveShadow = true; panel.add(pm);
+  const plate = new THREE.Mesh(box(pw - 0.3, 0.05, 1.1), new THREE.MeshStandardMaterial({ color: '#1c1830', roughness: 0.5 }));
+  plate.position.y = 0.2; panel.add(plate);
+
+  // joystick, tilts with the input
+  const joy = new THREE.Group();
+  joy.position.set(-pw * 0.22, 0.25, 0.05);
+  panel.add(joy);
+  const jb = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.12, 24), chrome); joy.add(jb);
+  const stick = new THREE.Group(); stick.position.y = 0.05; joy.add(stick);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.7, 12), chrome); sh.position.y = 0.35; stick.add(sh);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 18), red); knob.position.y = 0.78; knob.castShadow = true; stick.add(knob);
+  // drop button
+  const btnMat = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb300', emissiveIntensity: 0.2, roughness: 0.3 });
+  const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.18, 28), btnMat);
+  btn.position.set(pw * 0.2, 0.3, 0.05); panel.add(btn);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 32), chrome); ring.rotation.x = Math.PI / 2; ring.position.set(pw * 0.2, 0.25, 0.05); panel.add(ring);
+  const slot = new THREE.Mesh(box(0.55, 0.06, 0.12), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7cf0ff', emissiveIntensity: 0.9 }));
+  slot.position.set(0, 0.24, -0.35); panel.add(slot);
+
+  // pillars and LED strips
+  const ledMats = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const px = sx * (xMax + 0.1), pz = sz === -1 ? zMin - 0.05 : zMax + 0.05;
+    add(box(0.36, 9.6, 0.36), chrome, px, 4.45, pz);
+    const led = new THREE.MeshStandardMaterial({ color: '#111', emissive: '#7cf0ff', emissiveIntensity: 1.6 });
+    ledMats.push(led);
+    add(box(0.08, 8.4, 0.08), led, px - sx * 0.2, 4.3, pz - sz * 0.2, false, false);
+  }
+  // marquee
+  const mq = canvasTex(1024, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, '#ff5fa2'); gr.addColorStop(0.5, '#ffb347'); gr.addColorStop(1, '#3ec5c0');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 56, w, 56);
+    g.font = '900 150px system-ui, Arial Rounded MT Bold, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 14; g.strokeStyle = '#6a1b6e'; g.strokeText('CLAW', w / 2, h / 2 - 22);
+    g.fillStyle = '#fff'; g.fillText('CLAW', w / 2, h / 2 - 22);
+    g.font = '800 40px system-ui, sans-serif'; g.fillStyle = '#fff';
+    g.fillText('GRAB A PLUSH PAL', w / 2, h - 28);
+  });
+  const mqMat = new THREE.MeshStandardMaterial({ map: mq, emissive: '#ffffff', emissiveMap: mq, emissiveIntensity: 0.65, roughness: 0.5 });
+  const mqBox = add(box(W + 1.6, 1.9, D + 0.7), paint, 0, 9.85, 0.1);
+  const mqFace = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, 1.5), mqMat);
+  mqFace.position.set(0, 9.85, zMax + 0.46); cab.add(mqFace);
+  // chasing bulbs round the marquee
+  const bulbs = [];
+  const bulbGeo = new THREE.SphereGeometry(0.1, 10, 8);
+  const nb = 26;
+  for (let i = 0; i < nb; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: '#222', emissive: '#ffe28a', emissiveIntensity: 1 });
+    const b = new THREE.Mesh(bulbGeo, m);
+    const u = i / nb;
+    const wdt = W + 1.4;
+    if (u < 0.5) b.position.set(-wdt / 2 + (u / 0.5) * wdt, 10.7, zMax + 0.48);
+    else b.position.set(wdt / 2 - ((u - 0.5) / 0.5) * wdt, 8.98, zMax + 0.48);
+    cab.add(b); bulbs.push(m);
+  }
+  // glass: front and the two sides
+  const gf = new THREE.Mesh(box(W + 0.2, 8.7, 0.05), glass); gf.position.set(0, 4.35, zMax + 0.02); gf.renderOrder = 3; cab.add(gf);
+  for (const sx of [-1, 1]) { const gs = new THREE.Mesh(box(0.05, 8.7, D), glass); gs.position.set(sx * (xMax + 0.02), 4.35, 0); gs.renderOrder = 3; cab.add(gs); }
+  // floor under the machine, for the shadow and a little reflection
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: '#241a44', roughness: 0.55, metalness: 0.25, envMapIntensity: 0.6 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -4.4; ground.receiveShadow = true; scene.add(ground);
+
+  // ---- the gantry and claw ----------------------------------------------------------------------------------
+  const gantry = new THREE.Group();
+  scene.add(gantry);
+  for (const sx of [-1, 1]) { const r = new THREE.Mesh(box(0.22, 0.26, D - 0.3), chrome); r.position.set(sx * (xMax - 0.2), RAIL_Y + 0.3, 0); r.castShadow = true; gantry.add(r); }
+  const bridge = new THREE.Mesh(box(W - 0.3, 0.3, 0.36), chrome); bridge.castShadow = true; gantry.add(bridge);
+  const bridgeCar = []; for (const sx of [-1, 1]) { const e = new THREE.Mesh(box(0.5, 0.4, 0.5), paint2); e.castShadow = true; gantry.add(e); bridgeCar.push([e, sx]); }
+  const carriage = new THREE.Mesh(box(0.9, 0.42, 0.8), paint); carriage.castShadow = true; gantry.add(carriage);
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8), dark); gantry.add(cable);
+
+  const clawG = new THREE.Group();
+  scene.add(clawG);
+  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 0.5, 24), paint); hubM.position.y = 0.12; hubM.castShadow = true; clawG.add(hubM);
+  const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.3, 20), chrome); hubCap.position.y = 0.5; clawG.add(hubCap);
+  const hubBall = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 16), chrome); hubBall.position.y = -0.22; hubBall.castShadow = true; clawG.add(hubBall);
+  const links = [];
+  const prongG = sim.prongs.map((p, i) => {
+    const link = new THREE.Group(); clawG.add(link);
+    const lk = new THREE.Mesh(box(0.5, 0.1, 0.16), chrome); lk.position.set(0.25, -0.05, 0); lk.castShadow = true; link.add(lk);
+    link.rotation.y = -p.yaw; links.push(link);
+    const g = new THREE.Group(); scene.add(g);
+    const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), chrome); g.add(pivot);
+    for (let s = 0; s < PRONG_PTS.length - 1; s++) {
+      const a = new THREE.Vector3(PRONG_PTS[s][0], PRONG_PTS[s][1], 0), b = new THREE.Vector3(PRONG_PTS[s + 1][0], PRONG_PTS[s + 1][1], 0);
+      const last = s === PRONG_PTS.length - 2;
+      g.add(cylBetween(a, b, PRONG_T * (last ? 0.95 : 0.85), last ? new THREE.MeshStandardMaterial({ color: '#d7dde6', roughness: 0.2, metalness: 1 }) : chrome));
+      const j = new THREE.Mesh(new THREE.SphereGeometry(PRONG_T * 1.05, 12, 10), chrome); j.position.copy(b); g.add(j);
+    }
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(PRONG_T * 1.5, 14, 10), rubber);
+    tip.position.set(PRONG_PTS[3][0], PRONG_PTS[3][1], 0); tip.scale.set(1, 1, 1.3); tip.castShadow = true; g.add(tip);
+    return g;
+  });
+
+  // ---- lighting -------------------------------------------------------------------------------------------------
+  scene.add(new THREE.HemisphereLight('#bcd2ff', '#3b2a66', 0.45));
+  const key = new THREE.DirectionalLight('#fff2e0', 2.6);
+  key.position.set(4, 14, 9);
+  key.target.position.set(0, 1, 0);
+  key.castShadow = true;
+  const smap = coarse ? 1024 : 2048;
+  key.shadow.mapSize.set(smap, smap);
+  key.shadow.camera.left = -7; key.shadow.camera.right = 7; key.shadow.camera.top = 9; key.shadow.camera.bottom = -6;
+  key.shadow.camera.near = 4; key.shadow.camera.far = 32;
+  key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
+  scene.add(key, key.target);
+  const warm = new THREE.PointLight('#ffd79a', 38, 20, 1.6); warm.position.set(0, 7.7, 1.2); warm.castShadow = false; scene.add(warm);
+  const pinkL = new THREE.PointLight('#ff6fb2', 12, 14, 1.8); pinkL.position.set(-4.5, 4, 5); scene.add(pinkL);
+  const tealL = new THREE.PointLight('#4fe3df', 12, 14, 1.8); tealL.position.set(4.5, 4, 5); scene.add(tealL);
+
+  // ---- toys -------------------------------------------------------------------------------------------------------
+  const toyMeshes = new Map();
+  function addPrize(p) {
+    const m = makePlush(p.species, p.variant, p.scale, !!p.golden);
+    if (p.golden) {
+      const halo = new THREE.PointLight('#ffd45a', 3, 3.2, 2); halo.position.set(0, 0.6, 0.6); m.add(halo);
+    }
+    // keep shadow cost in check: only the big pieces cast
+    m.traverse((o) => { if (o.isMesh) o.castShadow = o.scale.x > 0.28; });
+    scene.add(m);
+    toyMeshes.set(p.id, m);
+    syncToy(p);
+  }
+  function syncToy(p) {
+    const m = toyMeshes.get(p.id);
+    if (!m) return;
+    const b = p.body;
+    m.position.set(b.position.x, b.position.y, b.position.z);
+    m.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+  }
+  function removePrize(p) {
+    const m = toyMeshes.get(p.id);
+    if (!m) return;
+    scene.remove(m);
+    toyMeshes.delete(p.id);
+  }
+  for (const p of sim.prizes) addPrize(p);
+
+  // ---- input state shown on the panel ------------------------------------------------------------------------------------
+  const ui = { jx: 0, jz: 0, btn: false, ready: true };
+  function setControls(jx, jz, pressed, ready) { ui.jx = jx; ui.jz = jz; ui.btn = pressed; ui.ready = ready; }
+
+  // ---- camera -------------------------------------------------------------------------------------------------------------
+  function resize() {
+    const w = canvas.clientWidth || canvas.parentElement.clientWidth, h = canvas.clientHeight || canvas.parentElement.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const aspect = camera.aspect;
+    camera.fov = aspect < 0.9 ? 36 : 30;
+    // fit width and height of the cabinet
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const fitW = 6.2 / (t * aspect), fitH = 9.9 / t;
+    view.dist = Math.max(fitW, fitH * 0.98);
+    camera.updateProjectionMatrix();
+  }
+  let drag = null;
+  const onDown = (e) => { drag = { x: e.clientX, y: e.clientY, yaw: view.tYaw, pitch: view.tPitch }; canvas.setPointerCapture?.(e.pointerId); };
+  const onMove = (e) => {
+    if (!drag) return;
+    view.tYaw = THREE.MathUtils.clamp(drag.yaw - (e.clientX - drag.x) * 0.006, -0.6, 0.6);
+    view.tPitch = THREE.MathUtils.clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -0.05, 0.5);
+  };
+  const onUp = () => { drag = null; };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+
+  const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  let time = 0;
+
+  function frame(dt) {
+    time += dt;
+    const c = sim.claw;
+    // toys
+    for (const p of sim.prizes) syncToy(p);
+    // gantry
+    bridge.position.set(0, RAIL_Y + 0.3, c.z);
+    for (const [e, sx] of bridgeCar) e.position.set(sx * (xMax - 0.2), RAIL_Y + 0.3, c.z);
+    carriage.position.set(c.x, RAIL_Y + 0.1, c.z);
+    // claw head
+    clawG.position.set(c.headPos.x, c.headPos.y, c.headPos.z);
+    clawG.quaternion.set(c.headQuat.x, c.headQuat.y, c.headQuat.z, c.headQuat.w);
+    sim.prongs.forEach((p, i) => {
+      prongG[i].position.set(p.pos.x, p.pos.y, p.pos.z);
+      prongG[i].quaternion.set(p.quat.x, p.quat.y, p.quat.z, p.quat.w);
+    });
+    // cable from carriage to the top of the head
+    const top = tmpV.set(0, 0.62, 0).applyQuaternion(clawG.quaternion).add(clawG.position);
+    const from = new THREE.Vector3(c.x, RAIL_Y - 0.1, c.z);
+    const d = new THREE.Vector3().subVectors(top, from);
+    const len = Math.max(0.01, d.length());
+    cable.scale.set(1, len, 1);
+    cable.position.copy(from).addScaledVector(d, 0.5);
+    cable.quaternion.copy(tmpQ.setFromUnitVectors(up, d.normalize()));
+    // controls
+    stick.rotation.z = THREE.MathUtils.lerp(stick.rotation.z, -ui.jx * 0.42, 0.35);
+    stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, ui.jz * 0.42, 0.35);
+    const pulse = ui.ready ? 0.45 + 0.4 * Math.sin(time * 5) : 0.05;
+    btnMat.emissiveIntensity = ui.btn ? 1.4 : pulse;
+    btn.position.y = ui.btn ? 0.24 : 0.3;
+    // lights
+    const k = Math.floor(time * 12) % nb;
+    bulbs.forEach((m, i) => { const dd = (i - k + nb) % nb; m.emissiveIntensity = dd < 5 ? 1.6 - dd * 0.28 : 0.15; });
+    ledMats.forEach((m, i) => { m.emissive.setHSL(((time * 0.08) + i * 0.12) % 1, 0.85, 0.55); });
+    chuteGlow.intensity = 5 + Math.sin(time * 3) * 1.5;
+    // camera easing and a slow idle sway
+    view.yaw += (view.tYaw - view.yaw) * 0.08;
+    view.pitch += (view.tPitch - view.pitch) * 0.08;
+    const sway = drag ? 0 : Math.sin(time * 0.35) * 0.025;
+    const yaw = view.yaw + sway, pitch = view.pitch;
+    camera.position.set(
+      target.x + Math.sin(yaw) * Math.cos(pitch) * view.dist,
+      target.y + Math.sin(pitch) * view.dist,
+      target.z + Math.cos(yaw) * Math.cos(pitch) * view.dist,
+    );
+    camera.lookAt(target);
+    renderer.render(scene, camera);
+  }
+
+  function dispose() {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+    scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    envTex.dispose(); pmrem.dispose();
+    renderer.dispose();
+  }
+
+  resize();
+  return { frame, resize, addPrize, removePrize, setControls, dispose, renderer, scene, camera };
+}

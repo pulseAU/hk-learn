@@ -43,10 +43,10 @@ export const ROOMS = [
   { id: 'city', cost: 70, name: bi('夜景', 'City night'), bg: 'linear-gradient(180deg,#141b3f 0%,#2a3a7a 60%,#3b4d94 100%)', decor: ['🌃', '🌙', '✨'] },
 ];
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow' });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', toys: [], clawFree: 1, clawPlays: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
-export const normalise = (b) => ({ ...newBuddy(), ...(b || {}), own: [...((b && b.own) || [])] });
+export const normalise = (b) => ({ ...newBuddy(), ...(b || {}), own: [...((b && b.own) || [])], toys: [...((b && b.toys) || [])] });
 
 const find = (list, id) => list.find((x) => x.id === id);
 export const food = (id) => find(FOODS, id);
@@ -142,3 +142,28 @@ export function grow(b, xp) {
   if (g.max || !g.ready) return { b, ok: false, reason: g.max ? 'max' : g.xpOk ? 'coins' : 'xp' };
   return { ok: true, b: { ...b, coins: b.coins - g.next.cost, stage: g.next.id } };
 }
+
+// ---- the claw machine
+
+// One try costs coins, apart from a free try that every buddy starts with. A plush that comes down the chute
+// pays its value back and joins the collection. Toys are named "species:colourway" and "gold:species" for the rare one.
+export const CLAW_COST = 6;
+export const TOY_VALUE = 8;
+export const GOLD_VALUE = 40;
+export const GOLD_CHANCE = 0.1;
+export const SPECIES_IDS = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
+export const toyKey = (species, variant, golden) => (golden ? `gold:${species}` : `${species}:${variant}`);
+
+export function clawTry(b) {
+  if (b.clawFree > 0) return { ok: true, free: true, b: { ...b, clawFree: b.clawFree - 1, clawPlays: (b.clawPlays || 0) + 1 } };
+  if (b.coins < CLAW_COST) return { ok: false, reason: 'coins', b };
+  return { ok: true, free: false, b: { ...b, coins: b.coins - CLAW_COST, clawPlays: (b.clawPlays || 0) + 1 } };
+}
+export function clawWin(b, species, variant, golden) {
+  const value = golden ? GOLD_VALUE : TOY_VALUE;
+  const key = toyKey(species, variant, golden);
+  return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
+}
+export const toyCount = (b, key) => b.toys.filter((k) => k === key).length;
+export const collectionSize = (b) => new Set(b.toys).size;
+export const COLLECTION_TOTAL = SPECIES_IDS.length * 3 + SPECIES_IDS.length;
