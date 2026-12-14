@@ -22,6 +22,8 @@ let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {
 
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
+// A buddy is its emoji inside a span that carries its own idle animation (each animal moves differently).
+const buddy = (a, extra = '') => `<span class="bud bud${Math.max(0, AVATARS.indexOf(a))} ${extra}" aria-hidden="true">${esc(a)}</span>`;
 
 // ---------------------------------------------------------------- helpers
 
@@ -229,7 +231,7 @@ window.addEventListener('hashchange', route);
 // Chips along the top of the home screen. One chip per child, plus a button to add another.
 function profileStrip() {
   const list = listProfiles();
-  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" data-act="switch-child" data-id="${esc(c.id)}"><span>${esc(c.avatar)}</span>${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
 }
 
 // Saves the child in use, swaps to another, and redraws from the top.
@@ -260,7 +262,7 @@ function renderWelcome() {
       <div class="field"><span>${esc(t('yourGrade'))}</span>
         ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
-        <div class="pills">${AVATARS.map((a) => `<button class="pill avatar ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div>
+        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${buddy(a, 'lg')}</button>`).join('')}</div></div>
       <div class="row">
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
@@ -296,7 +298,7 @@ function renderHome() {
   shell(`
     ${profileStrip()}
     <section class="hero card">
-      <button class="avatarBig" data-act="cheer" aria-label="${esc(p.avatar)}">${esc(p.avatar)}</button>
+      <button class="avatarBig" data-act="cheer" aria-label="${esc(p.avatar)}">${buddy(p.avatar, 'xl')}</button>
       <div class="heroText">
         <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
         <p class="muted">${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</p>
@@ -413,7 +415,7 @@ function drawQuestion() {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
       <div class="actions"><button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button></div>`;
   } else if (st.phase === 'correct') {
-    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${esc(S.profile.avatar)}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
+    panel = `<div class="panel ok" aria-live="polite"><span class="buddy">${buddy(S.profile.avatar, 'md')}</span><div><b>${esc(st.msg)}</b> <span class="xpgain">${esc(t('xpGain', st.gain))}</span>${st.sb || st.cb ? `<div class="bonuses">${st.sb ? `<span class="bchip">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="bchip">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>` : ''}</div></div>
       <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>

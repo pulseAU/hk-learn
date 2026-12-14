@@ -506,3 +506,33 @@ button:disabled { cursor: not-allowed; }
 .passage .ptitle { display: block; font-weight: 800; margin-bottom: 4px; }
 .choice.lang { text-align: left; }
 .subjects .subj { cursor: pointer; font: inherit; font-weight: 700; }
+
+/* Buddies. Each animal has its own idle movement, so they are always doing something. */
+.bud { display: inline-block; line-height: 1; transform-origin: 50% 90%; will-change: transform; }
+.bud.sm { font-size: 1.15rem; } .bud.md { font-size: 2.2rem; } .bud.lg { font-size: 3.4rem; } .bud.xl { font-size: 5.4rem; }
+.bud0 { animation: budRoll 3.2s ease-in-out infinite; }
+.bud1 { animation: budWag 2.4s ease-in-out infinite; }
+.bud2 { animation: budPounce 2.6s ease-in-out infinite; }
+.bud3 { animation: budHop 1.7s ease-in-out infinite; }
+.bud4 { animation: budWobble 2.2s ease-in-out infinite; }
+.bud5 { animation: budPrance 2.8s ease-in-out infinite; }
+@keyframes budRoll { 0%, 100% { transform: rotate(-9deg) translateY(0); } 25% { transform: rotate(0) translateY(-4px); } 50% { transform: rotate(9deg) translateY(0); } 75% { transform: rotate(0) translateY(-4px); } }
+@keyframes budWag { 0%, 55%, 100% { transform: rotate(0) scale(1); } 12% { transform: rotate(-12deg) scale(1.04); } 24% { transform: rotate(10deg) scale(1.04); } 36% { transform: rotate(-8deg); } 46% { transform: rotate(6deg); } }
+@keyframes budPounce { 0%, 40%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(2px) scale(1.12, 0.86); } 26% { transform: translateY(-18px) scale(0.92, 1.1); } 34% { transform: translateY(0) scale(1.14, 0.88); } 40% { transform: scale(1, 1); } }
+@keyframes budHop { 0%, 100% { transform: translateY(0) scale(1.08, 0.9); } 18% { transform: translateY(-22px) scale(0.94, 1.08); } 36% { transform: translateY(0) scale(1.1, 0.88); } 50% { transform: translateY(-8px) scale(0.98, 1.03); } 64% { transform: translateY(0) scale(1.04, 0.94); } 80% { transform: scale(1, 1); } }
+@keyframes budWobble { 0%, 100% { transform: scale(1, 1) rotate(-3deg); } 25% { transform: scale(1.08, 0.92) rotate(3deg); } 50% { transform: scale(0.94, 1.08) rotate(-3deg); } 75% { transform: scale(1.06, 0.94) rotate(3deg); } }
+@keyframes budPrance { 0%, 100% { transform: translateY(0) rotate(-4deg); } 20% { transform: translateY(-10px) rotate(4deg); } 40% { transform: translateY(0) rotate(-4deg); } 60% { transform: translateY(-10px) rotate(4deg); } 80% { transform: translateY(0) rotate(0); } }
+/* Picker */
+.buddies { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+.bcard { border: 3px solid #d7e1fa; background: linear-gradient(180deg, #f6f9ff, #e9f0ff); border-radius: 22px; height: 112px; display: grid; place-items: center; cursor: pointer; font: inherit; padding: 0; -webkit-tap-highlight-color: transparent; transition: transform .15s, border-color .15s, box-shadow .15s; position: relative; overflow: hidden; }
+.bcard:active { transform: scale(.96); }
+.bcard.on { border-color: var(--blue); background: linear-gradient(180deg, #eaf1ff, #d5e4ff); box-shadow: 0 0 0 4px rgba(37, 99, 235, .15), 0 8px 18px rgba(37, 99, 235, .18); }
+.bcard.on .bud { transform-origin: 50% 90%; font-size: 3.9rem; }
+.bcard::after { content: ''; position: absolute; bottom: 12px; left: 50%; width: 52px; height: 9px; margin-left: -26px; border-radius: 50%; background: rgba(20, 48, 107, .12); }
+/* Home hero */
+.avatarBig { width: 124px; height: 124px; position: relative; }
+.avatarBig::after { content: ''; position: absolute; bottom: 14px; left: 50%; width: 70px; height: 10px; margin-left: -35px; border-radius: 50%; background: rgba(20, 48, 107, .14); z-index: 0; }
+.avatarBig .bud { position: relative; z-index: 1; }
+.avatarBig { animation: none; }
+.avatarBig.spin { animation: spinPop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.kid .bud.sm { font-size: 1.3rem; }
