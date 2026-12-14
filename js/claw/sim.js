@@ -23,6 +23,7 @@ export const HEAD = { top: 6.4, minY: 2.3, hubR: 0.46, hinge: 0.42 };
 export const PRONG_PTS = [[0, 0], [0.2, -0.85], [0.03, -1.68], [-0.5, -2.12]];
 export const PRONG_T = 0.1, PRONG_D = 0.15;
 export const SWING = { len: 1.6, g: 24, kick: 0.2, damp: 0.9 };
+export const TUNE = { drop: 1 };   // the test lab scales the lowering and lifting speed with this
 export const CLOSE = { base: 0.2, weak: 0.55 };
 export const OPEN = { idle: 0.42, wide: 0.7, release: 0.46 };
 
@@ -241,7 +242,7 @@ export class ClawSim {
         if (c.t > 0.35) {
           const dist = c.y - HEAD.minY;
           const speed = clamp(dist * 2.4, 0.5, 3.1);
-          c.vy = -speed;
+          c.vy = -speed * TUNE.drop;
           if (dist <= 0.01) { c.y = HEAD.minY; c.vy = 0; c.phase = 'settle'; c.t = 0; }
         }
         break;
@@ -261,7 +262,7 @@ export class ClawSim {
         break;
       case 'raising': {
         const dist = HEAD.top - c.y;
-        c.vy = clamp(dist * 3 + 0.3, 0.4, 2.5);
+        c.vy = clamp(dist * 3 + 0.3, 0.4, 2.5) * TUNE.drop;
         if (dist <= 0.02) { c.y = HEAD.top; c.vy = 0; c.phase = 'carry'; c.t = 0; c.goal = { x: CHUTE.cx, z: CHUTE.cz }; }
         break;
       }
