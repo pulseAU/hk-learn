@@ -159,7 +159,7 @@ export function createScene(canvas, sim, opts = {}) {
   // control panel, angled
   const panel = new THREE.Group();
   panel.position.set((frontX0 + frontX1) / 2, -1.2, zMax + 0.75);
-  panel.rotation.x = -0.5;
+  panel.rotation.x = 0.5;   // the back edge is higher, so the panel faces the player
   cab.add(panel);
   const pw = frontW - 0.3;
   const pm = new THREE.Mesh(box(pw, 0.35, 1.4), paint2); pm.castShadow = true; pm.receiveShadow = true; panel.add(pm);
@@ -285,7 +285,7 @@ export function createScene(canvas, sim, opts = {}) {
   const prongG = sim.prongs.map((p, i) => {
     const link = new THREE.Group(); clawG.add(link);
     const lk = new THREE.Mesh(box(0.5, 0.1, 0.16), chrome); lk.position.set(0.25, -0.05, 0); lk.castShadow = true; link.add(lk);
-    link.rotation.y = -p.yaw; links.push(link);
+    link.rotation.y = p.yaw; links.push(link);
     const g = new THREE.Group(); scene.add(g);
     const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.14 * CLAW_K, 14, 10), chrome); g.add(pivot);
     for (let s = 0; s < PRONG_PTS.length - 1; s++) {
@@ -464,7 +464,7 @@ export function createScene(canvas, sim, opts = {}) {
     cable.quaternion.copy(tmpQ.setFromUnitVectors(up, d.normalize()));
     // controls
     stick.rotation.z = THREE.MathUtils.lerp(stick.rotation.z, -ui.jx * 0.42, 0.35);
-    stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, ui.jz * 0.42, 0.35);
+    stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, -0.38 + ui.jz * 0.42, 0.35);
     const pulse = ui.ready ? 0.45 + 0.4 * Math.sin(time * 5) : 0.05;
     btnMat.emissiveIntensity = ui.btn ? 1.4 : pulse;
     btn.position.y = ui.btn ? 0.24 : 0.3;
@@ -501,5 +501,5 @@ export function createScene(canvas, sim, opts = {}) {
   }
 
   resize();
-  return { frame, resize, addPrize, removePrize, setControls, setView, zoomBy, dispose, renderer, scene, camera, view };
+  return { frame, resize, addPrize, removePrize, setControls, setView, zoomBy, dispose, renderer, scene, camera, view, target };
 }
