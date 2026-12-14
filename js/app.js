@@ -251,6 +251,20 @@ const soundIcon = () => Sfx.isOn()
   ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+// Buttons along the banner. They reuse the same actions as the buttons on the home screen.
+function topNav() {
+  const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  if (!S.profile || page === 'welcome' || page === 'quiz') return '';
+  const items = [
+    ['home', 'home', '🏠', '主頁', 'Home'],
+    ['go-buddy', 'buddy', '🐾', '小夥伴', 'Buddy'],
+    ['go-claw', 'claw', '🕹️', '夾公仔', 'Claw'],
+    ['report', 'report', '📊', '報告', 'Report'],
+  ];
+  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en]) =>
+    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+}
+
 function shell(inner, cls = '') {
   const enter = ui.enter;
   ui.enter = false;
@@ -260,7 +274,8 @@ function shell(inner, cls = '') {
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="#home"><span class="logo" aria-hidden="true">🧮</span><span>${esc(t('appName'))}</span></a>
+        <a class="brand" href="#home" aria-label="學習樂園 Learning Garden"><span class="logo" aria-hidden="true">🧮</span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">Learning Garden</small></span></a>
+        ${topNav()}
         <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
       </div>
     </header>

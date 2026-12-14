@@ -931,3 +931,24 @@ button:disabled { cursor: not-allowed; }
   .reportPage { display: block; }
   .reportPage > .card { margin-bottom: 10px; box-shadow: none; }
 }
+
+/* ---------- banner: two line logo and menu buttons */
+.top-inner { flex-wrap: wrap; row-gap: 0; }
+.brand { gap: 10px; }
+.brand .wordmark { display: grid; line-height: 1.05; }
+.brand .wordmark b { font-size: 1.12rem; letter-spacing: .12em; color: var(--ink); font-weight: 800; }
+.brand .wordmark small { font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 800; margin-top: 3px; }
+.topNav { display: flex; gap: 6px; order: 3; width: 100%; padding: 2px 0 8px; overflow-x: auto; scrollbar-width: none; }
+.topNav::-webkit-scrollbar { display: none; }
+.topNav .navBtn {
+  flex: 1 1 0; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border: 2px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 4px 8px;
+  font-weight: 800; font-size: .84rem; white-space: nowrap;
+}
+.topNav .navBtn.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.topNav .navBtn:not(.on):hover { background: var(--blue-soft); }
+@media (min-width: 760px) {
+  .top-inner { flex-wrap: nowrap; }
+  .topNav { order: 0; width: auto; flex: 0 1 auto; padding: 0; margin-inline: auto; }
+  .topNav .navBtn { flex: none; padding-inline: 14px; }
+}
