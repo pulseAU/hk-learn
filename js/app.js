@@ -1,6 +1,6 @@
 // The interface. One page, hash routing, no build step.
 
-import { load, save, wipe } from './store.js';
+import { load, save, removeActive, listProfiles, switchProfile, addProfile } from './store.js';
 import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
 import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.js';
@@ -221,11 +221,32 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 
+// ---------------------------------------------------------------- children
+
+// Chips along the top of the home screen. One chip per child, plus a button to add another.
+function profileStrip() {
+  const list = listProfiles();
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" data-act="switch-child" data-id="${esc(c.id)}"><span>${esc(c.avatar)}</span>${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+}
+
+// Saves the child in use, swaps to another, and redraws from the top.
+function changeChild(swap) {
+  persist();
+  const lang = getLang();
+  const prev = swap();
+  S = load();
+  if (!S.profile) S.lang = lang;
+  setLang(S.lang);
+  session = null; lastResult = null;
+  ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {}, prevProfile: prev || null };
+  return go(S.profile ? '#home' : '#welcome');
+}
+
 // ---------------------------------------------------------------- welcome
 
 function renderWelcome() {
   const editing = ui.editing && S.profile;
-  if (!ui.welcome) ui.welcome = { name: editing ? S.profile.name : '', grade: editing ? S.profile.grade : null, avatar: editing ? S.profile.avatar : AVATARS[0] };
+  if (!ui.welcome) ui.welcome = { name: editing ? S.profile.name : '', grade: editing ? S.profile.grade : null, avatar: editing ? S.profile.avatar : (AVATARS.find((x) => !listProfiles().some((c) => c.avatar === x)) || AVATARS[0]) };
   const w = ui.welcome;
   shell(`
     <section class="card welcome">
@@ -238,7 +259,7 @@ function renderWelcome() {
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
         <div class="pills">${AVATARS.map((a) => `<button class="pill avatar ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div>
       <div class="row">
-        ${editing ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
+        ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
       </div>
       ${editing ? '' : `<p class="tiny muted">${esc(t('comingSoon'))}</p>`}
@@ -266,6 +287,7 @@ function renderHome() {
   const map = STAGES.map((st) => stageBlock('m', st, gradesOf(st).map(mapRows).join(''))).join('');
 
   shell(`
+    ${profileStrip()}
     <section class="hero card">
       <button class="avatarBig" data-act="cheer" aria-label="${esc(p.avatar)}">${esc(p.avatar)}</button>
       <div class="heroText">
@@ -674,14 +696,22 @@ app.addEventListener('click', (ev) => {
       S.profile = { name, grade: w.grade, avatar: w.avatar };
       ui.welcome = null;
       ui.editing = false;
+      ui.prevProfile = null;
       persist();
       return go('#home');
     }
-    case 'cancel-edit': ui.welcome = null; ui.editing = false; return go('#home');
+    case 'cancel-edit': {
+      ui.welcome = null; ui.editing = false;
+      if (ui.prevProfile && !S.profile) { const back = ui.prevProfile; ui.prevProfile = null; return changeChild(() => { switchProfile(back); }); }
+      ui.prevProfile = null;
+      return go('#home');
+    }
+    case 'switch-child': return changeChild(() => { switchProfile(el.dataset.id); });
+    case 'add-child': return changeChild(() => addProfile());
     case 'edit-profile': ui.editing = true; ui.welcome = null; return go('#welcome');
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
-    case 'reset-yes': wipe(); S = load(); setLang(S.lang); ui = { welcome: null, editing: false, confirmReset: false, q: null }; return go('#welcome');
+    case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
     case 'start-placement': return startSession('placement');
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);

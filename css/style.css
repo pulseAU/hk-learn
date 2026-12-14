@@ -489,3 +489,8 @@ button:disabled { cursor: not-allowed; }
 
 .guide .guideBig { font-size: 2.4rem; font-weight: 900; color: var(--blue); margin: 4px 0 6px; }
 .btn.noprint { white-space: nowrap; }
+
+.kids { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.kid { border: 2px solid #c9d6f5; background: #fff; color: #14306b; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.kid.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.kid.add { border-style: dashed; background: transparent; }

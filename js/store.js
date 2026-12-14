@@ -1,6 +1,10 @@
 // Progress lives in the browser (localStorage) for now. Nothing leaves the device.
+// Several children can share one browser. Each has their own record under hklearn.p.<id>,
+// and hklearn.profiles remembers which one is active.
 
-const KEY = 'hklearn.v1';
+const LEGACY = 'hklearn.v1'; // the single profile record from before profiles existed
+const META = 'hklearn.profiles';
+const dataKey = (id) => `hklearn.p.${id}`;
 
 export function fresh() {
   return {
@@ -17,30 +21,88 @@ export function fresh() {
   };
 }
 
-export function load() {
+const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode or full storage */ } };
+const drop = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+function readData(id) {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return fresh();
-    return { ...fresh(), ...JSON.parse(raw) };
+    const raw = get(dataKey(id));
+    return raw ? { ...fresh(), ...JSON.parse(raw) } : null;
   } catch {
-    return fresh();
+    return null;
   }
+}
+
+function meta() {
+  try {
+    const m = JSON.parse(get(META) || 'null');
+    if (m && Array.isArray(m.ids) && m.ids.length && m.ids.includes(m.active)) return m;
+  } catch { /* fall through */ }
+  // First run, or an older single profile to carry over.
+  const id = newId();
+  const old = get(LEGACY);
+  if (old) { put(dataKey(id), old); drop(LEGACY); }
+  const m = { active: id, ids: [id] };
+  put(META, JSON.stringify(m));
+  return m;
+}
+
+const writeMeta = (m) => put(META, JSON.stringify(m));
+
+export function load() {
+  const m = meta();
+  return readData(m.active) || fresh();
 }
 
 export function save(state) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    /* private mode or full storage. The app still works for this visit. */
-  }
+  put(dataKey(meta().active), JSON.stringify(state));
 }
 
-export function wipe() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* ignore */
-  }
+export function listProfiles() {
+  const m = meta();
+  return m.ids
+    .map((id) => ({ id, d: readData(id) }))
+    .filter((x) => x.d && x.d.profile)
+    .map((x) => ({ id: x.id, name: x.d.profile.name, avatar: x.d.profile.avatar, grade: x.d.profile.grade, active: x.id === m.active }));
+}
+
+// Drops profiles that were started but never finished, apart from the one in use.
+function tidy(m) {
+  m.ids = m.ids.filter((id) => id === m.active || (readData(id) && readData(id).profile));
+}
+
+export function switchProfile(id) {
+  const m = meta();
+  if (!m.ids.includes(id)) return;
+  const old = m.active;
+  m.active = id;
+  if (old !== id) m.ids = m.ids.filter((x) => x !== old || (readData(old) && readData(old).profile));
+  tidy(m);
+  writeMeta(m);
+}
+
+export function addProfile() {
+  const m = meta();
+  const id = newId();
+  m.ids.push(id);
+  const prev = m.active;
+  m.active = id;
+  tidy(m);
+  writeMeta(m);
+  return prev;
+}
+
+// Removes the active child's record and moves to another child if there is one.
+export function removeActive() {
+  const m = meta();
+  drop(dataKey(m.active));
+  m.ids = m.ids.filter((id) => id !== m.active);
+  const next = m.ids.find((id) => readData(id) && readData(id).profile);
+  if (next) m.active = next;
+  else { m.active = newId(); m.ids = [m.active]; }
+  writeMeta(m);
 }
 
 export const today = () => {

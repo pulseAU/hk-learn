@@ -16,7 +16,7 @@ npm test             # generator and engine checks, no dependencies
 python3 tests/ui_smoke.py   # drives the real UI in headless Chrome (needs playwright)
 ```
 
-To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is kept in the browser only (localStorage), so nothing is sent anywhere.
+To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is kept in the browser only (localStorage), so nothing is sent anywhere. Several children can share one browser, each with their own profile and progress (the chips at the top of the home screen).
 
 ## How it works
 
