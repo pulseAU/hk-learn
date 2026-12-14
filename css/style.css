@@ -804,3 +804,130 @@ button:disabled { cursor: not-allowed; }
 .clawPage .clawViews button.zm { width: 32px; padding: 6px 0; font-size: 1rem; line-height: 1; }
 .clawPage .clawViews button:active { background: rgba(91, 124, 255, 0.9); }
 .clawPage .clawHud { top: 50px; left: 10px; right: auto; justify-content: flex-start; }
+
+/* Learning dashboard and shared document styles */
+:root {
+  --bg: #f0f4f9;
+  --ink: #172945;
+  --blue: #204fae;
+  --blue-soft: #e8effd;
+  --shadow: 0 1px 2px #1729450d, 0 6px 24px #17294508;
+}
+:where(button, a, input, summary, canvas):focus-visible {
+  outline: 3px solid #396dd8;
+  outline-offset: 3px;
+}
+.top { padding: 0 16px; padding-top: env(safe-area-inset-top); }
+.top-inner {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand { color: var(--ink); font-size: clamp(.92rem, 3.8vw, 1.1rem); }
+.brand .logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--blue-soft);
+  flex: none;
+  font-size: 1.1rem;
+}
+.top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.top-actions .chip-btn { min-height: 40px; padding-inline: 10px; }
+.top-actions .snd { width: 40px; display: grid; place-items: center; padding: 0; }
+.card, .stat { border: 1px solid var(--line); }
+.welcome, .qcard, .result, .report { padding: clamp(18px, 4vw, 30px); }
+.welcome .pillgroup { margin-bottom: .35rem; }
+.welcome .pillgroup small { display: block; margin-bottom: .4rem; color: var(--muted); font-weight: 700; }
+.welcome .field + .field { padding-top: .8rem; border-top: 1px solid var(--line); }
+.homePage, .reportPage { max-width: 1080px; }
+.homePage { gap: 18px; }
+.homePage .kids { margin-bottom: 0; }
+.homeOverview { display: grid; gap: 14px; }
+.homeOverview > *, .homeProgress > * { min-width: 0; }
+.homePage .hero {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: clamp(18px, 4vw, 32px);
+  background: linear-gradient(135deg, #fff 40%, #f1f6ff);
+  border-color: #d6e2f5;
+}
+.homePage .hero h1 { font-size: clamp(1.7rem, 5vw, 2.45rem); overflow-wrap: anywhere; }
+.homePage .hero p { margin: 0; }
+.subjects .subj { min-height: 44px; font-size: .9rem; padding: 7px 12px; }
+.learningLevel {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: .92rem;
+}
+.learningLevel span { color: var(--muted); }
+.homeBuddy { display: grid; align-content: start; gap: 10px; padding: 14px; }
+.homeBuddyHead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.homeBuddyHead h2 { margin: 0; }
+.homeBuddy .scene { height: 148px; border-radius: 14px; }
+.homeBuddy .sceneBud { margin-bottom: 0; }
+.homeBuddyActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.homeBuddyActions .btn { flex: 1; min-height: 42px; }
+.homeProgress { display: grid; gap: 8px; }
+.homeProgress .stat { border-radius: 12px; }
+.homeProgress .btn { min-height: 42px; }
+.homePage .footLinks { border-top: 1px solid var(--line); }
+.qhead .meta { margin-top: 8px; }
+.qcard .qtext { font-size: clamp(1.25rem, 3.5vw, 1.6rem); }
+.result .actions { margin-top: 16px; }
+.reportPage .report { border-top: 4px solid var(--blue); }
+.reportPage .rhead { flex-wrap: wrap; }
+.reportPage .rskill .lg { flex-shrink: 0; }
+.buddyPage .clawBanner { margin: 0; padding: 12px 16px; border-color: #d6e2f5; background: #eaf1ff; text-align: left; }
+.buddyPage .clawBanner small { color: var(--muted); }
+
+.clawPage .clawStage canvas[hidden], .clawPage .clawPad[hidden] { display: none; }
+.clawPage .clawStage .clawMap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: clamp(104px, 28%, 150px);
+  height: auto;
+  aspect-ratio: 1.2;
+  outline: 1px solid #8193b1;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.clawPage .clawMode {
+  color: #e7efff;
+  background: #283b60;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.clawPage .clawStage:has(#clawCv[hidden]) { height: clamp(310px, 49svh, 475px); }
+.clawPage .clawHud { z-index: 1; }
+.clawPage .clawOverlay { z-index: 2; }
+.clawPage .cf { z-index: 4; }
+@media screen and (min-width: 760px) {
+  .screen { padding-top: 24px; }
+  .homeOverview { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .homeProgress { grid-template-columns: 1fr minmax(160px, .34fr); align-items: stretch; }
+  .reportPage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reportPage > .report, .reportPage > .subjects, .reportPage > .reportSkills,
+  .reportPage > .note, .reportPage > .actions { grid-column: 1 / -1; }
+}
+@media screen and (max-width: 480px) {
+  .clawPage .clawStage { height: clamp(310px, 48svh, 420px); }
+  .clawPage .dpad { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
+  .clawPage .dropBtn { height: 88px; }
+}
+@media print {
+  .reportPage { display: block; }
+  .reportPage > .card { margin-bottom: 10px; box-shadow: none; }
+}

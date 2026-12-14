@@ -245,6 +245,8 @@ setInterval(() => {
   paintTimer();
 }, 100);
 
+const label = (zh, en) => esc(L(bi(zh, en)));
+
 const soundIcon = () => Sfx.isOn()
   ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -257,8 +259,10 @@ function shell(inner, cls = '') {
   document.title = t('appName');
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
-      <a class="brand" href="#home"><span class="logo">🧮</span><span>${esc(t('appName'))}</span></a>
-      <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="Sound">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="Language">${esc(t('langToggle'))}</button></div>
+      <div class="top-inner">
+        <a class="brand" href="#home"><span class="logo" aria-hidden="true">🧮</span><span>${esc(t('appName'))}</span></a>
+        <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
+      </div>
     </header>
     <main class="screen ${cls}">${inner}</main>`;
   window.scrollTo(0, 0);
@@ -282,7 +286,7 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
-  if (clawCtl) { clawCtl.dispose(); clawCtl = null; }
+  if (clawCtl) { clawCtl.dispose?.(); clawCtl = null; }
   ui.enter = true;
   floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
@@ -331,7 +335,7 @@ async function renderClaw() {
 // Chips along the top of the home screen. One chip per child, plus a button to add another.
 function profileStrip() {
   const list = listProfiles();
-  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
 }
 
 // Saves the child in use, swaps to another, and redraws from the top.
@@ -360,9 +364,9 @@ function renderWelcome() {
       <label class="field"><span>${esc(t('yourName'))}</span>
         <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="${esc(t('namePlaceholder'))}" value="${esc(w.name)}"></label>
       <div class="field"><span>${esc(t('yourGrade'))}</span>
-        ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
+        ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" aria-pressed="${w.grade === g}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
-        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${buddy(a, 'lg')}<span class="bname">${esc(L(bi(...Pets.speciesName(speciesOf(a)))))}</span></button>`).join('')}</div></div>
+        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-pressed="${w.avatar === a}">${buddy(a, 'lg')}<span class="bname">${esc(L(bi(...Pets.speciesName(speciesOf(a)))))}</span></button>`).join('')}</div></div>
       <div class="row">
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
@@ -374,7 +378,7 @@ function renderWelcome() {
 
 // One tab per subject. Each subject keeps its own level and skill map.
 function subjectTabs() {
-  return `<section class="subjects noprint">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" data-act="subject" data-id="${x.id}">${x.emoji} ${esc(L(x.name))}</button>`).join('')}</section>`;
+  return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>`;
 }
 
 function renderHome() {
@@ -397,35 +401,39 @@ function renderHome() {
 
   shell(`
     ${profileStrip()}
-    <section class="hero card withScene">
-      ${sceneHtml('home')}
-      <div class="heroText">
-        <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
-        <p class="muted">${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</p>
+    <div class="homeOverview">
+      <section class="hero card">
+        <div class="heroText">
+          <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
+          <p class="muted">${label('選擇科目開始練習。', 'Choose a subject to start practising.')}</p>
+        </div>
+        ${subjectTabs()}
+        <p class="learningLevel"><b>${esc(L(subj.name))}</b> <span>${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</span></p>
+        <div class="ctas">
+          ${placed
+            ? `<button class="btn primary big" data-act="start-practice"><b>${esc(t('practice'))}</b><small>${esc(t('practiceSub'))}</small></button>
+               <button class="btn soft" data-act="start-placement"><b>${esc(t('retest'))}</b></button>`
+            : `<button class="btn primary big" data-act="start-placement"><b>${esc(t('findLevel'))}</b><small>${esc(t('findLevelSub'))}</small></button>
+               <button class="btn soft" data-act="start-practice"><b>${esc(t('practice'))}</b></button>`}
+        </div>
+      </section>
+      <section class="card homeBuddy">
+        <div class="homeBuddyHead"><h2>${esc(bt('title'))}</h2><span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></div>
+        ${sceneHtml('home')}
+        <div class="homeBuddyActions">
+          <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
+          <button class="btn soft sm clawLink" data-act="go-claw">${esc(L(BT.claw))}</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
+      <div class="statRow">
+        <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
+        <div class="stat"><b data-to="${S.days.count || 0}">${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
+        <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
       </div>
-      <div class="bchips">
-        <span class="chip cash">${CI} ${S.buddy.coins}</span>
-        <span class="chip">💪 ${B.power(S.buddy, S.xp)}</span>
-        <span class="chip tummy" title="${esc(L(BT.tummy))}"><i style="width:${B.fullness(S.buddy)}%"></i></span>
-        <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
-        <button class="btn soft sm clawLink" data-act="go-claw">${esc(L(BT.claw))}</button>
-      </div>
-    </section>
-
-    <section class="statRow">
-      <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
-      <div class="stat"><b data-to="${S.days.count || 0}">${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
-      <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
-    </section>
-
-    ${subjectTabs()}
-
-    <section class="ctas">
-      ${placed
-        ? `<button class="btn primary big" data-act="start-practice"><b>${esc(t('practice'))}</b><small>${esc(t('practiceSub'))}</small></button>
-           <button class="btn soft" data-act="start-placement"><b>${esc(t('retest'))}</b></button>`
-        : `<button class="btn primary big" data-act="start-placement"><b>${esc(t('findLevel'))}</b><small>${esc(t('findLevelSub'))}</small></button>
-           <button class="btn soft" data-act="start-practice"><b>${esc(t('practice'))}</b></button>`}
+      <button class="btn soft" data-act="report">${esc(t('parentReport'))}</button>
     </section>
 
     <section class="card">
@@ -442,12 +450,11 @@ function renderHome() {
     </section>
 
     <section class="footLinks">
-      <button class="btn soft" data-act="report">👨‍👩‍👧 ${esc(t('parentReport'))}</button>
       <button class="linkbtn" data-act="edit-profile">${esc(t('changeProfile'))}</button>
       ${ui.confirmReset
         ? `<span class="confirm">${esc(t('resetAsk'))} <button class="linkbtn danger" data-act="reset-yes">${esc(t('resetYes'))}</button> <button class="linkbtn" data-act="reset-no">${esc(t('resetNo'))}</button></span>`
         : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
-    </section>`);
+    </section>`, 'homePage');
 }
 
 // ---------------------------------------------------------------- sessions
@@ -538,7 +545,7 @@ function drawQuestion() {
 
   shell(`
     <div class="qhead">
-      <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <div class="bar" role="progressbar" aria-label="${label('練習進度', 'Round progress')}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
@@ -851,7 +858,7 @@ function renderBuddy() {
     </section>
     <nav class="btabs">${Object.keys(BT.tabs).map((k) => `<button class="${tab === k ? 'on' : ''}" data-act="buddy-tab" data-id="${k}">${esc(L(BT.tabs[k]))}${k === 'grow' && g.ready ? ' ✨' : ''}</button>`).join('')}</nav>
     <section class="card shopCard">${body}</section>
-    <p class="tiny muted center">${esc(bt('earn'))}</p>`);
+    <p class="tiny muted center">${esc(bt('earn'))}</p>`, 'buddyPage');
   ui.welcomeBack = false;
 }
 
@@ -936,7 +943,7 @@ const stickerCard = (s) => `<div class="newSticker"><span>${s.emoji}</span><div>
 
 function renderReport() {
   const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
-  const slips = recurringSlips(S.stats);
+  const slips = recurringSlips(S.stats).filter(({ skillId, tag }) => SKILL_BY_ID[skillId]?.subject === S.subject && TAGS[tag]);
   const focus = focusSkills(S.subject, S.stats, 3);
   const date = pl ? new Date(pl.date).toLocaleDateString(getLang() === 'zh' ? 'zh-HK' : 'en-HK', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
@@ -987,9 +994,6 @@ function renderReport() {
       ${levelBlock}
     </section>
 
-    ${bandBlock}
-    ${dseBlock}
-
     <section class="card">
       <h2>${esc(t('focus'))}</h2>
       ${focus.length ? `<ul class="plain">${focus.map((s) => `<li><span class="lg st-${status(S.stats[s.id])}">${esc(statusLabel(status(S.stats[s.id])))}</span> <b>${esc(L(s.name))}</b> <small>(${esc(gradeName(s.grade))})</small></li>`).join('')}</ul>` : `<p class="muted">${esc(t('focusEmpty'))}</p>`}
@@ -1006,8 +1010,10 @@ function renderReport() {
       ${speedBlock}
     </section>
 
-    <section class="card"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
+    <section class="card reportSkills"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
 
+    ${bandBlock}
+    ${dseBlock}
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
     <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
@@ -1027,8 +1033,12 @@ app.addEventListener('click', (ev) => {
       setLang(S.lang);
       persist();
       return route();
-    case 'grade': w.grade = Number(el.dataset.v); return renderWelcome();
-    case 'avatar': w.avatar = el.dataset.v; return renderWelcome();
+    case 'grade': case 'avatar':
+      if (act === 'grade') w.grade = Number(el.dataset.v);
+      else w.avatar = el.dataset.v;
+      renderWelcome();
+      app.querySelector(`[data-act="${act}"][aria-pressed="true"]`)?.focus({ preventScroll: true });
+      return;
     case 'welcome-go': {
       const name = (document.getElementById('name').value || '').trim();
       const wasEditing = ui.editing;
@@ -1060,7 +1070,7 @@ app.addEventListener('click', (ev) => {
     case 'drill-again': return startSession('practice', el.dataset.id);
     case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
     case 'cheer': react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
-    case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); if (Sfx.isOn()) Sfx.tap(); return;
+    case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
     case 'go-claw': ui.clawWelcome = false; return go('#claw');
     case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();

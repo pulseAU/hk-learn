@@ -3,6 +3,7 @@
 // someone opens the machine, because the 3D libraries are a few hundred KB.
 
 import { ClawSim } from './sim.js';
+import { createOverhead } from './overhead.js';
 import * as B from '../buddy.js';
 import * as Pets from '../pets.js';
 import * as Sfx from '../sfx.js';
@@ -36,6 +37,8 @@ const T = {
   time: bi('時間', 'Time'),
   collection: bi('我的公仔', 'My plushies'),
   kinds: (n, m) => bi(`已收集 ${n} / ${m}`, `Collected ${n} / ${m}`),
+  overhead: bi('俯視模式', 'Overhead view'),
+  map: bi('機台俯視圖', 'Overhead aiming map'),
   noGL: bi('這部機需要 3D 顯示，這個瀏覽器暫時不支援。', 'This machine needs 3D graphics, which this browser does not offer.'),
   vFront: bi('正面', 'Front'), vSide: bi('側面', 'Side'), vHigh: bi('高處', 'High'),
   zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
@@ -66,6 +69,8 @@ export async function mountClaw(root, api) {
       </div>
       <div class="clawStage" id="clawStage">
         <canvas id="clawCv" tabindex="0" aria-label="${t('title')}"></canvas>
+        <canvas id="clawOverhead" tabindex="0" aria-label="${t('overhead')}" hidden></canvas>
+        <canvas class="clawMap" aria-label="${t('map')}" hidden></canvas>
         <div class="clawHud"><span class="clawTime" id="clawTime" role="timer"></span><span class="clawTime" id="clawStatus" role="status"></span></div>
         <div class="clawViews" id="clawViews">
           <button data-claw="view-front">${t('vFront')}</button><button data-claw="view-side">${t('vSide')}</button><button data-claw="view-high">${t('vHigh')}</button>
@@ -86,14 +91,15 @@ export async function mountClaw(root, api) {
       <section class="card clawCollection" id="clawCol"></section>
     </section>`;
   const $ = (s) => root.querySelector(s);
-  const cv = $('#clawCv'), ov = $('#clawOv'), timeEl = $('#clawTime'), hint = $('#clawHint');
+  const cv = $('#clawCv'), flat = $('#clawOverhead'), mapCanvas = $('.clawMap'), ov = $('#clawOv'), timeEl = $('#clawTime'), hint = $('#clawHint');
   const statusEl = $('#clawStatus');
   const padButtons = [...root.querySelectorAll('#clawPad button')];
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   hint.textContent = coarse ? t('steerTouch') : t('steer');
 
-  // 3D needs WebGL; say so politely if it is missing.
-  let scene, sim;
+  const sim = new ClawSim((Date.now() % 100000) + 1);
+  markGolden();
+  let scene, map, aimCanvas = cv;
   const listeners = new AbortController();
   const { signal } = listeners;
   const prizeTimers = new Set();
@@ -102,17 +108,24 @@ export async function mountClaw(root, api) {
     prizeTimers.add(timer);
   }
   try {
-    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
-    if (!gl) throw new Error('no webgl');
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) throw new Error('WebGL 2 unavailable');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
     const mod = await import('./scene.js');
-    sim = new ClawSim((Date.now() % 100000) + 1);
-    markGolden();
     scene = mod.createScene(cv, sim);
-  } catch (e) {
-    ov.innerHTML = `<div class="clawCard"><p>${t('noGL')}</p><button class="btn primary" data-claw="back">${t('back')}</button></div>`;
-    root.querySelector('.clawPad').style.display = 'none';
-    wire();
-    return { dispose() { state.disposed = true; listeners.abort(); } };
+    map = createOverhead(mapCanvas, sim);
+  } catch {
+    cv.hidden = true;
+    flat.hidden = false;
+    $('#clawViews').innerHTML = `<span class="clawMode">${t('overhead')}</span>`;
+    aimCanvas = flat;
+    scene = createOverhead(flat, sim, true);
+    if (!scene) {
+      ov.innerHTML = `<div class="clawCard"><p>${t('noGL')}</p><button class="btn primary" data-claw="back">${t('back')}</button></div>`;
+      $('#clawPad').hidden = true;
+      wire();
+      return { dispose() { state.disposed = true; listeners.abort(); } };
+    }
   }
 
   function markGolden() {
@@ -176,7 +189,11 @@ export async function mountClaw(root, api) {
     root.querySelector('#clawPad').classList.toggle('off', !on);
     padButtons.forEach((button) => { button.disabled = !on; });
     if (!on) { state.keys.clear(); state.pad.clear(); }
-    scene?.setControls(0, 0, false, on);
+    scene?.setControls?.(0, 0, false, on);
+    if (map) {
+      mapCanvas.hidden = !on;
+      if (on) map.resize();
+    }
   }
   function updateCoins() { const e = $('#clawCoins'); if (e) e.innerHTML = `${api.CI} ${api.getBuddy().coins}`; }
 
@@ -225,7 +242,7 @@ export async function mountClaw(root, api) {
     state.won = [];
     hideOverlay();
     setPadEnabled(true);
-    cv.focus({ preventScroll: true });
+    aimCanvas.focus({ preventScroll: true });
     Sfx.coin();
     markGolden();
   }
@@ -247,7 +264,7 @@ export async function mountClaw(root, api) {
     const cs = Math.cos(yaw), sn = Math.sin(yaw);
     const x = (sr * cs - su * sn) / length, z = (-sr * sn - su * cs) / length;
     sim.setInput(x, z);
-    scene.setControls(x, z, state.phase === 'dropping', playing);
+    scene.setControls?.(x, z, state.phase === 'dropping', playing);
     padButtons.forEach((b) => b.classList.toggle('on', playing && p.has(b.dataset.dir)));
   }
 
@@ -259,8 +276,8 @@ export async function mountClaw(root, api) {
         api.setBuddy(w.b);
         state.won.push({ species: pz.species, variant: pz.variant, golden: !!pz.golden, value: w.value, isNew: w.isNew });
         updateCoins();
-        afterPrize(2600, () => { sim.remove(pz); scene.removePrize(pz); });
-        afterPrize(1800, () => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize(np); } });
+        afterPrize(2600, () => { sim.remove(pz); scene.removePrize?.(pz); });
+        afterPrize(1800, () => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize?.(np); } });
       } else if (e.type === 'round-end') {
         showResult(state.won);
       }
@@ -278,11 +295,11 @@ export async function mountClaw(root, api) {
         case 'buddy': return api.onBuddy();
         case 'insert': return insert();
         case 'drop': return dropNow();
-        case 'view-front': return scene?.setView('front');
-        case 'view-side': return scene?.setView('side');
-        case 'view-high': return scene?.setView('high');
-        case 'zoom-in': return scene?.zoomBy(1.3);
-        case 'zoom-out': return scene?.zoomBy(1 / 1.3);
+        case 'view-front': return scene?.setView?.('front');
+        case 'view-side': return scene?.setView?.('side');
+        case 'view-high': return scene?.setView?.('high');
+        case 'zoom-in': return scene?.zoomBy?.(1.3);
+        case 'zoom-out': return scene?.zoomBy?.(1 / 1.3);
         default:
       }
     }, { signal });
@@ -328,7 +345,7 @@ export async function mountClaw(root, api) {
   });
 
   // ---- the loop ---------------------------------------------------------------------------------------------------------
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => scene.resize()) : null;
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { scene.resize(); map?.resize(); }) : null;
   ro?.observe(cv.parentElement);
   let last = performance.now();
   let displayedTime = '', displayedStatus = '';
@@ -350,6 +367,7 @@ export async function mountClaw(root, api) {
     if (status !== displayedStatus) { displayedStatus = status; statusEl.textContent = status ? t(status) : ''; }
     timeEl.classList.toggle('low', state.phase === 'playing' && state.timeLeft <= 5);
     scene.frame(dt);
+    if (state.phase === 'playing') map?.frame();
   }
   setPadEnabled(false);
   scene.resize();
@@ -366,7 +384,7 @@ export async function mountClaw(root, api) {
       prizeTimers.forEach((timer) => clearTimeout(timer));
       prizeTimers.clear();
       ro?.disconnect();
-      try { scene.dispose(); } catch { /* already gone */ }
+      try { scene.dispose?.(); } catch { /* already gone */ }
       if (window.__claw && window.__claw.sim === sim) delete window.__claw;
     },
   };
