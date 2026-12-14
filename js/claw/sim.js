@@ -18,10 +18,13 @@ export const DIM = { xMin: -3.6, xMax: 3.6, zMin: -3.0, zMax: 3.0, top: 8.4, rai
 export const CHUTE = { x0: -3.6, x1: -1.45, z0: 0.95, z1: 3.0, cx: -2.52, cz: 1.97, binY: -3.2 };
 export const GANTRY = { xMin: -2.75, xMax: 2.75, zMin: -2.3, zMax: 2.3, startX: -2.52, startZ: 1.97 };
 
-export const HEAD = { top: 6.9, minY: 2.3, hubR: 0.46, hinge: 0.42 };
+// The whole claw is drawn and simulated at this fraction of its first size.
+export const CLAW_K = 0.78;
+export const TIP_DEPTH = 2.12 * CLAW_K;   // how far the prong tips hang below the head
+export const HEAD = { top: 6.9, minY: TIP_DEPTH + 0.18, hubR: 0.46 * CLAW_K, hinge: 0.42 * CLAW_K };
 // One prong, drawn from the hinge down. x points out from the claw's axis.
-export const PRONG_PTS = [[0, 0], [0.2, -0.85], [0.03, -1.68], [-0.5, -2.12]];
-export const PRONG_T = 0.1, PRONG_D = 0.15;
+export const PRONG_PTS = [[0, 0], [0.2, -0.85], [0.03, -1.68], [-0.5, -2.12]].map(([x, y]) => [x * CLAW_K, y * CLAW_K]);
+export const PRONG_T = 0.1 * CLAW_K, PRONG_D = 0.15 * CLAW_K;
 export const SWING = { len: 1.6, g: 24, kick: 0.2, damp: 0.9 };
 export const TUNE = { drop: 1 };   // the test lab scales the lowering and lifting speed with this
 export const CLOSE = { base: 0.2, weak: 0.55 };
@@ -133,7 +136,7 @@ export class ClawSim {
   buildClaw() {
     const kin = (material) => new Body({ mass: 0, type: Body.KINEMATIC, material, allowSleep: false });
     this.hub = kin(this.mClaw);
-    this.hub.addShape(new Sphere(HEAD.hubR), new Vec3(0, -0.05, 0));
+    this.hub.addShape(new Sphere(HEAD.hubR), new Vec3(0, -0.05 * CLAW_K, 0));
     this.world.addBody(this.hub);
     this.prongs = [0, 1, 2].map((i) => {
       const b = kin(this.mClaw);
@@ -358,7 +361,7 @@ export class ClawSim {
       const t = sh.rh ? b.y + (sh.hy + sh.rh) * p.scale : b.y + sh.rb * p.scale;
       if (t > top) top = t;
     }
-    return clamp(top + 2.12 - 1.2, HEAD.minY, HEAD.top);
+    return clamp(top + TIP_DEPTH - 1.0, HEAD.minY, HEAD.top);
   }
 
   // Works out where the head and prongs should be and gives the bodies the velocity to get there.
@@ -368,15 +371,15 @@ export class ClawSim {
     const hx = c.x + Math.sin(c.thx) * L, hz = c.z + Math.sin(c.thz) * L;
     const hy = c.y - (1 - Math.cos(Math.hypot(c.thx, c.thz))) * L;
     c.headPos.set(hx, hy, hz);
-    // Tilt: swinging along +x tips the head about z, and along +z about x.
+    // Tilt: the head hangs below the carriage, so when it swings out to one side its top leans back toward the cable.
     const qt = new Quaternion();
-    qt.setFromEuler(c.thz, c.yaw, -c.thx, 'YXZ');
+    qt.setFromEuler(-c.thz, c.yaw, c.thx, 'YXZ');
     c.headQuat.copy(qt);
     this.targets = [[this.hub, c.headPos.clone(), qt.clone()]];
     for (const p of this.prongs) {
       const yawQ = new Quaternion(); yawQ.setFromAxisAngle(new Vec3(0, 1, 0), p.yaw);
       const rz = new Quaternion(); rz.setFromAxisAngle(new Vec3(0, 0, 1), c.phi);
-      const local = yawQ.vmult(new Vec3(HEAD.hinge, -0.05, 0));
+      const local = yawQ.vmult(new Vec3(HEAD.hinge, -0.05 * CLAW_K, 0));
       const hinge = qt.vmult(local);
       const q = qt.mult(yawQ).mult(rz);
       const pos = new Vec3(hx + hinge.x, hy + hinge.y, hz + hinge.z);

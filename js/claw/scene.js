@@ -2,7 +2,7 @@
 
 import * as THREE from '../../vendor/claw-libs.js';
 import { RoomEnvironment } from '../../vendor/claw-libs.js';
-import { DIM, CHUTE, GANTRY, HEAD, PRONG_PTS, PRONG_T } from './sim.js';
+import { DIM, CHUTE, GANTRY, HEAD, PRONG_PTS, PRONG_T, CLAW_K } from './sim.js';
 import { makePlush } from './plush.js';
 
 const RAIL_Y = 7.75;
@@ -208,6 +208,7 @@ export function createScene(canvas, sim, opts = {}) {
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 8), dark); gantry.add(cable);
 
   const clawG = new THREE.Group();
+  clawG.scale.setScalar(CLAW_K);
   scene.add(clawG);
   const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 0.5, 24), paint); hubM.position.y = 0.12; hubM.castShadow = true; clawG.add(hubM);
   const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 0.3, 20), chrome); hubCap.position.y = 0.5; clawG.add(hubCap);
@@ -218,7 +219,7 @@ export function createScene(canvas, sim, opts = {}) {
     const lk = new THREE.Mesh(box(0.5, 0.1, 0.16), chrome); lk.position.set(0.25, -0.05, 0); lk.castShadow = true; link.add(lk);
     link.rotation.y = -p.yaw; links.push(link);
     const g = new THREE.Group(); scene.add(g);
-    const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), chrome); g.add(pivot);
+    const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.14 * CLAW_K, 14, 10), chrome); g.add(pivot);
     for (let s = 0; s < PRONG_PTS.length - 1; s++) {
       const a = new THREE.Vector3(PRONG_PTS[s][0], PRONG_PTS[s][1], 0), b = new THREE.Vector3(PRONG_PTS[s + 1][0], PRONG_PTS[s + 1][1], 0);
       const last = s === PRONG_PTS.length - 2;
@@ -361,7 +362,7 @@ export function createScene(canvas, sim, opts = {}) {
       prongG[i].quaternion.set(p.quat.x, p.quat.y, p.quat.z, p.quat.w);
     });
     // cable from carriage to the top of the head
-    const top = tmpV.set(0, 0.62, 0).applyQuaternion(clawG.quaternion).add(clawG.position);
+    const top = tmpV.set(0, 0.62 * CLAW_K, 0).applyQuaternion(clawG.quaternion).add(clawG.position);
     const from = new THREE.Vector3(c.x, RAIL_Y - 0.1, c.z);
     const d = new THREE.Vector3().subVectors(top, from);
     const len = Math.max(0.01, d.length());

@@ -36,6 +36,12 @@ try:
         pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(500); pg.keyboard.up('ArrowRight')
         check(pg.evaluate('__claw.sim.claw.x') > -2.5, 'the arrow key moves the claw')
         pg.screenshot(path=f'{shots}/02-moving.png')
+        # from the side view the arrows follow the screen: right means -z there
+        pg.click('[data-claw="view-side"]'); pg.wait_for_function('__claw.scene.view.yaw > 1.3', timeout=60000)
+        z0 = pg.evaluate('__claw.sim.claw.z')
+        pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(500); pg.keyboard.up('ArrowRight')
+        check(pg.evaluate('__claw.sim.claw.z') < z0 - 0.02, 'in the side view the right arrow should move the claw to the right on screen')
+        pg.click('[data-claw="view-front"]'); pg.wait_for_function('__claw.scene.view.yaw < 0.1', timeout=60000)
         pg.evaluate("""()=>{
           const {sim}=__claw; const dt=1/60;
           const t=sim.prizes.filter(p=>Math.abs(p.body.position.x)<2.2&&Math.abs(p.body.position.z)<1.8&&p.body.position.y<1&&!p.collected)[0];

@@ -216,7 +216,11 @@ export async function mountClaw(root, api) {
     const k = state.keys, p = state.pad;
     const l = k.has('ArrowLeft') || p.has('left'), r = k.has('ArrowRight') || p.has('right');
     const u = k.has('ArrowUp') || p.has('up'), d = k.has('ArrowDown') || p.has('down');
-    const x = (r ? 1 : 0) - (l ? 1 : 0), z = (d ? 1 : 0) - (u ? 1 : 0);
+    // The arrows follow the screen, so from the side view "right" still means right on the screen.
+    const sr = (r ? 1 : 0) - (l ? 1 : 0), su = (u ? 1 : 0) - (d ? 1 : 0);
+    const q = Math.round((scene.view?.yaw || 0) / (Math.PI / 2)) * (Math.PI / 2);
+    const cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
+    const x = sr * cs - su * sn, z = -sr * sn - su * cs;
     if (state.phase === 'playing') sim.setInput(x, z); else if (state.phase !== 'dropping') sim.setInput(0, 0);
     scene.setControls(x, z, state.keys.has(' ') || state.phase === 'dropping', state.phase === 'playing');
     root.querySelectorAll('.dp').forEach((b) => b.classList.toggle('on', p.has(b.dataset.dir)));
