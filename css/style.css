@@ -55,7 +55,7 @@ button:disabled { cursor: not-allowed; }
   border: 2px solid var(--line); background: #fff; border-radius: 999px;
   padding: 4px 14px; font-weight: 700; min-height: 36px;
 }
-.screen { max-width: 640px; margin: 0 auto; padding: 16px 16px 56px; display: grid; gap: 14px; }
+.screen { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(56px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
 .card { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
 .row { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
 

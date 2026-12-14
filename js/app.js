@@ -19,6 +19,7 @@ let session = null; // the quiz in progress
 let lastResult = null; // what the result screen shows
 let ui = { welcome: null, editing: false, confirmReset: false, q: null };
 
+const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
 
 // ---------------------------------------------------------------- helpers
@@ -37,7 +38,7 @@ function shell(inner, cls = '') {
   document.title = t('appName');
   app.innerHTML = `
     <header class="top">
-      <a class="brand" href="#/home"><span class="logo">🧮</span><span>${esc(t('appName'))}</span></a>
+      <a class="brand" href="#home"><span class="logo">🧮</span><span>${esc(t('appName'))}</span></a>
       <div class="top-actions"><button class="chip-btn" data-act="lang" aria-label="Language">${esc(t('langToggle'))}</button></div>
     </header>
     <main class="screen ${cls}">${inner}</main>`;
@@ -50,12 +51,12 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
-  const page = (location.hash.match(/^#\/(\w+)/) || [])[1] || 'home';
-  if (!S.profile && page !== 'welcome') return go('#/welcome');
+  const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  if (!S.profile && page !== 'welcome') return go('#welcome');
   switch (page) {
     case 'welcome': return renderWelcome();
-    case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#/home');
-    case 'result': return lastResult ? renderResult() : go('#/home');
+    case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
+    case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
     default: return renderHome();
   }
@@ -165,7 +166,7 @@ function startSession(mode, only = null) {
     : new PracticeRound(S.subject, S.profile, S.stats, S.placement, rng, 6, only);
   session = { mode: only ? 'drill' : mode, only, engine, xp: 0 };
   ui.q = null;
-  go('#/quiz');
+  go('#quiz');
 }
 
 function renderQuestion() {
@@ -332,7 +333,7 @@ function finishSession() {
   persist();
   session = null;
   ui.q = null;
-  go('#/result');
+  go('#result');
 }
 
 // ---------------------------------------------------------------- result
@@ -410,7 +411,7 @@ function renderReport() {
   shell(`
     <section class="card report">
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))}${date ? ' · ' + esc(date) : ''}</p></div>
-        <button class="btn soft noprint" data-act="print">🖨 ${esc(t('printIt'))}</button></div>
+        ${framed ? '' : `<button class="btn soft noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
       ${levelBlock}
     </section>
 
@@ -451,21 +452,21 @@ app.addEventListener('click', (ev) => {
       ui.welcome = null;
       ui.editing = false;
       persist();
-      return go('#/home');
+      return go('#home');
     }
-    case 'cancel-edit': ui.welcome = null; ui.editing = false; return go('#/home');
-    case 'edit-profile': ui.editing = true; ui.welcome = null; return go('#/welcome');
+    case 'cancel-edit': ui.welcome = null; ui.editing = false; return go('#home');
+    case 'edit-profile': ui.editing = true; ui.welcome = null; return go('#welcome');
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
-    case 'reset-yes': wipe(); S = load(); setLang(S.lang); ui = { welcome: null, editing: false, confirmReset: false, q: null }; return go('#/welcome');
+    case 'reset-yes': wipe(); S = load(); setLang(S.lang); ui = { welcome: null, editing: false, confirmReset: false, q: null }; return go('#welcome');
     case 'start-placement': return startSession('placement');
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
-    case 'home': return go('#/home');
-    case 'report': return go('#/report');
+    case 'home': return go('#home');
+    case 'report': return go('#report');
     case 'print': return window.print();
-    case 'quit': session = null; ui.q = null; return go('#/home');
+    case 'quit': session = null; ui.q = null; return go('#home');
     case 'pick': ui.q.picked = el.dataset.id; return drawQuestion();
     case 'key': {
       const k = el.dataset.k, st = ui.q;
@@ -487,7 +488,7 @@ app.addEventListener('input', (ev) => {
 });
 
 document.addEventListener('keydown', (ev) => {
-  if (!session || !ui.q || (location.hash || '') !== '#/quiz') return;
+  if (!session || !ui.q || (location.hash || '') !== '#quiz') return;
   const st = ui.q;
   if (ev.key === 'Enter') {
     if (st.phase === 'answer') { ev.preventDefault(); evaluate(); }
