@@ -188,7 +188,7 @@ const p1Clock = {
 // ---------------------------------------------------------------- Primary 2
 
 const p2Add = {
-  id: 'p2-add100', grade: 2, strand: 'number',
+  id: 'p1-add100', grade: 1, strand: 'number',
   name: bi('加法（100以內）', 'Addition within 100'),
   gen(r, l) {
     if (l === 3) {
@@ -254,9 +254,9 @@ const p2Sub = {
 
 const p2Times = {
   id: 'p2-times', grade: 2, strand: 'number',
-  name: bi('乘法口訣（2、3、4、5、10）', 'Times tables (2, 3, 4, 5, 10)'),
+  name: bi('乘法口訣（0 至 10）', 'Times tables (0 to 10)'),
   gen(r, l) {
-    const bases = l === 1 ? [2, 5, 10] : l === 2 ? [3, 4] : [2, 3, 4, 5];
+    const bases = l === 1 ? [2, 5, 10] : l === 2 ? [3, 4, 6] : [2, 3, 4, 5, 6, 7, 8, 9];
     const a = r.pick(bases), b = r.int(2, 10);
     if (l === 3) {
       const p = a * b;
@@ -437,7 +437,7 @@ const p3Time = {
 // ---------------------------------------------------------------- Primary 4
 
 const p4TimeBack = {
-  id: 'p4-timeback', grade: 4, strand: 'measures',
+  id: 'p3-timeback', grade: 3, strand: 'measures',
   name: bi('時間（倒推開始時間）', 'Time (working backwards)'),
   gen(r, l) {
     const n = nm(r);
@@ -671,7 +671,7 @@ const p5FracAdd = {
 };
 
 const p5Percent = {
-  id: 'p5-percent', grade: 5, strand: 'number',
+  id: 'p6-percent', grade: 6, strand: 'number',
   name: bi('百分數', 'Percentages'),
   gen(r, l) {
     if (l === 1) {
@@ -697,10 +697,10 @@ const p5Percent = {
     const off = (price * p) / 100;
     if (!Number.isInteger(off)) return this.gen(r, l);
     return {
-      kind: 'number', text: bi(`一件外套原價 $${price}，現在打 ${100 - p} 折（減價 ${p}%）。現價是多少元？`, `A jacket costs $${price}. It is on sale for ${p}% off. What is the sale price?`),
-      answer: price - off, unit: bi('元', 'dollars'),
+      kind: 'number', text: bi(`水缸裏有 ${price} 升水，用了 ${p}% 之後，還剩下多少升？`, `A tank holds ${price} litres of water. After ${p}% is used, how many litres are left?`),
+      answer: price - off, unit: bi('升', 'litres'),
       tags: { [fmtNum(off)]: 'discount-vs-price' },
-      hint: bi(`先算減了多少錢（${p}% of ${price} = ${off}），再從原價減去。`, `First find the discount (${p}% of ${price} = ${off}), then take it off the original price.`),
+      hint: bi(`先算用了多少（${p}% of ${price} = ${off}），再從原來的水量減去。`, `First find how much was used (${p}% of ${price} = ${off}), then take it off the original amount.`),
       explain: bi(`${price} − ${off} = ${price - off}`, `${price} − ${off} = ${price - off}`),
     };
   },
@@ -731,7 +731,7 @@ const p5Volume = {
 };
 
 const p5Average = {
-  id: 'p5-average', grade: 5, strand: 'data',
+  id: 'p6-average', grade: 6, strand: 'data',
   name: bi('平均數', 'Averages'),
   gen(r, l) {
     if (l === 3) {
@@ -762,41 +762,6 @@ const p5Average = {
 };
 
 // ---------------------------------------------------------------- Primary 6
-
-const p6Ratio = {
-  id: 'p6-ratio', grade: 6, strand: 'number',
-  name: bi('比', 'Ratio'),
-  gen(r, l) {
-    if (l === 1) {
-      const [a, b] = r.shuffle([[2, 3], [3, 4], [1, 4], [2, 5], [3, 5], [4, 5], [1, 3]])[0];
-      const k = r.int(2, 6);
-      return {
-        kind: 'choice', text: bi(`把 ${a * k} : ${b * k} 化成最簡單的整數比。`, `Write ${a * k} : ${b * k} in its simplest form.`),
-        choices: makeChoices(r, { label: `${a} : ${b}` }, [{ label: `${a * 2} : ${b * 2}`, tag: 'not-simplest' }, { label: `${b} : ${a}`, tag: 'ratio-reversed' }, { label: `${a + 1} : ${b + 1}` }, { label: `${a} : ${b + 1}` }]),
-        hint: bi(`兩個數同時除以它們的最大公因數 ${k}。`, `Divide both numbers by their highest common factor, ${k}.`),
-        explain: bi(`${a * k} ÷ ${k} = ${a}，${b * k} ÷ ${k} = ${b}`, `${a * k} ÷ ${k} = ${a}, ${b * k} ÷ ${k} = ${b}`),
-      };
-    }
-    if (l === 2) {
-      const a = r.int(1, 4), b = r.int(a + 1, 6), k = r.int(2, 9);
-      const total = (a + b) * k;
-      const n = nm(r);
-      return {
-        kind: 'number', text: bi(`${n.zh}把 $${total} 按 ${a} : ${b} 分給弟弟和妹妹，妹妹得到多少元？`, `${n.en} shares $${total} between a brother and sister in the ratio ${a} : ${b}. How much does the sister get?`), answer: b * k, unit: bi('元', 'dollars'),
-        tags: { [fmtNum(a * k)]: 'ratio-reversed', [fmtNum(total / b)]: 'ratio-part-vs-whole' },
-        hint: bi(`一共有 ${a} + ${b} = ${a + b} 份。每份是 ${total} ÷ ${a + b} = ${k} 元。`, `There are ${a} + ${b} = ${a + b} parts. Each part is ${total} ÷ ${a + b} = $${k}.`),
-        explain: bi(`${b} × ${k} = ${b * k}`, `${b} × ${k} = ${b * k}`),
-      };
-    }
-    const a = r.int(2, 5), b = r.int(a + 1, 8), k = r.int(2, 6);
-    return {
-      kind: 'number', text: bi(`班上男生與女生的人數比是 ${a} : ${b}。如果有 ${a * k} 名男生，有多少名女生？`, `The ratio of boys to girls is ${a} : ${b}. If there are ${a * k} boys, how many girls are there?`), answer: b * k,
-      tags: { [fmtNum(a * k + (b - a))]: 'additive-thinking' },
-      hint: bi(`${a} 份是 ${a * k} 人，所以每份是 ${a * k} ÷ ${a} = ${k} 人。`, `${a} parts is ${a * k} boys, so each part is ${a * k} ÷ ${a} = ${k}.`),
-      explain: bi(`${b} × ${k} = ${b * k}`, `${b} × ${k} = ${b * k}`),
-    };
-  },
-};
 
 const p6Speed = {
   id: 'p6-speed', grade: 6, strand: 'measures',
@@ -831,7 +796,7 @@ const p6Speed = {
 };
 
 const p6FracDiv = {
-  id: 'p6-fracdiv', grade: 6, strand: 'number',
+  id: 'p5-fracdiv', grade: 5, strand: 'number',
   name: bi('分數乘法與除法', 'Multiplying and dividing fractions'),
   gen(r, l) {
     const pairs = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [5, 6]];
@@ -894,16 +859,16 @@ const p6Change = {
     const sale = orig - (orig * p) / 100;
     if (!Number.isInteger(sale)) return this.gen(r, l);
     return {
-      kind: 'number', text: bi(`一件運動衫減價 ${p}% 後賣 $${sale}。原價是多少元？`, `A sports shirt is sold for $${sale} after a ${p}% discount. What was the original price?`), answer: orig, unit: bi('元', 'dollars'),
+      kind: 'number', text: bi(`一件運動衫的價錢下降了 ${p}%，現在是 $${sale}。原來的價錢是多少元？`, `The price of a sports shirt dropped by ${p}% and is now $${sale}. What was the original price?`), answer: orig, unit: bi('元', 'dollars'),
       tags: { [fmtNum(Math.round(sale * (1 + p / 100) * 100) / 100)]: 'reverse-percent' },
-      hint: bi(`現價是原價的 ${100 - p}%。所以原價 = ${sale} ÷ ${100 - p} × 100。`, `The sale price is ${100 - p}% of the original, so original = ${sale} ÷ ${100 - p} × 100.`),
+      hint: bi(`現價是原價的 ${100 - p}%。所以原價 = ${sale} ÷ ${100 - p} × 100。`, `The new price is ${100 - p}% of the original, so original = ${sale} ÷ ${100 - p} × 100.`),
       explain: bi(`${sale} ÷ ${100 - p} × 100 = ${orig}`, `${sale} ÷ ${100 - p} × 100 = ${orig}`),
     };
   },
 };
 
 const p6Algebra = {
-  id: 'p6-algebra', grade: 6, strand: 'number',
+  id: 'p5-algebra', grade: 5, strand: 'number',
   name: bi('簡易方程', 'Simple equations'),
   gen(r, l) {
     const x = r.int(2, 12);
@@ -979,5 +944,5 @@ export const MATHS_SKILLS = [
   p3Mul, p3Div, p3Fraction, p3Time,
   p4TimeBack, p4Fraction, p4Decimal, p4Area, p4Mul2,
   p5DecMul, p5FracAdd, p5Percent, p5Volume, p5Average,
-  p6Ratio, p6Speed, p6FracDiv, p6Change, p6Algebra, p6Circle,
+  p6Speed, p6FracDiv, p6Change, p6Algebra, p6Circle,
 ];

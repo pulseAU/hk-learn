@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Question gallery</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  body { padding: 12px; background: #f4f7fb; }
+  .q { background: #fff; border-radius: 14px; padding: 10px 12px; margin: 10px auto; max-width: 420px; box-shadow: 0 1px 4px #0002; }
+  .q h4 { margin: 0 0 4px; font-size: .8rem; color: #5d6b86; }
+  .q p { margin: 4px 0; font-weight: 700; }
+  .q ul { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+</style>
+<div id="out"></div>
+<script type="module">
+  import { ALL_SKILLS, generate } from '../js/skills/index.js';
+  import { renderVisual } from '../js/visuals.js';
+  import { makeRng } from '../js/util.js';
+  import { setLang } from '../js/i18n.js';
+  const p = new URLSearchParams(location.search);
+  const lang = p.get('lang') || 'en';
+  setLang(lang);
+  const ids = (p.get('skills') || '').split(',').filter(Boolean);
+  const seed = Number(p.get('seed') || 3);
+  const lab = (x) => (typeof x === 'string' ? x : x[lang]);
+  const out = document.getElementById('out');
+  for (const s of ALL_SKILLS.filter((s) => !ids.length || ids.includes(s.id))) {
+    for (const l of [1, 2, 3]) {
+      const q = generate(s, l, makeRng(seed + l));
+      const d = document.createElement('div');
+      d.className = 'q';
+      d.innerHTML = `<h4>${s.id} L${l} · ${lab(s.name)}</h4><p>${lab(q.text)}</p>${q.visual ? `<div class="vis">${renderVisual(q.visual, lang)}</div>` : ''}` +
+        (q.choices ? `<ul>${q.choices.map((c) => `<li>${c.correct ? '<b>' : ''}${lab(c.label)}${c.correct ? '</b> ✓' : ''}</li>`).join('')}</ul>` : `<ul><li><b>${q.answer}</b> ${q.unit ? lab(q.unit) : ''} ✓</li></ul>`);
+      out.appendChild(d);
+    }
+  }
+  window.__done = true;
+</script>

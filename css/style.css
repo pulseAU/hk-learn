@@ -264,3 +264,44 @@ button:disabled { cursor: not-allowed; }
   .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
   .screen { max-width: none; padding: 0; }
 }
+
+/* ---------- extra visuals */
+.v-emoji .x { position: relative; opacity: 0.4; filter: grayscale(1); }
+.v-emoji .x::after { content: '✖'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--red); font-size: 1.6rem; filter: none; }
+.v-flat { width: 150px; height: 150px; }
+.v-flat circle, .v-flat rect, .v-flat polygon, .v-flat path, .v-flat ellipse { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.v-flat line { stroke: var(--ink); stroke-width: 3; }
+.v-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 360px); }
+.v-groups .side { border: 2px dashed var(--line); border-radius: 14px; padding: 8px 4px; display: grid; place-items: center; }
+.v-groups .v-emoji { font-size: 1.6rem; }
+.v-bars { width: min(100%, 320px); }
+.v-bars .bar { stroke: var(--ink); stroke-width: 2; }
+.v-bars .blbl, .v-chart .blbl { font-size: 13px; font-weight: 800; fill: var(--ink); }
+.v-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 360px; }
+.v-row .cell { display: grid; justify-items: center; min-width: 40px; padding: 4px 4px 2px; border-radius: 12px; background: #f3f6fb; }
+.v-row .cell.mark { background: var(--blue-soft); outline: 2px solid var(--blue); }
+.v-row .it { font-size: 1.9rem; line-height: 1.2; font-weight: 800; }
+.v-row small { color: var(--muted); font-weight: 700; }
+.v-tenframe { width: min(100%, 330px); }
+.v-tenframe .tf { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.v-tenframe .dot { fill: var(--red); }
+.v-ruler { width: min(100%, 340px); }
+.v-ruler .rbody { fill: #fff3c4; stroke: var(--ink); stroke-width: 2; }
+.v-ruler .tick { stroke: var(--ink); stroke-width: 2; }
+.v-ruler .rnum { font-size: 11px; font-weight: 700; fill: var(--ink); }
+.v-ruler .obj { stroke: var(--ink); stroke-width: 2; }
+.v-ruler .olbl { font-size: 18px; }
+.v-picto { border-collapse: collapse; }
+.v-picto th { text-align: right; padding: 4px 10px 4px 0; font-weight: 800; white-space: nowrap; }
+.v-picto td { padding: 4px 0; font-size: 1.5rem; letter-spacing: 2px; border-left: 3px solid var(--ink); padding-left: 8px; }
+.pkey { text-align: center; color: var(--muted); font-weight: 700; margin-top: 4px; }
+.v-chart { width: min(100%, 360px); }
+.v-chart .grid { stroke: var(--line); stroke-width: 1.5; }
+.v-chart .bar { stroke: var(--ink); stroke-width: 1.5; }
+.v-angle { width: 210px; }
+.v-angle .ray { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.v-angle .arcm { fill: none; stroke: var(--red); stroke-width: 3; }
+.v-angle .hub { fill: var(--ink); }
+
+.choices.short { grid-template-columns: 1fr 1fr; }
+.choices.short .choice { justify-content: center; text-align: center; font-size: 1.9rem; min-height: 72px; }

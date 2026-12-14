@@ -12,7 +12,8 @@ function durLabel(min, lang) {
 }
 
 function emoji(v) {
-  const items = Array.from({ length: v.n }, () => `<span>${v.emoji}</span>`);
+  const k = v.cross || 0;
+  const items = Array.from({ length: v.n }, (_, i) => `<span${i >= v.n - k ? ' class="x"' : ''}>${v.emoji}</span>`);
   if (!v.group) return `<div class="v-emoji" role="img" aria-label="${v.n}">${items.join('')}</div>`;
   const groups = [];
   for (let i = 0; i < items.length; i += v.group) groups.push(`<div class="grp">${items.slice(i, i + v.group).join('')}</div>`);
@@ -109,6 +110,130 @@ function timeline(v, lang) {
   </svg>`;
 }
 
+
+const lab = (x, lang) => (typeof x === 'string' ? x : x[lang]);
+const COLS = ['#8ec5ff', '#ffb3c1', '#ffe08a', '#a8e6b8', '#d4b8ff'];
+
+function regularPolygon(n, cx, cy, r, rot = -90) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((rot + (360 / n) * i) * Math.PI) / 180;
+    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+}
+
+// A flat shape, drawn big enough to see on a phone.
+function shape(v) {
+  const f = `fill="${COLS[v.color || 0]}"`;
+  const body = {
+    circle: `<circle cx="60" cy="60" r="46" ${f}/>`,
+    square: `<rect x="16" y="16" width="88" height="88" ${f}/>`,
+    rectangle: `<rect x="6" y="28" width="108" height="64" ${f}/>`,
+    triangle: `<polygon points="60,12 108,98 12,98" ${f}/>`,
+    pentagon: `<polygon points="${regularPolygon(5, 60, 62, 48)}" ${f}/>`,
+    hexagon: `<polygon points="${regularPolygon(6, 60, 60, 48, 0)}" ${f}/>`,
+  }[v.shape];
+  return `<svg class="v-flat" viewBox="0 0 120 120" role="img" aria-label="${esc(v.shape)}">${body}</svg>`;
+}
+
+// Solid shapes drawn the way a picture book would.
+function solid(v) {
+  const f = (i) => `fill="${COLS[i]}"`;
+  const body = {
+    sphere: `<defs><radialGradient id="sg" cx="35%" cy="30%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#7fb2f5"/></radialGradient></defs><circle cx="60" cy="60" r="46" fill="url(#sg)"/>`,
+    cylinder: `<rect x="22" y="28" width="76" height="62" ${f(2)}/><ellipse cx="60" cy="90" rx="38" ry="12" ${f(2)}/><ellipse cx="60" cy="28" rx="38" ry="12" fill="#fff4c4"/><line x1="22" y1="28" x2="22" y2="90"/><line x1="98" y1="28" x2="98" y2="90"/>`,
+    cone: `<path d="M60 10 L100 90 A40 12 0 0 1 20 90 Z" ${f(1)}/><ellipse cx="60" cy="90" rx="40" ry="12" fill="#ffd3da"/>`,
+    cube: `<polygon points="20,44 76,44 76,100 20,100" ${f(0)}/><polygon points="20,44 44,20 100,20 76,44" fill="#cfe5ff"/><polygon points="76,44 100,20 100,76 76,100" fill="#6aa7ee"/>`,
+    cuboid: `<polygon points="10,52 82,52 82,100 10,100" ${f(3)}/><polygon points="10,52 34,28 106,28 82,52" fill="#d3f3de"/><polygon points="82,52 106,28 106,76 82,100" fill="#74c98f"/>`,
+    pyramid: `<polygon points="60,10 100,92 20,92" ${f(2)}/><polygon points="60,10 100,92 78,104 20,92" fill="#f2c94c"/>`,
+  }[v.solid];
+  return `<svg class="v-flat solid" viewBox="0 0 120 120" role="img" aria-label="${esc(v.solid)}">${body}</svg>`;
+}
+
+// Two piles side by side, for more / fewer / the same.
+function groups(v) {
+  return `<div class="v-groups" role="img" aria-label="groups">${v.groups.map((g) => `<div class="side">${emoji({ emoji: g.emoji, n: g.n })}</div>`).join('')}</div>`;
+}
+
+// Bars to compare: horizontal for long and short, vertical for tall and short.
+function bars(v) {
+  const n = v.items.length, vert = v.dir === 'v';
+  const W = 300, H = vert ? 170 : 12 + n * 44;
+  let out = '';
+  v.items.forEach((it, i) => {
+    const c = COLS[it.color ?? i];
+    if (vert) {
+      const bw = 44, gap = (W - n * bw) / (n + 1), x = gap + i * (bw + gap), h = it.len * 12, y = H - 28 - h;
+      out += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" fill="${c}" class="bar"/><text x="${x + bw / 2}" y="${H - 8}" class="blbl" text-anchor="middle">${it.label}</text>`;
+    } else {
+      const y = 12 + i * 44, w = it.len * 20;
+      out += `<text x="8" y="${y + 20}" class="blbl">${it.label}</text><rect x="34" y="${y}" width="${w}" height="26" rx="13" fill="${c}" class="bar"/>`;
+    }
+  });
+  return `<svg class="v-bars" viewBox="0 0 ${W} ${H}" role="img" aria-label="bars">${out}</svg>`;
+}
+
+// A line of things, optionally numbered underneath, with one picked out.
+function row(v) {
+  return `<div class="v-row" role="img" aria-label="row">${v.items.map((it, i) => `<div class="cell ${v.mark === i ? 'mark' : ''}"><span class="it">${esc(it)}</span>${v.numbered ? `<small>${i + 1}</small>` : ''}</div>`).join('')}</div>`;
+}
+
+// Ten-frames: two rows of five. `n` counters on `frames` frames.
+function tenframe(v) {
+  const frames = v.frames || 1;
+  let out = '';
+  for (let f = 0; f < frames; f++) {
+    const x0 = 6 + f * 160;
+    for (let i = 0; i < 10; i++) {
+      const x = x0 + (i % 5) * 30, y = 6 + Math.floor(i / 5) * 30, idx = f * 10 + i;
+      out += `<rect x="${x}" y="${y}" width="30" height="30" class="tf"/>${idx < v.n ? `<circle cx="${x + 15}" cy="${y + 15}" r="11" class="dot"/>` : ''}`;
+    }
+  }
+  return `<svg class="v-tenframe" viewBox="0 0 ${frames * 160 + 6} 72" role="img" aria-label="ten frame">${out}</svg>`;
+}
+
+// A ruler with an object laid along it from 0.
+function ruler(v) {
+  const max = v.max, W = 300, px = (W - 24) / max;
+  let ticks = '';
+  for (let i = 0; i <= max; i++) ticks += `<line x1="${12 + i * px}" y1="62" x2="${12 + i * px}" y2="${i % 5 === 0 ? 82 : 76}" class="tick major"/><text x="${12 + i * px}" y="98" class="rnum" text-anchor="middle">${i}</text>`;
+  return `<svg class="v-ruler" viewBox="0 0 ${W} 108" role="img" aria-label="ruler">
+    <rect x="${12 + (v.from || 0) * px}" y="10" width="${(v.len - (v.from || 0)) * px}" height="30" rx="8" fill="${COLS[v.color || 2]}" class="obj"/>
+    <text x="${12 + ((v.from || 0) + v.len) * px / 2}" y="31" class="olbl" text-anchor="middle">${esc(v.emoji || '')}</text>
+    <rect x="6" y="52" width="${W - 12}" height="38" rx="4" class="rbody"/>${ticks}
+  </svg>`;
+}
+
+// Pictogram: one row per thing, one picture per unit.
+function pictogram(v, lang) {
+  return `<table class="v-picto" role="img" aria-label="pictogram">${v.rows.map((r) => `<tr><th>${esc(lab(r.label, lang))}</th><td>${Array.from({ length: r.n }, () => `<span>${v.emoji}</span>`).join('')}</td></tr>`).join('')}</table>${v.key ? `<div class="pkey">${v.emoji} = ${esc(lab(v.key, lang))}</div>` : ''}`;
+}
+
+// Bar chart with a scale, `step` apart.
+function barchart(v, lang) {
+  const W = 320, H = 190, L = 34, B = 30, T = 10;
+  const ph = H - B - T, pw = W - L - 8, n = v.bars.length, bw = Math.min(40, pw / n - 12);
+  let out = '';
+  for (let y = 0; y <= v.max; y += v.step) {
+    const yy = T + ph - (y / v.max) * ph;
+    out += `<line x1="${L}" y1="${yy}" x2="${W - 6}" y2="${yy}" class="grid"/><text x="${L - 6}" y="${yy + 4}" class="blbl" text-anchor="end">${y}</text>`;
+  }
+  v.bars.forEach((b, i) => {
+    const x = L + 8 + i * (pw / n) + (pw / n - bw) / 2, h = (b.value / v.max) * ph;
+    out += `<rect x="${x}" y="${T + ph - h}" width="${bw}" height="${h}" rx="3" fill="${COLS[i % COLS.length]}" class="bar"/><text x="${x + bw / 2}" y="${H - 10}" class="blbl" text-anchor="middle">${esc(lab(b.label, lang))}</text>`;
+  });
+  return `<svg class="v-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="bar chart">${out}</svg>`;
+}
+
+// One angle, vertex at the left, so it is easy to tell from the others.
+function angle(v) {
+  const vx = 40, vy = 100, len = 100, a = (v.deg * Math.PI) / 180;
+  const ex = vx + len * Math.cos(a), ey = vy - len * Math.sin(a);
+  const mark = v.deg === 90
+    ? `<path d="M${vx + 18} ${vy} L${vx + 18} ${vy - 18} L${vx} ${vy - 18}" class="arcm"/>`
+    : `<path d="M${vx + 26} ${vy} A26 26 0 0 0 ${(vx + 26 * Math.cos(a)).toFixed(1)} ${(vy - 26 * Math.sin(a)).toFixed(1)}" class="arcm"/>`;
+  return `<svg class="v-angle" viewBox="0 0 180 120" role="img" aria-label="angle"><line x1="${vx}" y1="${vy}" x2="${vx + len}" y2="${vy}" class="ray"/><line x1="${vx}" y1="${vy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="ray"/>${mark}<circle cx="${vx}" cy="${vy}" r="3.5" class="hub"/></svg>`;
+}
+
 export function renderVisual(v, lang) {
   if (!v) return '';
   switch (v.type) {
@@ -120,6 +245,16 @@ export function renderVisual(v, lang) {
     case 'cuboid': return cuboid(v);
     case 'circle': return circle(v);
     case 'timeline': return timeline(v, lang);
+    case 'shape': return shape(v);
+    case 'solid': return solid(v);
+    case 'groups': return groups(v);
+    case 'bars': return bars(v);
+    case 'row': return row(v);
+    case 'tenframe': return tenframe(v);
+    case 'ruler': return ruler(v);
+    case 'pictogram': return pictogram(v, lang);
+    case 'barchart': return barchart(v, lang);
+    case 'angle': return angle(v);
     default: return '';
   }
 }

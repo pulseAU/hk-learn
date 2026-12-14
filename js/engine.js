@@ -5,7 +5,7 @@
 //   PracticeRound  a short round that leans on weak skills and fixes mistakes
 //   recordAnswer   keeps per skill history that the report reads
 
-import { ALL_SKILLS, SKILL_BY_ID, skillsOfGrade, generate } from './skills/index.js';
+import { ALL_SKILLS, SKILL_BY_ID, skillsOfGrade, generate, GRADE_MIN, GRADE_MAX } from './skills/index.js';
 import { bi } from './util.js';
 import { today } from './store.js';
 
@@ -44,6 +44,18 @@ export const accuracy = (stat) => (stat && stat.hist.length ? stat.hist.reduce((
 
 // ---------------------------------------------------------------- placement
 
+// A year can hold ten skills. Placement only needs a spread across strands, so
+// take them round robin from number, measures, shape and data.
+const OWN_MAX = 6;
+export function sampleSkills(skills, n, rng) {
+  const byStrand = {};
+  for (const sk of rng.shuffle(skills)) (byStrand[sk.strand] ||= []).push(sk);
+  const lanes = rng.shuffle(Object.values(byStrand));
+  const out = [];
+  while (out.length < n && lanes.some((x) => x.length)) for (const lane of lanes) if (lane.length && out.length < n) out.push(lane.shift());
+  return out;
+}
+
 export class Placement {
   constructor(subject, grade, rng) {
     this.subject = subject;
@@ -52,7 +64,7 @@ export class Placement {
     this.phase = 'own'; // own -> probe -> confirm -> done
     this.results = [];
     this.cur = null;
-    this.queue = rng.shuffle(skillsOfGrade(subject, grade)).map((skill) => ({ skill, level: 2, kind: 'main' }));
+    this.queue = sampleSkills(skillsOfGrade(subject, grade), OWN_MAX, rng).map((skill) => ({ skill, level: 2, kind: 'main' }));
   }
 
   next() {
@@ -83,8 +95,8 @@ export class Placement {
     if (this.phase === 'own') {
       const own = this.results.filter((r) => r.kind === 'main');
       const acc = own.filter((r) => r.correct).length / Math.max(1, own.length);
-      const up = this.grade < 6, down = this.grade > 1;
-      const pick = (g, n) => this.rng.shuffle(skillsOfGrade(this.subject, g)).slice(0, n).map((skill) => ({ skill, level: 2, kind: 'probe' }));
+      const up = this.grade < GRADE_MAX, down = this.grade > GRADE_MIN;
+      const pick = (g, n) => sampleSkills(skillsOfGrade(this.subject, g), n, this.rng).map((skill) => ({ skill, level: 2, kind: 'probe' }));
       let probes = [];
       if (acc >= 0.75) { if (up) probes = pick(this.grade + 1, 3); }
       else if (acc <= 0.4) { if (down) probes = pick(this.grade - 1, 3); }
@@ -112,7 +124,7 @@ export function placementSummary(results, ownGrade) {
   }
   const grades = Object.keys(by).map(Number);
   const ok = grades.filter((g) => by[g].n >= 2 && by[g].c / by[g].n >= 0.6).sort((a, b) => b - a);
-  const level = ok.length ? ok[0] : Math.max(1, Math.min(...grades) - 1);
+  const level = ok.length ? ok[0] : Math.max(GRADE_MIN, Math.min(...grades) - 1);
   const foundation = !ok.length;
   return { grade: ownGrade, level, foundation, byGrade: by };
 }
@@ -122,8 +134,8 @@ export function placementSummary(results, ownGrade) {
 const WEIGHT = { gap: 3, shaky: 2, unseen: 1.5, early: 1, strong: 0.6 };
 
 export function practicePool(subject, grade, level) {
-  const lo = Math.max(1, Math.min(grade, level) - 1);
-  const hi = Math.min(6, Math.max(grade, level));
+  const lo = Math.max(GRADE_MIN, Math.min(grade, level) - 1);
+  const hi = Math.min(GRADE_MAX, Math.max(grade, level));
   return ALL_SKILLS.filter((s) => s.subject === subject && s.grade >= lo && s.grade <= hi);
 }
 

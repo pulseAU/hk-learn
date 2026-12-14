@@ -37,6 +37,15 @@ function arithmeticCheck(q, where) {
   if (Math.abs(v - q.answer) > 1e-9) fail(`${where}: "${q.text.en}" has answer ${q.answer}, expected ${v}`);
 }
 
+// Mixed operations and bracket questions, worked out independently.
+function exprCheck(q, where) {
+  if (q.skillId !== 'p3-brackets' || q.kind !== 'number') return;
+  const e = q.text.en.replace(/ = \?$/, '').replace(/−/g, '-').replace(/×/g, '*');
+  if (!/^[0-9+\-*() ]+$/.test(e)) return fail(`${where}: odd expression ${e}`);
+  const v = Function(`"use strict"; return (${e});`)();
+  if (v !== q.answer) fail(`${where}: "${q.text.en}" has answer ${q.answer}, expected ${v}`);
+}
+
 // ---- Independent checks for time and fraction questions -------------------
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
@@ -73,7 +82,7 @@ const parseClock = (s) => {
   return h * 60 + Number(m[2]);
 };
 function timeCheck(q, where) {
-  if (q.kind !== 'choice' || !/p3-time|p4-timeback/.test(q.skillId)) return;
+  if (q.kind !== 'choice' || !/p3-time|p3-timeback/.test(q.skillId)) return;
   const t = parseClock(q.text.en);
   if (t === null) return fail(`${where}: no time in "${q.text.en}"`);
   let d;
@@ -123,6 +132,7 @@ for (const skill of ALL_SKILLS) {
         }
         if (q.unit) checkBi(q.unit, where + ' unit');
         arithmeticCheck(q, where);
+        exprCheck(q, where);
       } else if (q.kind === 'choice') {
         fractionCheck(q, where);
         timeCheck(q, where);

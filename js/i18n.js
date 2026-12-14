@@ -4,7 +4,12 @@ let lang = 'zh';
 export const setLang = (l) => { lang = l; };
 export const getLang = () => lang;
 
-export const gradeName = (g, l = lang) => (l === 'zh' ? `小${'一二三四五六'[g - 1]}` : `P${g}`);
+// Kindergarten classes are -2 (K1), -1 (K2) and 0 (K3). Primary years are 1 to 6.
+const KG_ZH = { '-2': '幼兒班', '-1': '低班', '0': '高班' };
+export const gradeName = (g, l = lang) => {
+  if (g <= 0) return l === 'zh' ? KG_ZH[g] : `K${g + 3}`;
+  return l === 'zh' ? `小${'一二三四五六'[g - 1]}` : `P${g}`;
+};
 
 const UI = {
   zh: {

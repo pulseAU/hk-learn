@@ -104,6 +104,41 @@ try:
         page.click('.tile >> nth=0')
         page.wait_for_selector('.qcard')
         check('Skill practice' in page.inner_text('.qhead'), 'drill mode label')
+
+        # A kindergarten child (K3 is grade 0, which must not be treated as 'no grade').
+        ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        k = ctx2.new_page()
+        k.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        k.on('pageerror', lambda e: errors.append(str(e)))
+        k.goto('http://localhost:8123/index.html?debug')
+        k.wait_for_selector('.welcome')
+        check(k.is_disabled('[data-act="welcome-go"]'), 'start should be disabled until a class is picked')
+        k.fill('#name', 'Elena')
+        k.click('[data-act="grade"][data-v="0"]')
+        check(not k.is_disabled('[data-act="welcome-go"]'), 'K3 should enable the start button')
+        k.screenshot(path=f'{shots}/11-welcome-k3.png', full_page=True)
+        k.click('[data-act="welcome-go"]')
+        k.wait_for_selector('.hero')
+        k.screenshot(path=f'{shots}/12-home-k3.png', full_page=True)
+        k.click('[data-act="start-placement"]')
+        k.wait_for_selector('.qcard')
+        n = 0
+        while True:
+            q = k.evaluate('window.__hk.q')
+            if not q: break
+            if n < 3: k.screenshot(path=f'{shots}/13-k3-q{n + 1}.png')
+            answer(k, right=(q['grade'] <= -1))
+            n += 1
+            if n >= 25: break
+        k.wait_for_selector('.result')
+        check(5 <= n <= 16, f'K3 placement asked {n} questions')
+        lvl = k.evaluate('window.__hk.state')['placement']['level']
+        check(lvl == -1, f'K3 child who answers right up to K2 should place at K2, got {lvl}')
+        k.wait_for_timeout(1200)
+        k.screenshot(path=f'{shots}/14-k3-result.png')
+        k.click('[data-act="start-practice"]')
+        k.wait_for_selector('.qcard')
+        k.screenshot(path=f'{shots}/15-k3-practice.png')
         b.close()
 finally:
     server.terminate()

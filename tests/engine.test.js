@@ -3,6 +3,7 @@
 
 import { Placement, placementSummary, PracticeRound, roundSummary, recordAnswer, status } from '../js/engine.js';
 import { makeRng } from '../js/util.js';
+import { GRADE_MIN, GRADE_MAX } from '../js/skills/index.js';
 
 let failures = 0;
 const check = (cond, msg) => { if (!cond) { failures++; console.error('FAIL', msg); } };
@@ -15,12 +16,12 @@ function pCorrect(skillGrade, trueLevel) {
 }
 
 let runs = 0, exact = 0, within1 = 0, maxQ = 0, sumQ = 0;
-for (let grade = 1; grade <= 6; grade++) {
+for (let grade = GRADE_MIN; grade <= GRADE_MAX; grade++) {
   for (const delta of [-2, -1, 0, 1]) {
     const trueLevel = grade + delta;
-    if (trueLevel < 1 || trueLevel > 6) continue;
+    if (trueLevel < GRADE_MIN || trueLevel > GRADE_MAX) continue;
     for (let seed = 1; seed <= 150; seed++) {
-      const rng = makeRng(grade * 1000 + (delta + 3) * 100000 + seed);
+      const rng = makeRng((grade + 5) * 1000 + (delta + 3) * 100000 + seed);
       const sim = makeRng(seed * 7 + 1);
       const p = new Placement('maths', grade, rng);
       let guard = 0;

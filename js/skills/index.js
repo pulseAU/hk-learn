@@ -1,13 +1,23 @@
 import { MATHS_SKILLS } from './maths.js';
+import { K_SKILLS } from './maths_k.js';
+import { MORE_SKILLS } from './maths_more.js';
 import { bi } from '../util.js';
+
+// Kindergarten classes sit below Primary 1 on one ladder. K1 is -2, K2 is -1,
+// K3 is 0, and P1 to P6 are 1 to 6.
+export const GRADE_MIN = -2;
+export const GRADE_MAX = 6;
+export const GRADES = Array.from({ length: GRADE_MAX - GRADE_MIN + 1 }, (_, i) => GRADE_MIN + i);
+
+const byGrade = (a, b) => a.grade - b.grade;
 
 export const SUBJECTS = {
   maths: {
     id: 'maths',
     name: bi('數學', 'Maths'),
     emoji: '🔢',
-    grades: [1, 2, 3, 4, 5, 6],
-    skills: MATHS_SKILLS,
+    grades: GRADES,
+    skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS].sort(byGrade),
   },
 };
 

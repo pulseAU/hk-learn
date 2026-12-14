@@ -92,3 +92,14 @@ export function makeChoices(rng, correct, wrongs, want = 4) {
   }
   return rng.shuffle(out).map((c, i) => ({ id: 'c' + i, ...c }));
 }
+
+// Number choices that always come to at least three options. `wrongs` is a
+// list of [value, tag?]. Anything below `min` or equal to the answer is dropped,
+// then plain neighbours of the answer fill the gaps.
+export function numChoices(rng, correct, wrongs, min = 0, want = 4) {
+  const list = wrongs.filter(([v]) => v >= min && v !== correct).map(([v, tag]) => ({ label: String(v), tag }));
+  for (const d of [1, 2, 3, 4, 5]) {
+    for (const v of [correct + d, correct - d]) if (v >= min) list.push({ label: String(v) });
+  }
+  return makeChoices(rng, { label: String(correct) }, list, want);
+}

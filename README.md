@@ -1,6 +1,6 @@
 # HK Learn (working title)
 
-Interactive placement and practice for Hong Kong students. The first version covers Maths from P1 to P6, in Traditional Chinese and English.
+Interactive placement and practice for Hong Kong students. The first version covers Maths from K1 to P6, in Traditional Chinese and English. That is 67 skills across nine classes (K1 to K3, then P1 to P6).
 
 A child finds their working level with a short adaptive quiz, gets a map of strong and weak skills, then practises in short game style rounds. A wrong answer leads to a hint, a second try, and a fresh question a couple of turns later to check it stuck. Parents get a plain language report that names the slips that keep repeating.
 
@@ -22,22 +22,32 @@ To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| Skills | `js/skills/maths.js` | 29 skills. Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
+| Skills | `js/skills/maths_k.js`, `maths.js`, `maths_more.js` | 67 skills (19 kindergarten, 48 primary). Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
 | Slip tags | `js/tags.js` | Names the common wrong answers, e.g. forgetting to borrow when counting back across the hour. |
-| Placement | `js/engine.js` | Asks one question per skill at the child's year, probes the year above or below depending on the result, then re-asks anything missed so one slip is not read as a gap. Usually 9 to 15 questions. |
+| Placement | `js/engine.js` | Asks one question per skill at the child's year, probes the year above or below depending on the result, then re-asks anything missed so one slip is not read as a gap. Usually 10 to 14 questions, never more than 16. |
 | Practice | `js/engine.js` | Six questions weighted towards gaps and shaky skills, difficulty follows recent results. |
-| Pictures | `js/visuals.js` | SVG clock, fraction bars, coins, shapes, and the timeline used in time hints. |
+| Pictures | `js/visuals.js` | SVG clock, fraction bars, coins, flat shapes, solids, ten frames, rulers, pictograms, bar charts, angles, and the timeline used in time hints. |
 | Screens | `js/app.js`, `css/style.css` | Single page app with hash routing. |
 
 Each generated question carries its own hint, worked explanation, and tagged wrong options, so the report can say what kind of mistake happened and not only that one did.
 
 ## Adding a skill
 
-Add an object to the list in `js/skills/maths.js` with an `id`, `grade`, `strand`, bilingual `name`, and a `gen(rng, level)` function. Use `makeChoices` for multiple choice and tag the wrong options with a slip from `js/tags.js`. Run `npm test`. It checks every skill at every level over 400 seeds, including answer checks for the arithmetic, time and fraction questions.
+Add an object to one of the lists in `js/skills/` (`maths_k.js` for kindergarten, `maths.js` or `maths_more.js` for primary) with an `id`, `grade`, `strand`, bilingual `name`, and a `gen(rng, level)` function. Use `makeChoices` for multiple choice and tag the wrong options with a slip from `js/tags.js`. Run `npm test`. It checks every skill at every level over 400 seeds, including answer checks for the arithmetic, time and fraction questions.
+
+## How the levels were set
+
+Primary content follows the EDB Mathematics Curriculum (Primary 1 to 6) Supplement (2017) and the KS1 and KS2 explanatory notes. Where a skill sat in the wrong year in the first draft, it was moved to match the Supplement.
+
+- Percentages and averages are P6. Simple equations and fraction division are P5. Adding within 100 is P1. Working backwards on time (finding the start) is P3.
+- Ratio is not in the primary syllabus, so it was removed. P5 has the unitary method instead.
+- Discount and interest are excluded from P6 percentages by the EDB, so those questions use other contexts.
+
+Kindergarten is different. The EDB Kindergarten Education Curriculum Guide (2017) sets objectives for early maths (counting, comparing, shapes, patterns, ordering, sorting, time, simple adding and taking away) but gives no class by class targets, and says children should not be drilled or made to write. K1 to K3 are therefore a best fit built from that guide, the start of the P1 syllabus, and what local enrichment programmes teach. Every kindergarten question is tap to answer, so nobody needs to write.
 
 ## Things to be aware of
 
-- Question content has not been reviewed by a Hong Kong teacher or tutor yet. The strand names and the skill list follow the EDB maths strands loosely and are not a mapped curriculum. That review is the most important next step before real children use it.
-- Placement accuracy has only been tested against simulated children (82% exact level, always within one year). Real children will behave differently, so treat the level as an estimate.
+- Question content has not been reviewed by a Hong Kong teacher or tutor yet. The skill list follows the EDB syllabus but is not a line by line mapping, and the kindergarten levels are inferred. That review is the most important next step before real children use it.
+- Placement accuracy has only been tested against simulated children (about 86% exact level, always within one year). Real children will behave differently, so treat the level as an estimate.
 - Progress lives in one browser on one device. Accounts, syncing and a parent login are not built.
 - The name "HK Learn" and the interface name 學習樂園 are placeholders.

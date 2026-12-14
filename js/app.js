@@ -3,7 +3,7 @@
 import { load, save, wipe } from './store.js';
 import { t, L, setLang, getLang, gradeName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
-import { SUBJECTS, STRANDS, SKILL_BY_ID } from './skills/index.js';
+import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES } from './skills/index.js';
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
 import {
@@ -76,12 +76,12 @@ function renderWelcome() {
       <label class="field"><span>${esc(t('yourName'))}</span>
         <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="${esc(t('namePlaceholder'))}" value="${esc(w.name)}"></label>
       <div class="field"><span>${esc(t('yourGrade'))}</span>
-        <div class="pills">${[1, 2, 3, 4, 5, 6].map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>
+        <div class="pills">${GRADES.map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
         <div class="pills">${AVATARS.map((a) => `<button class="pill avatar ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div>
       <div class="row">
         ${editing ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
-        <button class="btn primary big" data-act="welcome-go" ${w.grade ? '' : 'disabled'}>${esc(editing ? t('save') : t('start'))}</button>
+        <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
       </div>
       ${editing ? '' : `<p class="tiny muted">${esc(t('comingSoon'))}</p>`}
     </section>`);
@@ -96,7 +96,7 @@ function renderHome() {
   const owned = STICKERS.filter((s) => S.stickers.includes(s.id));
   const nxt = nextSticker(S.stickers);
 
-  const map = [1, 2, 3, 4, 5, 6].map((g) => {
+  const map = GRADES.map((g) => {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="gradeRow ${g === p.grade ? 'mine' : ''}">
       <h3>${esc(gradeName(g))}${g === p.grade ? ' <span class="star">★</span>' : ''}</h3>
@@ -205,7 +205,9 @@ function drawQuestion() {
   if (q.kind === 'number') {
     answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${st.typed ? esc(st.typed) : `<i>${esc(t('typeAnswer'))}</i>`}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad() : ''}`;
   } else {
-    answerArea = `<div class="choices">${q.choices.map((c) => {
+    // Short answers (a number, an emoji, a time) sit in a big two column grid, easy for small fingers.
+    const short = q.choices.every((c) => L(c.label).length <= 6);
+    answerArea = `<div class="choices ${short ? 'short' : ''}">${q.choices.map((c) => {
       const cls = ['choice'];
       if (st.picked === c.id) cls.push('sel');
       if (st.wrongIds.includes(c.id)) cls.push('wrong');
@@ -399,7 +401,7 @@ function renderReport() {
       }).join('')}</div>`
     : `<p class="muted">${esc(t('notTested'))}</p>`;
 
-  const rows = [1, 2, 3, 4, 5, 6].map((g) => {
+  const rows = GRADES.map((g) => {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="rgrade"><h4>${esc(gradeName(g))}</h4>${skills.map((s) => {
       const stt = S.stats[s.id], st = status(stt), acc = accuracy(stt);
