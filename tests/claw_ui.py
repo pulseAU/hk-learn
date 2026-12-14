@@ -47,8 +47,11 @@ try:
           const t=sim.prizes.filter(p=>Math.abs(p.body.position.x)<2.2&&Math.abs(p.body.position.z)<1.8&&p.body.position.y<1&&!p.collected)[0];
           for(let i=0;i<900;i++){const c=sim.claw;const dx=t.body.position.x-c.x,dz=t.body.position.z-c.z;sim.setInput(Math.abs(dx)<0.05?0:Math.sign(dx),Math.abs(dz)<0.05?0:Math.sign(dz));sim.advance(dt);if(Math.abs(dx)<0.07&&Math.abs(dz)<0.07)break;}
           sim.setInput(0,0); for(let i=0;i<100;i++)sim.advance(dt);}""")
+        pg.focus('#clawCv')
         pg.keyboard.press(' ')
         check(pg.evaluate('__claw.state.phase') == 'dropping', 'space drops the claw')
+        pg.wait_for_function("document.getElementById('clawStatus').textContent.length > 0")
+        check(pg.locator('#clawDrop').is_disabled(), 'players cannot drop twice in the same round')
         pg.wait_for_timeout(1500)
         pg.screenshot(path=f'{shots}/03-lowering.png')
         pg.evaluate("()=>{const {sim}=__claw; for(let i=0;i<60*16;i++){sim.advance(1/60); if(sim.claw.phase==='idle')break;}}")
@@ -58,7 +61,8 @@ try:
         check(pg.query_selector('.clawOverlay.show h2') is not None, 'a result card is shown')
         pg.screenshot(path=f'{shots}/04-result.png')
         coins = int(pg.evaluate("document.getElementById('clawCoins').textContent.trim()"))
-        check(coins == 8 * won, f'coins should match the toys won, got {coins} for {won}')
+        reward = pg.evaluate('__claw.state.won.reduce((total, toy) => total + toy.value, 0)')
+        check(coins == reward, f'coins should match the toys won, got {coins} for {reward}')
         if won:
             check(pg.query_selector('.toyTile.has') is not None, 'the collection should show the toy')
             check(len(pg.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('hklearn.p.')))).buddy.toys")) == won, 'the toy is saved')

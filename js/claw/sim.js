@@ -29,7 +29,7 @@ export const PRONG_T = 0.1 * CLAW_K, PRONG_D = 0.15 * CLAW_K;
 export const SWING = { len: 1.6, g: 24, kick: 0.2, damp: 0.9 };
 export const TUNE = { drop: 1 };   // the test lab scales the lowering and lifting speed with this
 export const CLOSE = { base: 0.22, weak: 0.6 };
-export const OPEN = { idle: 0.42, wide: 0.7, release: 0.46 };
+export const OPEN = { idle: 0.42, wide: 0.7 };
 
 // How far the prongs reach out from the claw's axis when open by phi, edge of the steel included.
 export function reach(phi) {
@@ -228,7 +228,7 @@ export class ClawSim {
     c.input.x = c.input.z = 0;
     c.phase = 'lowering';
     c.t = 0;
-    c.strength = 0.62 + this.rand() * 0.38;
+    c.strength = 0.74 + this.rand() * 0.26;
     // Open as wide as the space around the claw allows, so it never pushes into the glass.
     const hp = c.headPos;
     const room = Math.min(hp.x - DIM.xMin, DIM.xMax - hp.x, hp.z - DIM.zMin, DIM.zMax - hp.z);
@@ -248,12 +248,14 @@ export class ClawSim {
 
   stepOnce(dt) {
     this.time += dt;
+    const phase = this.claw.phase;
     this.runClaw(dt);
     this.placeClaw(dt);
     this.world.step(dt);
     // The claw bodies were moved by velocity, so snap them to where they were meant to be.
     this.snapClaw();
-    this.checkPrizes(dt);
+    this.checkPrizes();
+    if (phase === 'releasing' && this.claw.phase === 'idle') this.events.push({ type: 'round-end' });
   }
 
   runClaw(dt) {
@@ -268,24 +270,24 @@ export class ClawSim {
         c.phiRate = 1.0;
         break;
       case 'lowering': {
-        if (c.t > 0.35) {
+        if (c.t > 0.28) {
           // Lower until the prongs have dug a little way into whatever is underneath, or reach the floor.
           const stop = this.stopHeight();
           const dist = c.y - stop;
-          const speed = clamp(dist * 2.4, 0.5, 3.1);
-          c.vy = -speed * TUNE.drop;
-          if (dist <= 0.01) { c.y = stop; c.vy = 0; c.phase = 'settle'; c.t = 0; }
+          const speed = clamp(dist * 3, 0.65, 3.8) * TUNE.drop;
+          c.vy = -Math.min(speed, Math.max(0, dist) / dt);
+          if (dist <= 0.01) { c.vy = 0; c.phase = 'settle'; c.t = 0; }
         }
         break;
       }
       case 'settle':
-        if (c.t > 0.45) { c.phase = 'closing'; c.t = 0; c.phiTarget = CLOSE.base + (1 - c.strength) * CLOSE.weak; c.phiRate = 0.62; }
+        if (c.t > 0.30) { c.phase = 'closing'; c.t = 0; c.phiTarget = CLOSE.base + (1 - c.strength) * CLOSE.weak; c.phiRate = 0.85; }
         break;
       case 'closing':
         if (Math.abs(c.phi - c.phiTarget) < 0.01 && c.t > 0.6) { c.phase = 'squeeze'; c.t = 0; }
         break;
       case 'squeeze':
-        if (c.t > 0.5) {
+        if (c.t > 0.28) {
           c.phase = 'raising'; c.t = 0;
           // A weaker machine may let go partway through the carry.
           c.slipAt = this.rand() < (1 - c.strength) * 2.0 ? 0.6 + this.rand() * 1.6 : -1;
@@ -309,25 +311,15 @@ export class ClawSim {
           c.phiTarget = c.phi + 0.12 + this.rand() * 0.22;
           c.phiRate = 1.4;
         }
-        if (d < 0.05 && Math.hypot(c.vx, c.vz) < 0.5) { c.phase = 'releasing'; c.t = 0; c.phiTarget = OPEN.release; c.phiRate = 0.9; }
+        if (d < 0.05 && Math.hypot(c.vx, c.vz) < 0.2) {
+          c.phase = 'releasing'; c.t = 0;
+          c.phiTarget = OPEN.wide; c.phiRate = 2.2;
+        }
         break;
       }
       case 'releasing':
         auto = true;
-        if (c.t > 1.5) { c.phase = 'returning'; c.t = 0; c.goal = { x: GANTRY.startX, z: GANTRY.startZ }; c.phiTarget = OPEN.idle; c.phiRate = 0.8; }
-        break;
-      case 'returning': {
-        auto = true;
-        const g = c.goal;
-        const dx = g.x - c.x, dz = g.z - c.z, d = Math.hypot(dx, dz);
-        const sp = clamp(d * 1.8, 0, 3.4);
-        wantX = d > 1e-3 ? (dx / d) * sp : 0;
-        wantZ = d > 1e-3 ? (dz / d) * sp : 0;
-        if (d < 0.05 && Math.hypot(c.vx, c.vz) < 0.4) { c.phase = 'settling'; c.t = 0; }
-        break;
-      }
-      case 'settling':
-        if (c.t > 0.9) { c.phase = 'idle'; c.t = 0; this.events.push({ type: 'round-end' }); }
+        if (c.t > 1.15) { c.phase = 'idle'; c.t = 0; }
         break;
       default: break;
     }
@@ -378,19 +370,26 @@ export class ClawSim {
     c.phi = Math.abs(dphi) <= step ? c.phiTarget : c.phi + Math.sign(dphi) * step;
   }
 
-  // How low the head may go. It stops when the prong tips have pushed a good way into the pile.
-  stopHeight() {
-    const c = this.claw, hp = c.headPos;
+  // The plushes roll over. Read their world-space collision spheres to find the pile surface.
+  pileSurface(x, z, radius = 0) {
+    const centre = new Vec3();
     let top = 0;
     for (const p of this.prizes) {
       if (p.collected) continue;
-      const b = p.body.position;
-      if (Math.hypot(b.x - hp.x, b.z - hp.z) > 0.8) continue;
-      const sh = shapeOf(p.species);
-      const t = sh.rh ? b.y + (sh.hy + sh.rh) * p.scale : b.y + sh.rb * p.scale;
-      if (t > top) top = t;
+      const body = p.body;
+      for (let i = 0; i < body.shapes.length; i++) {
+        body.pointToWorldFrame(body.shapeOffsets[i], centre);
+        const r = body.shapes[i].radius;
+        const distance = Math.max(0, Math.hypot(centre.x - x, centre.z - z) - radius);
+        if (distance < r) top = Math.max(top, centre.y + Math.sqrt(r * r - distance * distance));
+      }
     }
-    return clamp(top + TIP_DEPTH - 1.0, HEAD.minY, HEAD.top);
+    return top;
+  }
+
+  stopHeight() {
+    const { x, z } = this.claw.headPos;
+    return clamp(this.pileSurface(x, z, 0.45) + TIP_DEPTH - 1, HEAD.minY, HEAD.top);
   }
 
   // Works out where the head and prongs should be and gives the bodies the velocity to get there.
@@ -443,7 +442,7 @@ export class ClawSim {
       if (p.collected) continue;
       const b = p.body.position;
       if (!Number.isFinite(b.x + b.y + b.z)) { this.reset(p); continue; }
-      if (b.y < -0.4 && b.x < CHUTE.x1 && b.z > CHUTE.z0) {
+      if (b.y < -0.4 && b.x > CHUTE.x0 && b.x < CHUTE.x1 && b.z > CHUTE.z0 && b.z < CHUTE.z1) {
         p.collected = true;
         this.events.push({ type: 'prize', prize: p });
       } else if (b.y < -4.5 || b.y > 14 || Math.abs(b.x) > 6 || Math.abs(b.z) > 6) {

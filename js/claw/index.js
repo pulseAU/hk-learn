@@ -2,7 +2,7 @@
 // and leaves the physics to sim.js and the drawing to scene.js. app.js loads this file only when
 // someone opens the machine, because the 3D libraries are a few hundred KB.
 
-import { ClawSim, GANTRY } from './sim.js';
+import { ClawSim } from './sim.js';
 import * as B from '../buddy.js';
 import * as Pets from '../pets.js';
 import * as Sfx from '../sfx.js';
@@ -18,7 +18,7 @@ const T = {
   steer: bi('用方向鍵移動，按空白鍵放下爪', 'Arrow keys to steer, Space to drop'),
   steerTouch: bi('按住箭咀移動，再按「放下」', 'Hold the arrows to steer, then tap Drop'),
   drop: bi('放下', 'Drop'),
-  left: bi('左', 'Left'), right: bi('右', 'Right'), up: bi('後', 'Back'), down: bi('前', 'Front'),
+  left: bi('左', 'Left'), right: bi('右', 'Right'), up: bi('上', 'Up'), down: bi('下', 'Down'),
   needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
   practise: bi('去做練習', 'Practise to earn'),
   win: (name, v) => bi(`夾到${name}！`, `You got the ${name}!`),
@@ -41,14 +41,22 @@ const T = {
   zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
   loading: bi('準備緊機器…', 'Warming up the machine…'),
   goldName: bi('金色', 'Golden'),
-  wait: bi('小心，爪仲喺度郁…', 'Hold on, the claw is moving…'),
-  hint1: bi('夾住公仔頭或身體中間，會夾得穩啲。', 'Aim for the middle of a plush, and wait for the swing to settle.'),
+  lowering: bi('落爪中…', 'Lowering…'),
+  gripping: bi('夾緊…', 'Grabbing…'),
+  lifting: bi('提起中…', 'Lifting…'),
+  carrying: bi('移向出口…', 'Moving to the chute…'),
+  releasing: bi('放入出口…', 'Releasing…'),
+  hint1: bi('用圓圈瞄準公仔中間，等爪停穩再放落去。', 'Line up the ring with the middle of a plush and let the claw settle before dropping.'),
 };
 const t = (k, ...a) => L(typeof T[k] === 'function' ? T[k](...a) : T[k]);
 const PLAY_SECONDS = 30;
+const DROP_STATUS = {
+  lowering: 'lowering', settle: 'lowering', closing: 'gripping', squeeze: 'gripping',
+  raising: 'lifting', carry: 'carrying', releasing: 'releasing',
+};
 
 export async function mountClaw(root, api) {
-  const state = { phase: 'ready', timeLeft: PLAY_SECONDS, won: [], keys: new Set(), pad: new Set(), msg: '', disposed: false, raf: 0 };
+  const state = { phase: 'ready', timeLeft: PLAY_SECONDS, won: [], keys: new Set(), pad: new Map(), disposed: false, raf: 0 };
   root.innerHTML = `
     <section class="clawPage">
       <div class="clawBar">
@@ -57,8 +65,8 @@ export async function mountClaw(root, api) {
         <span class="chip cash" id="clawCoins">${api.CI} ${api.getBuddy().coins}</span>
       </div>
       <div class="clawStage" id="clawStage">
-        <canvas id="clawCv" aria-label="${t('title')}"></canvas>
-        <div class="clawHud"><span class="clawTime" id="clawTime"></span></div>
+        <canvas id="clawCv" tabindex="0" aria-label="${t('title')}"></canvas>
+        <div class="clawHud"><span class="clawTime" id="clawTime" role="timer"></span><span class="clawTime" id="clawStatus" role="status"></span></div>
         <div class="clawViews" id="clawViews">
           <button data-claw="view-front">${t('vFront')}</button><button data-claw="view-side">${t('vSide')}</button><button data-claw="view-high">${t('vHigh')}</button>
           <button class="zm" data-claw="zoom-in" aria-label="${t('zin')}">+</button><button class="zm" data-claw="zoom-out" aria-label="${t('zout')}">−</button>
@@ -67,27 +75,36 @@ export async function mountClaw(root, api) {
       </div>
       <div class="clawPad" id="clawPad">
         <div class="dpad">
-          <button class="dp up" data-dir="up" aria-label="${t('up')}"><b>▲</b></button>
-          <button class="dp left" data-dir="left" aria-label="${t('left')}"><b>◀</b></button>
-          <button class="dp right" data-dir="right" aria-label="${t('right')}"><b>▶</b></button>
-          <button class="dp down" data-dir="down" aria-label="${t('down')}"><b>▼</b></button>
+          <button disabled class="dp up" data-dir="up" aria-label="${t('up')}"><b>▲</b></button>
+          <button disabled class="dp left" data-dir="left" aria-label="${t('left')}"><b>◀</b></button>
+          <button disabled class="dp right" data-dir="right" aria-label="${t('right')}"><b>▶</b></button>
+          <button disabled class="dp down" data-dir="down" aria-label="${t('down')}"><b>▼</b></button>
         </div>
-        <button class="dropBtn" id="clawDrop" data-claw="drop">${t('drop')}</button>
+        <button disabled class="dropBtn" id="clawDrop" data-claw="drop">${t('drop')}</button>
       </div>
       <p class="tiny muted center" id="clawHint"></p>
       <section class="card clawCollection" id="clawCol"></section>
     </section>`;
   const $ = (s) => root.querySelector(s);
   const cv = $('#clawCv'), ov = $('#clawOv'), timeEl = $('#clawTime'), hint = $('#clawHint');
+  const statusEl = $('#clawStatus');
+  const padButtons = [...root.querySelectorAll('#clawPad button')];
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   hint.textContent = coarse ? t('steerTouch') : t('steer');
 
   // 3D needs WebGL; say so politely if it is missing.
-  let scene, sim, mod;
+  let scene, sim;
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const prizeTimers = new Set();
+  function afterPrize(delay, work) {
+    const timer = setTimeout(() => { prizeTimers.delete(timer); work(); }, delay);
+    prizeTimers.add(timer);
+  }
   try {
     const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
     if (!gl) throw new Error('no webgl');
-    mod = await import('./scene.js');
+    const mod = await import('./scene.js');
     sim = new ClawSim((Date.now() % 100000) + 1);
     markGolden();
     scene = mod.createScene(cv, sim);
@@ -95,7 +112,7 @@ export async function mountClaw(root, api) {
     ov.innerHTML = `<div class="clawCard"><p>${t('noGL')}</p><button class="btn primary" data-claw="back">${t('back')}</button></div>`;
     root.querySelector('.clawPad').style.display = 'none';
     wire();
-    return { dispose() { state.disposed = true; } };
+    return { dispose() { state.disposed = true; listeners.abort(); } };
   }
 
   function markGolden() {
@@ -148,6 +165,8 @@ export async function mountClaw(root, api) {
       </div>
     </div>`;
     setPadEnabled(false);
+    const next = ov.querySelector('button');
+    next?.focus({ preventScroll: true });
     if (wins.length) { Sfx.streak(); confetti(); } else Sfx.oops();
     renderCollection();
     updateCoins();
@@ -155,6 +174,8 @@ export async function mountClaw(root, api) {
   function hideOverlay() { ov.className = 'clawOverlay'; ov.innerHTML = ''; }
   function setPadEnabled(on) {
     root.querySelector('#clawPad').classList.toggle('off', !on);
+    padButtons.forEach((button) => { button.disabled = !on; });
+    if (!on) { state.keys.clear(); state.pad.clear(); }
     scene?.setControls(0, 0, false, on);
   }
   function updateCoins() { const e = $('#clawCoins'); if (e) e.innerHTML = `${api.CI} ${api.getBuddy().coins}`; }
@@ -204,6 +225,7 @@ export async function mountClaw(root, api) {
     state.won = [];
     hideOverlay();
     setPadEnabled(true);
+    cv.focus({ preventScroll: true });
     Sfx.coin();
     markGolden();
   }
@@ -213,17 +235,20 @@ export async function mountClaw(root, api) {
   }
 
   function steer() {
-    const k = state.keys, p = state.pad;
+    const playing = state.phase === 'playing';
+    const k = state.keys, p = new Set(state.pad.values());
     const l = k.has('ArrowLeft') || p.has('left'), r = k.has('ArrowRight') || p.has('right');
     const u = k.has('ArrowUp') || p.has('up'), d = k.has('ArrowDown') || p.has('down');
-    // The arrows follow the screen, so from the side view "right" still means right on the screen.
-    const sr = (r ? 1 : 0) - (l ? 1 : 0), su = (u ? 1 : 0) - (d ? 1 : 0);
-    const q = Math.round((scene.view?.yaw || 0) / (Math.PI / 2)) * (Math.PI / 2);
-    const cs = Math.round(Math.cos(q)), sn = Math.round(Math.sin(q));
-    const x = sr * cs - su * sn, z = -sr * sn - su * cs;
-    if (state.phase === 'playing') sim.setInput(x, z); else if (state.phase !== 'dropping') sim.setInput(0, 0);
-    scene.setControls(x, z, state.keys.has(' ') || state.phase === 'dropping', state.phase === 'playing');
-    root.querySelectorAll('.dp').forEach((b) => b.classList.toggle('on', p.has(b.dataset.dir)));
+    const sr = playing ? Number(r) - Number(l) : 0;
+    const su = playing ? Number(u) - Number(d) : 0;
+    const length = Math.max(1, Math.hypot(sr, su));
+    // Map the screen directions onto the floor at the current camera angle.
+    const { yaw } = scene.view;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const x = (sr * cs - su * sn) / length, z = (-sr * sn - su * cs) / length;
+    sim.setInput(x, z);
+    scene.setControls(x, z, state.phase === 'dropping', playing);
+    padButtons.forEach((b) => b.classList.toggle('on', playing && p.has(b.dataset.dir)));
   }
 
   function handleEvents() {
@@ -234,8 +259,8 @@ export async function mountClaw(root, api) {
         api.setBuddy(w.b);
         state.won.push({ species: pz.species, variant: pz.variant, golden: !!pz.golden, value: w.value, isNew: w.isNew });
         updateCoins();
-        setTimeout(() => { sim.remove(pz); scene.removePrize(pz); }, 2600);
-        setTimeout(() => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize(np); } }, 1800);
+        afterPrize(2600, () => { sim.remove(pz); scene.removePrize(pz); });
+        afterPrize(1800, () => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize(np); } });
       } else if (e.type === 'round-end') {
         showResult(state.won);
       }
@@ -260,7 +285,7 @@ export async function mountClaw(root, api) {
         case 'zoom-out': return scene?.zoomBy(1 / 1.3);
         default:
       }
-    });
+    }, { signal });
   }
   wire();
   const onKey = (e) => {
@@ -268,6 +293,8 @@ export async function mountClaw(root, api) {
     const name = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) ? e.key : e.key === ' ' || e.key === 'Spacebar' ? ' ' : e.key === 'Enter' ? 'Enter' : null;
     if (!name) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if ((name === ' ' || name === 'Enter') && e.target?.closest?.('button, a')) return;
+    if (name.startsWith('Arrow') && state.phase !== 'playing') return;
     e.preventDefault();
     if (e.type === 'keydown') {
       if (e.repeat && (name === ' ' || name === 'Enter')) return;
@@ -281,25 +308,30 @@ export async function mountClaw(root, api) {
       state.keys.delete(name);
     }
   };
-  window.addEventListener('keydown', onKey);
-  window.addEventListener('keyup', onKey);
+  window.addEventListener('keydown', onKey, { signal });
+  window.addEventListener('keyup', onKey, { signal });
   const clearKeys = () => { state.keys.clear(); state.pad.clear(); };
-  window.addEventListener('blur', clearKeys);
+  window.addEventListener('blur', clearKeys, { signal });
   // hold-to-steer buttons
   root.querySelectorAll('.dp').forEach((b) => {
-    const dir = b.dataset.dir;
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); state.pad.add(dir); b.setPointerCapture?.(e.pointerId); });
-    const up = () => state.pad.delete(dir);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('pointerleave', up);
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    b.addEventListener('pointerdown', (e) => {
+      if (state.phase !== 'playing' || e.button !== 0) return;
+      e.preventDefault();
+      state.pad.set(e.pointerId, b.dataset.dir);
+      b.setPointerCapture?.(e.pointerId);
+    }, { signal });
+    const up = (e) => state.pad.delete(e.pointerId);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      b.addEventListener(type, up, { signal });
+    }
+    b.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   });
 
   // ---- the loop ---------------------------------------------------------------------------------------------------------
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => scene.resize()) : null;
   ro?.observe(cv.parentElement);
   let last = performance.now();
+  let displayedTime = '', displayedStatus = '';
   function loop(now) {
     if (state.disposed) return;
     state.raf = requestAnimationFrame(loop);
@@ -312,7 +344,10 @@ export async function mountClaw(root, api) {
     }
     sim.advance(dt);
     handleEvents();
-    timeEl.textContent = state.phase === 'playing' ? `${t('time')} ${Math.ceil(state.timeLeft)}` : state.phase === 'dropping' ? t('wait') : '';
+    const timeLabel = state.phase === 'playing' ? `${t('time')} ${Math.ceil(state.timeLeft)}` : '';
+    const status = state.phase === 'dropping' ? DROP_STATUS[sim.phase] : '';
+    if (timeLabel !== displayedTime) timeEl.textContent = displayedTime = timeLabel;
+    if (status !== displayedStatus) { displayedStatus = status; statusEl.textContent = status ? t(status) : ''; }
     timeEl.classList.toggle('low', state.phase === 'playing' && state.timeLeft <= 5);
     scene.frame(dt);
   }
@@ -327,9 +362,9 @@ export async function mountClaw(root, api) {
     dispose() {
       state.disposed = true;
       cancelAnimationFrame(state.raf);
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keyup', onKey);
-      window.removeEventListener('blur', clearKeys);
+      listeners.abort();
+      prizeTimers.forEach((timer) => clearTimeout(timer));
+      prizeTimers.clear();
       ro?.disconnect();
       try { scene.dispose(); } catch { /* already gone */ }
       if (window.__claw && window.__claw.sim === sim) delete window.__claw;

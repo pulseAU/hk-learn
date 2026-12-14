@@ -77,7 +77,7 @@ export function createScene(canvas, sim, opts = {}) {
   scene.environmentIntensity = 0.7;
 
   const camera = new THREE.PerspectiveCamera(32, 1, 0.5, 120);
-  const view = { yaw: 0, pitch: 0.12, tYaw: 0, tPitch: 0.12, zoom: 1, tZoom: 1, fit: 22, t: 0.3, aspect: 0.8, preset: 'front' };
+  const view = { yaw: 0, pitch: 0.23, tYaw: 0, tPitch: 0.23, zoom: 1, tZoom: 1, fit: 22, t: 0.3, aspect: 0.8, preset: 'front' };
   const target = new THREE.Vector3(0, 3.1, 0.6);
 
   // ---- materials -----------------------------------------------------------------------------------
@@ -368,6 +368,20 @@ export function createScene(canvas, sim, opts = {}) {
   }
   for (const p of sim.prizes) addPrize(p);
 
+  // The marker follows the claw head across the surface of the pile while aiming.
+  const aim = new THREE.Group();
+  for (const [inner, outer, colour, order] of [[0.24, 0.39, '#17213c', 19], [0.28, 0.35, '#fff3a0', 20]]) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(inner, outer, 32),
+      new THREE.MeshBasicMaterial({ color: colour, depthTest: false, depthWrite: false }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = order;
+    aim.add(ring);
+  }
+  aim.visible = false;
+  scene.add(aim);
+
   // ---- input state shown on the panel ------------------------------------------------------------------------------------
   const ui = { jx: 0, jz: 0, btn: false, ready: true };
   function setControls(jx, jz, pressed, ready) { ui.jx = jx; ui.jz = jz; ui.btn = pressed; ui.ready = ready; }
@@ -388,7 +402,7 @@ export function createScene(canvas, sim, opts = {}) {
     const halfW = Math.abs(Math.cos(yaw)) * 6.2 + Math.abs(Math.sin(yaw)) * 4.9;
     return Math.max(halfW / (view.t * view.aspect), 9.9 / view.t);
   }
-  const PRESETS = { front: [0, 0.12], side: [1.5, 0.1], high: [0.0, 0.85] };
+  const PRESETS = { front: [0, 0.23], side: [1.5, 0.1], high: [0.0, 0.85] };
   function setView(name) {
     const p = PRESETS[name];
     if (!p) return;
@@ -447,6 +461,11 @@ export function createScene(canvas, sim, opts = {}) {
     bridge.position.set(0, RAIL_Y + 0.3, c.z);
     for (const [e, sx] of bridgeCar) e.position.set(sx * (xMax - 0.2), RAIL_Y + 0.3, c.z);
     carriage.position.set(c.x, RAIL_Y + 0.1, c.z);
+    aim.visible = ui.ready;
+    if (aim.visible) {
+      const { x, z } = c.headPos;
+      aim.position.set(x, sim.pileSurface(x, z, 0.35) + 0.09, z);
+    }
     // claw head
     clawG.position.set(c.headPos.x, c.headPos.y, c.headPos.z);
     clawG.quaternion.set(c.headQuat.x, c.headQuat.y, c.headQuat.z, c.headQuat.w);
@@ -496,6 +515,7 @@ export function createScene(canvas, sim, opts = {}) {
     canvas.removeEventListener('pointercancel', onUp);
     canvas.removeEventListener('wheel', onWheel);
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    aim.children.forEach((ring) => ring.material.dispose());
     envTex.dispose(); pmrem.dispose();
     renderer.dispose();
   }

@@ -48,6 +48,26 @@ for (const p of sim.prizes) {
 const restHeights = sim.prizes.map((p) => p.body.position.y);
 check(Math.max(...restHeights) < 4.2, 'the pile should not be taller than the claw reach');
 
+// A tilted toy has a lower drop surface than the same toy standing up.
+{
+  const s = new ClawSim(5, { count: 0 });
+  const plush = s.spawn(0, 'panda', 0);
+  plush.body.position.set(0, 1, 0);
+  plush.body.quaternion.setFromEuler(0, 0, 0);
+  const upright = s.pileSurface(0, 0, 0.45);
+  plush.body.quaternion.setFromEuler(0, 0, Math.PI / 2);
+  check(upright - s.pileSurface(0, 0, 0.45) > 0.35, 'the drop surface should follow the actual orientation of the toy');
+  check(s.pileSurface(3, -2) === 0, 'the aim should show floor height when nothing is underneath');
+  plush.collected = true;
+  check(s.pileSurface(0, 0) === 0, 'collected toys should be ignored when aiming');
+}
+{
+  const s = new ClawSim(2, { count: 0 });
+  const r = play(s, 1.5, -1.5);
+  check(r.won === 0 && r.secs < 12.5, 'an empty drop should resolve promptly with no prize');
+  check(s.canDrop(), 'the machine should be ready again after releasing');
+}
+
 // 2. The claw swings and settles.
 {
   const s = new ClawSim(3);
@@ -131,6 +151,7 @@ for (let k = 0; k < trials; k++) {
 }
 const rate = wins / plays;
 console.log(`claw plays ${plays}, toys won ${wins} (${Math.round(rate * 100)}%), aimed toy won ${lifted}, longest round ${longest.toFixed(1)}s, ${((Date.now() - t0) / 1000).toFixed(1)}s to run`);
+check(longest < 12.5, 'the claw should finish an aimed round within 12.5 simulated seconds');
 check(rate >= 0.2, `a careful player should win sometimes, won ${Math.round(rate * 100)}%`);
 check(rate <= 0.75, `it should not be too easy, won ${Math.round(rate * 100)}%`);
 
