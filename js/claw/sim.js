@@ -317,10 +317,22 @@ export class ClawSim {
         }
         break;
       }
-      case 'releasing':
+      case 'releasing': {
         auto = true;
-        if (c.t > 1.15) { c.phase = 'idle'; c.t = 0; }
+        // A toy can stay wedged between the open prongs. Open fully, shake the carriage a little, and if it
+        // is still there after a few seconds give it a firm shove down, so the round never hangs.
+        const stuck = c.t > 0.9 ? this.heldToys() : [];
+        if (stuck.length) {
+          c.phiTarget = OPEN.wide; c.phiRate = 2.2;
+          wantX = Math.sin(c.t * 22) * 0.9;
+          if (c.t > 2.5 && !c.shoved) {
+            c.shoved = true;
+            for (const b of stuck) { b.velocity.y = Math.min(b.velocity.y, -3.5); b.wakeUp(); }
+          }
+        }
+        if (c.t > 1.15 && (!stuck.length || c.t > 5)) { c.shoved = false; c.phase = 'idle'; c.t = 0; }
         break;
+      }
       default: break;
     }
 
@@ -435,6 +447,17 @@ export class ClawSim {
   }
   snapClaw() {
     for (const [body, pos, q] of this.targets) { body.position.copy(pos); body.quaternion.copy(q); }
+  }
+
+  // Toys still sitting between or just under the prongs.
+  heldToys() {
+    const c = this.claw, out = [];
+    for (const p of this.prizes) {
+      if (p.collected) continue;
+      const b = p.body.position;
+      if (Math.hypot(b.x - c.x, b.z - c.z) < 1.0 && b.y > c.y - TIP_DEPTH - 0.9 && b.y < c.y + 0.3) out.push(p.body);
+    }
+    return out;
   }
 
   checkPrizes() {

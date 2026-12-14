@@ -28,7 +28,10 @@ function play(sim, tx, tz) {
     secs += 1 / 60;
     for (const e of sim.takeEvents()) {
       if (e.type === 'prize') won++;
-      if (e.type === 'round-end') return { won, secs };
+      if (e.type === 'round-end') {
+        check(sim.heldToys().length === 0, 'no toy should still be stuck in the claw when the round ends');
+        return { won, secs };
+      }
     }
   }
   check(false, 'a round should finish within a minute');
