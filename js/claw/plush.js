@@ -192,6 +192,17 @@ export function makePlush(species, variant = 0, scale = 1, golden = false) {
       for (let i = 0; i < 4; i++) B(rb * 0.17, 0, -rb * 0.1 - i * rb * 0.2, -rb * 0.95 - i * rb * 0.08, 1.3, 1, 1, i % 2 ? mat(p.mane2) : acc);
     }
   }
+  // Gather the head into its own group, pivoting at the neck, so it can wobble on its own.
+  if (species !== 'octopus') {
+    const headG = new THREE.Group();
+    const pivot = hy * 0.72;
+    headG.position.y = pivot;
+    const parts = inner.children.filter((c) => c.position.y > hy - rh * 0.65 && c.position.y > pivot * 0.9);
+    for (const c of parts) { inner.remove(c); c.position.y -= pivot; headG.add(c); }
+    inner.add(headG);
+    g.userData.head = headG;
+  }
+  g.userData.inner = inner;
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.userData.species = species;
   return g;

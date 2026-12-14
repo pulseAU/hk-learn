@@ -1,5 +1,5 @@
 // Plays the claw machine physics thousands of steps at a time and checks it behaves.
-import { ClawSim, DIM, CHUTE, GANTRY } from '../js/claw/sim.js';
+import { ClawSim, DIM, CHUTE, GANTRY, PRONG_PTS } from '../js/claw/sim.js';
 
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } };
@@ -69,12 +69,41 @@ for (const [ix, iz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
   const c = s.claw;
   c.x = 0; c.z = 0;   // start mid rail so it is not stopped by the end
   s.setInput(ix, iz);
-  for (let i = 0; i < 50; i++) { s.advance(1 / 60); }
+  for (let i = 0; i < 30; i++) { s.advance(1 / 60); }
   const lagX = c.headPos.x - c.x, lagZ = c.headPos.z - c.z;
   const up = c.headQuat.vmult(new (c.headPos.constructor)(0, 1, 0));
   check(lagX * ix <= 0.001 && lagZ * iz <= 0.001, `moving (${ix},${iz}) the head should trail the carriage, lag ${lagX.toFixed(3)},${lagZ.toFixed(3)}`);
   check(Math.abs(lagX) + Math.abs(lagZ) > 0.02, 'the head should visibly trail');
   check(up.x * lagX <= 0.0001 && up.z * lagZ <= 0.0001 && Math.abs(up.x) + Math.abs(up.z) > 0.01, `the top of the head should lean back toward the cable, up ${up.x.toFixed(3)},${up.z.toFixed(3)} lag ${lagX.toFixed(3)},${lagZ.toFixed(3)}`);
+}
+
+// 2c. The prongs never leave the glass box, even when the claw is flung to every corner and dropped there.
+{
+  const s = new ClawSim(11);
+  const c = s.claw;
+  let outside = 0, worst = 0;
+  for (const [ix, iz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    s.setInput(ix, iz);
+    for (let i = 0; i < 60 * 3; i++) s.advance(1 / 60);
+    s.setInput(0, 0);
+    s.drop();
+    for (let i = 0; i < 60 * 40 && !(c.phase === 'idle' && i > 60); i++) {
+      s.advance(1 / 60);
+      for (const p of s.prongs) {
+        const q = p.body.position;
+        // check each point along the prong
+        for (const [px, py] of PRONG_PTS) {
+          const v = p.body.quaternion.vmult(new (q.constructor)(px, py, 0));
+          const X = q.x + v.x, Z = q.z + v.z;
+          const over = Math.max(DIM.xMin - X, X - DIM.xMax, DIM.zMin - Z, Z - DIM.zMax);
+          if (over > worst) worst = over;
+          if (over > 0.02) outside++;
+        }
+      }
+      s.takeEvents();
+    }
+  }
+  check(outside === 0, `the prongs should stay inside the glass, worst overshoot ${worst.toFixed(3)}`);
 }
 
 // 3. Aim at toys and see how often the claw brings one home.

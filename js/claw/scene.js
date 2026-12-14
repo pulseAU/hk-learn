@@ -19,6 +19,37 @@ function canvasTex(w, h, draw, repeat) {
   return t;
 }
 
+
+// The Learning Garden mark, an abacus, drawn with paths so it does not depend on an emoji font.
+function drawAbacus(g, x, y, w, h) {
+  const r = Math.min(w, h) * 0.12;
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = '#b4682b';
+  g.beginPath(); g.roundRect(0, 0, w, h, r); g.fill();
+  g.fillStyle = '#ffe9c2';
+  g.beginPath(); g.roundRect(w * 0.07, h * 0.09, w * 0.86, h * 0.82, r * 0.6); g.fill();
+  const cols = ['#e5484d', '#ff9f1c', '#2fbf71', '#2f7de1', '#8f6bff'];
+  const rods = 5;
+  for (let i = 0; i < rods; i++) {
+    const rx = w * (0.18 + (i * 0.64) / (rods - 1));
+    g.strokeStyle = '#8a5a2b'; g.lineWidth = Math.max(2, w * 0.025);
+    g.beginPath(); g.moveTo(rx, h * 0.1); g.lineTo(rx, h * 0.9); g.stroke();
+    const bw = w * 0.115, bh = h * 0.1;
+    // two beads pushed up and three pushed down, as on a real soroban
+    const ys = [0.2, 0.31, 0.58, 0.69, 0.8];
+    ys.forEach((yy, k) => {
+      g.fillStyle = cols[(i + (k > 1 ? 1 : 0)) % cols.length];
+      g.beginPath(); g.ellipse(rx, h * yy, bw, bh, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.45)';
+      g.beginPath(); g.ellipse(rx - bw * 0.3, h * yy - bh * 0.3, bw * 0.4, bh * 0.28, 0, 0, 7); g.fill();
+    });
+  }
+  g.strokeStyle = '#8a5a2b'; g.lineWidth = Math.max(2, w * 0.03);
+  g.beginPath(); g.moveTo(w * 0.07, h * 0.45); g.lineTo(w * 0.93, h * 0.45); g.stroke();
+  g.restore();
+}
+
 function cylBetween(a, b, r, material, seg = 12) {
   const d = new THREE.Vector3().subVectors(b, a);
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg), material);
@@ -38,8 +69,8 @@ export function createScene(canvas, sim, opts = {}) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#150d2b');
-  scene.fog = new THREE.Fog('#150d2b', 26, 60);
+  scene.background = new THREE.Color('#0f1b3d');
+  scene.fog = new THREE.Fog('#0f1b3d', 26, 60);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
@@ -50,8 +81,8 @@ export function createScene(canvas, sim, opts = {}) {
   const target = new THREE.Vector3(0, 3.1, 0.6);
 
   // ---- materials -----------------------------------------------------------------------------------
-  const paint = new THREE.MeshPhysicalMaterial({ color: '#ff5fa2', roughness: 0.32, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
-  const paint2 = new THREE.MeshPhysicalMaterial({ color: '#3ec5c0', roughness: 0.34, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const paint = new THREE.MeshPhysicalMaterial({ color: '#1f66e8', roughness: 0.3, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1 });
+  const paint2 = new THREE.MeshPhysicalMaterial({ color: '#ffcf33', roughness: 0.34, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
   const chrome = new THREE.MeshStandardMaterial({ color: '#e8edf3', roughness: 0.12, metalness: 1, envMapIntensity: 1.5 });
   const dark = new THREE.MeshStandardMaterial({ color: '#16121f', roughness: 0.6, metalness: 0.2 });
   const rubber = new THREE.MeshStandardMaterial({ color: '#23202b', roughness: 0.85 });
@@ -59,7 +90,7 @@ export function createScene(canvas, sim, opts = {}) {
   const glass = new THREE.MeshPhysicalMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.1, roughness: 0.02, metalness: 0, envMapIntensity: 2.2, side: THREE.DoubleSide, depthWrite: false });
 
   const felt = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#5a3aa8'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2f5fd0'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.07})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
     g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 2;
     for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); }
@@ -68,18 +99,17 @@ export function createScene(canvas, sim, opts = {}) {
 
   const backTex = canvasTex(512, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#2a1d63'); gr.addColorStop(0.55, '#5b34a8'); gr.addColorStop(1, '#ff7ab0');
+    gr.addColorStop(0, '#dff3ff'); gr.addColorStop(0.6, '#bfe4ff'); gr.addColorStop(1, '#9fd2f7');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) {
-      g.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`;
-      const r = Math.random() * 2.2 + 0.6; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * 0.75, r, 0, 7); g.fill();
-    }
-    g.fillStyle = 'rgba(255,255,255,.16)';
-    for (const [x, y, s] of [[110, 330, 1], [330, 270, 1.4], [430, 380, 0.9]]) {
-      g.beginPath(); g.arc(x, y, 34 * s, 0, 7); g.arc(x + 36 * s, y + 6, 28 * s, 0, 7); g.arc(x - 34 * s, y + 8, 26 * s, 0, 7); g.fill();
+    g.globalAlpha = 0.22;
+    for (let yy = 0; yy < 3; yy++) for (let xx = 0; xx < 3; xx++) drawAbacus(g, 24 + xx * 168 + (yy % 2) * 40, 20 + yy * 170, 110, 90);
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    for (const [x, y, sc] of [[110, 120, 1], [360, 70, 1.3], [430, 300, 0.9]]) {
+      g.beginPath(); g.arc(x, y, 30 * sc, 0, 7); g.arc(x + 32 * sc, y + 6, 24 * sc, 0, 7); g.arc(x - 30 * sc, y + 8, 22 * sc, 0, 7); g.fill();
     }
   });
-  const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.8, emissive: '#ffffff', emissiveMap: backTex, emissiveIntensity: 0.28 });
+  const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.8, emissive: '#ffffff', emissiveMap: backTex, emissiveIntensity: 0.3 });
 
   // ---- the cabinet -----------------------------------------------------------------------------------
   const cab = new THREE.Group();
@@ -150,7 +180,23 @@ export function createScene(canvas, sim, opts = {}) {
   btn.position.set(pw * 0.2, 0.3, 0.05); panel.add(btn);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 10, 32), chrome); ring.rotation.x = Math.PI / 2; ring.position.set(pw * 0.2, 0.25, 0.05); panel.add(ring);
   const slot = new THREE.Mesh(box(0.55, 0.06, 0.12), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7cf0ff', emissiveIntensity: 0.9 }));
-  slot.position.set(0, 0.24, -0.35); panel.add(slot);
+  slot.position.set(0, 0.24, 0.32); panel.add(slot);
+
+
+  // the little price display on the control panel
+  {
+    const tex = canvasTex(520, 150, (g, ww, hh) => {
+      g.fillStyle = '#06122e'; g.fillRect(0, 0, ww, hh);
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 6; g.strokeRect(4, 4, ww - 8, hh - 8);
+      g.fillStyle = '#ffd23f'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.font = '900 84px system-ui, sans-serif'; g.fillText('6', 36, hh / 2 + 4);
+      g.font = '800 38px "PingFang HK","Noto Sans HK","Microsoft JhengHei",system-ui,sans-serif';
+      g.fillStyle = '#7cf0ff'; g.fillText('金幣 COINS', 112, hh / 2 - 22);
+      g.fillStyle = '#ffffff'; g.font = '700 30px system-ui, sans-serif'; g.fillText('INSERT COIN 投幣', 112, hh / 2 + 28);
+    });
+    const disp = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.49), new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 1.1 }));
+    disp.rotation.x = -Math.PI / 2; disp.position.set(0, 0.235, -0.3); panel.add(disp);
+  }
 
   // pillars and LED strips
   const ledMats = [];
@@ -161,22 +207,44 @@ export function createScene(canvas, sim, opts = {}) {
     ledMats.push(led);
     add(box(0.08, 8.4, 0.08), led, px - sx * 0.2, 4.3, pz - sz * 0.2, false, false);
   }
+
+  // two fluorescent tubes across the roof, like the bright white lighting inside a Hong Kong shop machine
+  const tubeMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f4fbff', emissiveIntensity: 2.4 });
+  for (const tz of [-1.6, 1.6]) add(box(W - 1.2, 0.12, 0.2), tubeMat, 0, 8.45, tz, false, false);
+  // price and exit signs
+  const sign = (w, h, draw, x, y, z, rx = 0) => {
+    const tex = canvasTex(Math.round(w * 160), Math.round(h * 160), draw);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.7, roughness: 0.6 }));
+    m.position.set(x, y, z); m.rotation.x = rx; cab.add(m); return m;
+  };
+  sign(CHUTE.x1 - xMin - 0.5, 0.42, (g, ww, hh) => {
+    g.fillStyle = '#ffd23f'; g.fillRect(0, 0, ww, hh);
+    g.fillStyle = '#1b2a5c'; g.font = '900 ' + Math.round(hh * 0.62) + 'px "PingFang HK","Noto Sans HK","Microsoft JhengHei",system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('取物口  PRIZE', ww / 2, hh / 2 + 2);
+  }, (CHUTE.x1 + xMin) / 2 - 0.1, -0.25, zMax + 0.41);
   // marquee
-  const mq = canvasTex(1024, 256, (g, w, h) => {
+  const mq = canvasTex(1296, 240, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, 0);
-    gr.addColorStop(0, '#ff5fa2'); gr.addColorStop(0.5, '#ffb347'); gr.addColorStop(1, '#3ec5c0');
+    gr.addColorStop(0, '#ffd23f'); gr.addColorStop(0.5, '#fff1a8'); gr.addColorStop(1, '#ffd23f');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 56, w, 56);
-    g.font = '900 150px system-ui, Arial Rounded MT Bold, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 14; g.strokeStyle = '#6a1b6e'; g.strokeText('CLAW', w / 2, h / 2 - 22);
-    g.fillStyle = '#fff'; g.fillText('CLAW', w / 2, h / 2 - 22);
-    g.font = '800 40px system-ui, sans-serif'; g.fillStyle = '#fff';
-    g.fillText('GRAB A PLUSH PAL', w / 2, h - 28);
+    g.fillStyle = '#e5484d'; g.fillRect(0, 0, w, 16); g.fillRect(0, h - 16, w, 16);
+    drawAbacus(g, 70, 34, 210, 172);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.font = '900 118px "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif';
+    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#ffffff'; g.strokeText('學習樂園', 320, 96);
+    g.fillStyle = '#1b4fc4'; g.fillText('學習樂園', 320, 96);
+    g.font = '800 46px system-ui, "Arial Rounded MT Bold", sans-serif';
+    g.fillStyle = '#e5484d'; g.fillText('LEARNING GARDEN', 326, 186);
+    // price flag
+    g.fillStyle = '#e5484d'; g.beginPath(); g.roundRect(w - 330, 38, 270, 164, 22); g.fill();
+    g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = '900 70px "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif';
+    g.fillText('夾公仔', w - 195, 98);
+    g.font = '800 40px system-ui, sans-serif'; g.fillText('CLAW · 6', w - 195, 166);
   });
   const mqMat = new THREE.MeshStandardMaterial({ map: mq, emissive: '#ffffff', emissiveMap: mq, emissiveIntensity: 0.65, roughness: 0.5 });
   const mqBox = add(box(W + 1.6, 1.9, D + 0.7), paint, 0, 9.85, 0.1);
-  const mqFace = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, 1.5), mqMat);
+  const mqFace = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.9, (W + 0.9) * 240 / 1296), mqMat);
   mqFace.position.set(0, 9.85, zMax + 0.46); cab.add(mqFace);
   // chasing bulbs round the marquee
   const bulbs = [];
@@ -243,9 +311,9 @@ export function createScene(canvas, sim, opts = {}) {
   key.shadow.camera.near = 4; key.shadow.camera.far = 32;
   key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
   scene.add(key, key.target);
-  const warm = new THREE.PointLight('#ffd79a', 38, 20, 1.6); warm.position.set(0, 7.7, 1.2); warm.castShadow = false; scene.add(warm);
-  const pinkL = new THREE.PointLight('#ff6fb2', 12, 14, 1.8); pinkL.position.set(-4.5, 4, 5); scene.add(pinkL);
-  const tealL = new THREE.PointLight('#4fe3df', 12, 14, 1.8); tealL.position.set(4.5, 4, 5); scene.add(tealL);
+  const warm = new THREE.PointLight('#f4fbff', 55, 22, 1.5); warm.position.set(0, 7.9, 1.0); warm.castShadow = false; scene.add(warm);
+  const pinkL = new THREE.PointLight('#ffd23f', 9, 14, 1.8); pinkL.position.set(-4.5, 4, 5); scene.add(pinkL);
+  const tealL = new THREE.PointLight('#5fa0ff', 9, 14, 1.8); tealL.position.set(4.5, 4, 5); scene.add(tealL);
 
   // ---- toys -------------------------------------------------------------------------------------------------------
   const toyMeshes = new Map();
@@ -260,12 +328,37 @@ export function createScene(canvas, sim, opts = {}) {
     toyMeshes.set(p.id, m);
     syncToy(p);
   }
-  function syncToy(p) {
+  // Plush toys are soft. The head lags behind the body when the toy is knocked or dropped, the whole toy squashes on impact,
+  // and both spring back. None of this touches the physics, it only changes how the toy is drawn.
+  const _q = new THREE.Quaternion(), _a = new THREE.Vector3();
+  function syncToy(p, dt = 1 / 60) {
     const m = toyMeshes.get(p.id);
     if (!m) return;
     const b = p.body;
     m.position.set(b.position.x, b.position.y, b.position.z);
     m.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    const st = m.userData.soft || (m.userData.soft = { vx: b.velocity.x, vy: b.velocity.y, vz: b.velocity.z, ax: 0, az: 0, wx: 0, wz: 0, sq: 0, sv: 0 });
+    const h = Math.min(dt, 1 / 30);
+    // acceleration of the toy, as it feels it
+    _a.set((b.velocity.x - st.vx) / h, (b.velocity.y - st.vy) / h, (b.velocity.z - st.vz) / h);
+    st.vx = b.velocity.x; st.vy = b.velocity.y; st.vz = b.velocity.z;
+    if (_a.lengthSq() > 40000) _a.setLength(200);
+    _q.copy(m.quaternion).invert();
+    _a.applyQuaternion(_q);
+    const head = m.userData.head;
+    if (head) {
+      // two springs, one for each way the head can tip
+      st.wx += (-90 * st.ax - 5 * st.wx + _a.z * 0.012) * h;
+      st.wz += (-90 * st.az - 5 * st.wz - _a.x * 0.012) * h;
+      st.ax = THREE.MathUtils.clamp(st.ax + st.wx * h, -0.5, 0.5);
+      st.az = THREE.MathUtils.clamp(st.az + st.wz * h, -0.5, 0.5);
+      head.rotation.set(st.ax, 0, st.az);
+    }
+    // squash along the toy's own up direction when something hits it
+    st.sv += (-160 * st.sq - 9 * st.sv + Math.abs(_a.y) * 0.004 + Math.hypot(_a.x, _a.z) * 0.0012) * h;
+    st.sq = THREE.MathUtils.clamp(st.sq + st.sv * h, -0.12, 0.2);
+    const inner = m.userData.inner;
+    if (inner) inner.scale.set(1 + st.sq * 0.5, 1 - st.sq, 1 + st.sq * 0.5);
   }
   function removePrize(p) {
     const m = toyMeshes.get(p.id);
@@ -349,7 +442,7 @@ export function createScene(canvas, sim, opts = {}) {
     time += dt;
     const c = sim.claw;
     // toys
-    for (const p of sim.prizes) syncToy(p);
+    for (const p of sim.prizes) syncToy(p, dt);
     // gantry
     bridge.position.set(0, RAIL_Y + 0.3, c.z);
     for (const [e, sx] of bridgeCar) e.position.set(sx * (xMax - 0.2), RAIL_Y + 0.3, c.z);
@@ -378,7 +471,7 @@ export function createScene(canvas, sim, opts = {}) {
     // lights
     const k = Math.floor(time * 12) % nb;
     bulbs.forEach((m, i) => { const dd = (i - k + nb) % nb; m.emissiveIntensity = dd < 5 ? 1.6 - dd * 0.28 : 0.15; });
-    ledMats.forEach((m, i) => { m.emissive.setHSL(((time * 0.08) + i * 0.12) % 1, 0.85, 0.55); });
+    ledMats.forEach((m, i) => { m.emissive.setHSL(((time * 0.08) + i * 0.12) % 1, 0.9, 0.55); });
     chuteGlow.intensity = 5 + Math.sin(time * 3) * 1.5;
     // camera easing and a slow idle sway
     view.yaw += (view.tYaw - view.yaw) * 0.08;

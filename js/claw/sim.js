@@ -16,7 +16,8 @@ const { Vec3, Quaternion, Body, Sphere, Box, Plane, Material, ContactMaterial, W
 
 export const DIM = { xMin: -3.6, xMax: 3.6, zMin: -3.0, zMax: 3.0, top: 8.4, rail: 7.7 };
 export const CHUTE = { x0: -3.6, x1: -1.45, z0: 0.95, z1: 3.0, cx: -2.52, cz: 1.97, binY: -3.2 };
-export const GANTRY = { xMin: -2.75, xMax: 2.75, zMin: -2.3, zMax: 2.3, startX: -2.52, startZ: 1.97 };
+// The carriage stops short of the glass by roughly the width of the open claw, so the prongs never poke through.
+export const GANTRY = { xMin: -2.6, xMax: 2.6, zMin: -2.0, zMax: 2.0, startX: -2.4, startZ: 1.85 };
 
 // The whole claw is drawn and simulated at this fraction of its first size.
 export const CLAW_K = 0.78;
@@ -27,8 +28,22 @@ export const PRONG_PTS = [[0, 0], [0.2, -0.85], [0.03, -1.68], [-0.5, -2.12]].ma
 export const PRONG_T = 0.1 * CLAW_K, PRONG_D = 0.15 * CLAW_K;
 export const SWING = { len: 1.6, g: 24, kick: 0.2, damp: 0.9 };
 export const TUNE = { drop: 1 };   // the test lab scales the lowering and lifting speed with this
-export const CLOSE = { base: 0.2, weak: 0.55 };
+export const CLOSE = { base: 0.22, weak: 0.6 };
 export const OPEN = { idle: 0.42, wide: 0.7, release: 0.46 };
+
+// How far the prongs reach out from the claw's axis when open by phi, edge of the steel included.
+export function reach(phi) {
+  let r = 0;
+  for (const [x, y] of PRONG_PTS) r = Math.max(r, x * Math.cos(phi) - y * Math.sin(phi));
+  return HEAD.hinge + r + PRONG_T + 0.05;
+}
+// The widest opening, up to `max`, that still fits in `room` units from the claw's axis to the nearest wall.
+export function openingFor(room, max = OPEN.wide) {
+  if (reach(max) <= room) return max;
+  let lo = 0.12, hi = max;
+  for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (reach(m) <= room) lo = m; else hi = m; }
+  return lo;
+}
 
 export const SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
 const SHAPES = {
@@ -67,14 +82,14 @@ export class ClawSim {
     this.world.broadphase = new SAPBroadphase(this.world);
     this.world.solver.iterations = 14;
     this.world.solver.tolerance = 0.001;
-    this.world.defaultContactMaterial.contactEquationStiffness = 2e7;
-    this.world.defaultContactMaterial.contactEquationRelaxation = 3;
+    this.world.defaultContactMaterial.contactEquationStiffness = 5e6;
+    this.world.defaultContactMaterial.contactEquationRelaxation = 4;
 
     this.mPlush = new Material('plush');
     this.mWall = new Material('wall');
     this.mClaw = new Material('claw');
-    const add = (a, b, friction, restitution) => this.world.addContactMaterial(new ContactMaterial(a, b, { friction, restitution, contactEquationStiffness: 2e7, contactEquationRelaxation: 3 }));
-    add(this.mPlush, this.mPlush, 0.6, 0.04);
+    const add = (a, b, friction, restitution) => this.world.addContactMaterial(new ContactMaterial(a, b, { friction, restitution, contactEquationStiffness: 5e6, contactEquationRelaxation: 4 }));
+    add(this.mPlush, this.mPlush, 0.7, 0.0);
     add(this.mPlush, this.mWall, 0.85, 0.06);
     add(this.mPlush, this.mClaw, 1.25, 0.0);
 
@@ -176,9 +191,16 @@ export class ClawSim {
     variant = variant ?? Math.floor(r() * 3);
     const sh = SHAPES[species];
     const sc = 0.92 + r() * 0.16;
-    const b = new Body({ mass: 0.5 * sc ** 3, material: this.mPlush, linearDamping: 0.22, angularDamping: 0.55, allowSleep: true, sleepSpeedLimit: 0.5, sleepTimeLimit: 0.5 });
+    const b = new Body({ mass: 0.5 * sc ** 3, material: this.mPlush, linearDamping: 0.3, angularDamping: 0.7, allowSleep: true, sleepSpeedLimit: 0.5, sleepTimeLimit: 0.5 });
     b.addShape(new Sphere(sh.rb * sc));
     if (sh.rh) b.addShape(new Sphere(sh.rh * sc), new Vec3(0, sh.hy * sc, 0.03));
+    if (sh.rh) {
+      // two stubby arms make the toy lumpy, so a prong can hook one and toys interlock in the pile
+      for (const sd of [-1, 1]) b.addShape(new Sphere(sh.rb * 0.34 * sc), new Vec3(sd * sh.rb * 0.86 * sc, 0.04 * sc, sh.rb * 0.12 * sc));
+    } else {
+      // the octopus sits on its tentacles
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.78; b.addShape(new Sphere(sh.rb * 0.34 * sc), new Vec3(Math.cos(a) * sh.rb * 0.8 * sc, -sh.rb * 0.55 * sc, Math.sin(a) * sh.rb * 0.8 * sc)); }
+    }
     if (sh.ear) b.addShape(new Sphere(sh.ear * sc), new Vec3(0, (sh.hy + sh.rh + 0.1) * sc, 0));
     // Choose a spot clear of the chute and the walls, higher up the more toys are already in.
     let x, z;
@@ -207,7 +229,11 @@ export class ClawSim {
     c.phase = 'lowering';
     c.t = 0;
     c.strength = 0.62 + this.rand() * 0.38;
-    c.phiTarget = OPEN.wide;
+    // Open as wide as the space around the claw allows, so it never pushes into the glass.
+    const hp = c.headPos;
+    const room = Math.min(hp.x - DIM.xMin, DIM.xMax - hp.x, hp.z - DIM.zMin, DIM.zMax - hp.z);
+    c.open = openingFor(room - 0.04);
+    c.phiTarget = c.open;
     c.phiRate = 2.4;
     c.slipped = false;
     return true;
@@ -268,7 +294,7 @@ export class ClawSim {
       case 'raising': {
         const dist = HEAD.top - c.y;
         c.vy = clamp(dist * 3 + 0.3, 0.4, 2.5) * TUNE.drop;
-        if (dist <= 0.02) { c.y = HEAD.top; c.vy = 0; c.phase = 'carry'; c.t = 0; c.goal = { x: CHUTE.cx, z: CHUTE.cz }; }
+        if (dist <= 0.02) { c.y = HEAD.top; c.vy = 0; c.phase = 'carry'; c.t = 0; c.goal = { x: GANTRY.startX, z: GANTRY.startZ }; }
         break;
       }
       case 'carry': {
@@ -305,6 +331,9 @@ export class ClawSim {
         break;
       default: break;
     }
+
+    // Real claws lift with less force than they grip with, so a weaker grip creeps open while it carries.
+    if (c.phase === 'raising' || c.phase === 'carry') c.phiTarget = Math.min(0.9, c.phiTarget + (1 - c.strength) * 0.05 * dt);
 
     // The gantry motors speed up and slow down at a limited rate.
     const vmax = auto ? 3.6 : 3.3;
@@ -368,9 +397,12 @@ export class ClawSim {
   placeClaw(dt) {
     const c = this.claw;
     const L = SWING.len * 1.4;
-    const hx = c.x + Math.sin(c.thx) * L, hz = c.z + Math.sin(c.thz) * L;
+    let hx = c.x + Math.sin(c.thx) * L, hz = c.z + Math.sin(c.thz) * L;
     const hy = c.y - (1 - Math.cos(Math.hypot(c.thx, c.thz))) * L;
-    c.headPos.set(hx, hy, hz);
+    // Nothing the claw does may carry the prongs through the glass.
+    const rr = reach(c.phi);
+    const cx = clamp(hx, DIM.xMin + rr, DIM.xMax - rr), cz = clamp(hz, DIM.zMin + rr, DIM.zMax - rr);
+    c.headPos.set(cx, hy, cz);
     // Tilt: the head hangs below the carriage, so when it swings out to one side its top leans back toward the cable.
     const qt = new Quaternion();
     qt.setFromEuler(-c.thz, c.yaw, c.thx, 'YXZ');
@@ -382,7 +414,7 @@ export class ClawSim {
       const local = yawQ.vmult(new Vec3(HEAD.hinge, -0.05 * CLAW_K, 0));
       const hinge = qt.vmult(local);
       const q = qt.mult(yawQ).mult(rz);
-      const pos = new Vec3(hx + hinge.x, hy + hinge.y, hz + hinge.z);
+      const pos = new Vec3(cx + hinge.x, hy + hinge.y, cz + hinge.z);
       p.pos.copy(pos); p.quat.copy(q);
       this.targets.push([p.body, pos, q]);
     }
