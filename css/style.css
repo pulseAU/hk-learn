@@ -952,3 +952,60 @@ button:disabled { cursor: not-allowed; }
   .topNav { order: 0; width: auto; flex: 0 1 auto; padding: 0; margin-inline: auto; }
   .topNav .navBtn { flex: none; padding-inline: 14px; }
 }
+
+/* The room floor and the walking rig share their depth and contact shadow. */
+.scene.big {
+  height: clamp(250px, 51vw, 320px);
+  isolation: isolate;
+}
+.scene.big .roomActor {
+  position: absolute;
+  left: 53%;
+  bottom: 20px;
+  width: min(var(--room-size), 44%);
+  transform-origin: center bottom;
+  transform: translateX(-50%) scale(var(--room-depth, .88));
+  z-index: 1;
+}
+.scene.big .sceneBud { width: 100%; margin: 0; display: block; }
+.roomAnimal { display: block; width: 100%; overflow: visible; }
+.roomEye { animation: roomBlink 5.2s ease-in-out infinite; }
+.roomClosedEye { display: none; }
+.roomSleepy:not(.roomWalking) .roomEye { display: none; }
+.roomSleepy:not(.roomWalking) .roomClosedEye { display: inline; }
+.roomEar { transform-origin: -8px -13px; animation: roomEar 6s ease-in-out infinite; }
+.roomSleepy .roomEar { animation: none; }
+.scene.big .roomShadow {
+  position: absolute;
+  left: 53%;
+  bottom: 20px;
+  width: min(94px, 27%);
+  height: 15px;
+  background: radial-gradient(ellipse, #161d2569 0%, #161d2533 46%, transparent 73%);
+  transform: translate(-50%, 10%) scale(var(--room-depth, .88));
+}
+.roomPause {
+  position: absolute;
+  inset: 10px 10px auto auto;
+  border: 1px solid #fff9;
+  border-radius: 999px;
+  background: #152b43dd;
+  color: #fff;
+  padding: 5px 12px;
+  min-height: 36px;
+  font-size: .79rem;
+  font-weight: 700;
+  z-index: 2;
+}
+.roomPause[aria-pressed="true"] { background: #fff; color: #152b43; }
+.scene.big .flyfood { left: 46%; top: 43%; bottom: auto; pointer-events: none; animation-name: roomFood; }
+@keyframes roomFood {
+  0% { opacity: 0; transform: translate(calc(-50% - 58px), calc(-50% + 28px)) scale(.9); }
+  36% { opacity: 1; }
+  75% { opacity: 1; transform: translate(-50%, -50%) scale(.75); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+}
+.roomNibble { animation: roomNibble .27s .57s 3 ease-in-out; transform-origin: 50% 89%; }
+@keyframes roomBlink { 0%, 74%, 79%, 89%, 94%, 100% { transform: scaleY(1); } 77%, 92% { transform: scaleY(.1); } }
+@keyframes roomEar { 0%, 68%, 82%, 100% { transform: rotate(0); } 73% { transform: rotate(-8deg); } 77% { transform: rotate(4deg); } }
+@keyframes roomNibble { 50% { transform: translateY(3px) rotate(2deg); } }
