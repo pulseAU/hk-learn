@@ -1074,7 +1074,7 @@ button:disabled { cursor: not-allowed; }
   .quiz .panel.ok .celebrate { width: 66px; margin-top: 0; }
 }
 
-/* Read aloud stays with the quiz controls above the scrolling question. */
+/* Keep the speaker with the question rather than the timer. */
 .qhead .meta { align-items: center; }
 .qhead .skillname { min-width: 0; overflow-wrap: anywhere; }
 .qRead {
@@ -1082,16 +1082,16 @@ button:disabled { cursor: not-allowed; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-height: 44px;
-  padding: 5px 8px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--card);
   color: var(--blue);
-  font-size: .79rem;
-  font-weight: 700;
 }
 .qRead svg { flex: none; }
-.quizSpeechStatus { margin: 3px 0 0; color: var(--muted); }
+.quizPrompt { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 10px; }
+.quiz .quizPrompt .qtext { align-self: center; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.quizSpeechStatus { margin: 0 0 8px; color: var(--muted); }
 .quizSpeechStatus:empty { margin: 0; }

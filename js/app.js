@@ -270,13 +270,12 @@ const readIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="t
 const stopIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
 const readLabel = () => questionReading ? t('stopReading') : t('readAloud');
 
-function readButtonContent() {
-  return `${questionReading ? stopIcon : readIcon}<span>${esc(readLabel())}</span>`;
-}
-
 function paintSpeechButton() {
   const button = app.querySelector('[data-act="read-question"]');
-  if (button) button.innerHTML = readButtonContent();
+  if (!button) return;
+  button.innerHTML = questionReading ? stopIcon : readIcon;
+  button.setAttribute('aria-label', readLabel());
+  button.title = readLabel();
 }
 
 function stopQuestionReading() {
@@ -590,6 +589,34 @@ function answerText(q) {
   return rich(L(q.choices.find((c) => c.correct).label));
 }
 
+const typedAnswer = (st) => st.typed ? esc(st.typed.replace('-', '−')) : `<i>${esc(t('typeAnswer'))}</i>`;
+const canCheckAnswer = (st) => st.q.kind === 'number' ? /\d/.test(st.typed) : st.picked !== null;
+
+// Preserve the question, scroll position and running timer when only the answer changes.
+function paintAnswer() {
+  const st = ui.q;
+  if (st.q.kind === 'number') {
+    app.querySelector('.ansbox .val').innerHTML = typedAnswer(st);
+  } else {
+    app.querySelectorAll('.choices [data-act="pick"]').forEach((choice) => {
+      const selected = choice.dataset.id === st.picked;
+      choice.classList.toggle('sel', selected);
+      choice.setAttribute('aria-pressed', String(selected));
+    });
+  }
+  app.querySelector('[data-act="check"]').disabled = !canCheckAnswer(st);
+}
+
+function editNumber(key) {
+  const st = ui.q;
+  if (key === '⌫') st.typed = st.typed.slice(0, -1);
+  else if (key === '−') st.typed = st.typed.startsWith('-') ? st.typed.slice(1) : '-' + st.typed;
+  else if (key === '.') {
+    if (!st.typed.includes('.')) st.typed += /\d/.test(st.typed) ? '.' : '0.';
+  } else if (st.typed.replace('-', '').length < 8) st.typed += key;
+  paintAnswer();
+}
+
 function drawQuestion() {
   const s = session, e = s.engine, st = ui.q, q = st.q;
   const fresh = st.fresh, fx = st.fx;
@@ -599,11 +626,11 @@ function drawQuestion() {
   const skill = SKILL_BY_ID[q.skillId];
   const answering = st.phase === 'answer';
   if (!answering || questionReading?.question !== q) stopQuestionReading();
-  const canCheck = q.kind === 'number' ? st.typed !== '' && st.typed !== '.' : st.picked !== null;
+  const canCheck = canCheckAnswer(st);
 
   let answerArea;
   if (q.kind === 'number') {
-    answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${st.typed ? esc(st.typed.replace('-', '−')) : `<i>${esc(t('typeAnswer'))}</i>`}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad(q.grade >= 7) : ''}`;
+    answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${typedAnswer(st)}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad(q.grade >= 7) : ''}`;
   } else {
     // Short answers (a number, an emoji, a time) sit in a big two column grid, easy for small fingers.
     const short = q.choices.every((c) => L(c.label).length <= 6);
@@ -614,7 +641,7 @@ function drawQuestion() {
       if (st.wrongIds.includes(c.id)) cls.push('wrong');
       if (st.phase === 'final' && c.correct) cls.push('right');
       if (st.phase === 'correct' && c.correct) cls.push('right');
-      return `<button class="${cls.join(' ')}" data-act="pick" data-id="${c.id}" ${answering && !st.wrongIds.includes(c.id) ? '' : 'disabled'}>${rich(L(c.label))}</button>`;
+      return `<button class="${cls.join(' ')}" data-act="pick" data-id="${c.id}" aria-pressed="${st.picked === c.id}" ${answering && !st.wrongIds.includes(c.id) ? '' : 'disabled'}>${rich(L(c.label))}</button>`;
     }).join('')}</div>`;
   }
 
@@ -642,17 +669,18 @@ function drawQuestion() {
   shell(`
     <div class="qhead">
       <div class="bar" role="progressbar" aria-label="${label('練習進度', 'Round progress')}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span>
-        ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question">${readButtonContent()}</button>` : ''}
-      </div>
-      <p class="quizSpeechStatus tiny" role="status"></p>
+      <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
     <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
       <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
         ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-        <h1 class="qtext">${rich(L(q.text))}</h1>
+        <div class="quizPrompt">
+          <h1 class="qtext">${rich(L(q.text))}</h1>
+          ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
+        </div>
+        <p class="quizSpeechStatus tiny" role="status"></p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
         ${answerArea}
       </section>
@@ -1213,15 +1241,8 @@ app.addEventListener('click', (ev) => {
     case 'report': return go('#report');
     case 'print': return window.print();
     case 'quit': session = null; ui.q = null; return go('#home');
-    case 'pick': ui.q.picked = el.dataset.id; Sfx.tap(); return drawQuestion();
-    case 'key': {
-      const k = el.dataset.k, st = ui.q;
-      if (k === '⌫') st.typed = st.typed.slice(0, -1);
-      else if (k === '−') st.typed = st.typed.startsWith('-') ? st.typed.slice(1) : '-' + st.typed;
-      else if (k === '.') { if (!st.typed.includes('.')) st.typed += st.typed && st.typed !== '-' ? '.' : (st.typed === '-' ? '0.' : '0.'); }
-      else if (st.typed.replace('-', '').length < 8) st.typed += k;
-      return drawQuestion();
-    }
+    case 'pick': ui.q.picked = el.dataset.id; Sfx.tap(); return paintAnswer();
+    case 'key': return editNumber(el.dataset.k);
     case 'check': return evaluate();
     case 'read-question': return readQuestion();
     case 'unsure': return evaluate(true);
@@ -1239,18 +1260,19 @@ document.addEventListener('keydown', (ev) => {
   if (!session || !ui.q || (location.hash || '') !== '#quiz') return;
   const st = ui.q;
   if (ev.key === 'Enter') {
-    if (st.phase === 'answer') { ev.preventDefault(); evaluate(); }
+    if (ev.target.closest?.('button:not(.key), a')) return;
+    ev.preventDefault();
+    if (st.phase === 'answer') evaluate();
     else if (st.phase === 'hint') { st.phase = 'answer'; st.typed = ''; st.picked = null; drawQuestion(); }
     else renderQuestion();
     return;
   }
-  if (st.phase !== 'answer' || st.q.kind !== 'number') return;
-  if (/^[0-9]$/.test(ev.key) && st.typed.replace('-', '').length < 8) st.typed += ev.key;
-  else if ((ev.key === '-' || ev.key === '−') && st.q.grade >= 7) st.typed = st.typed.startsWith('-') ? st.typed.slice(1) : '-' + st.typed;
-  else if (ev.key === '.' && !st.typed.includes('.')) st.typed += st.typed && st.typed !== '-' ? '.' : '0.';
-  else if (ev.key === 'Backspace') st.typed = st.typed.slice(0, -1);
-  else return;
-  drawQuestion();
+  if (st.phase !== 'answer' || st.q.kind !== 'number' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const key = ev.key;
+  if (/^[0-9.]$/.test(key)) editNumber(key);
+  else if ((key === '-' || key === '−') && st.q.grade >= 7) editNumber('−');
+  else if (key === 'Backspace') editNumber('⌫');
+
 });
 
 // Lets the browser smoke test read the current question. Only active with ?debug in the URL.

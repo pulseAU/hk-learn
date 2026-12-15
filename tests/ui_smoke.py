@@ -37,9 +37,10 @@ def check_quiz_controls(page, *actions):
               f'{action} should fit in the viewport without scrolling')
 
 
-def answer(page, right):
+def answer(page, right, keep_timer=False):
     """Answer the current question right or wrong, as a child would, with the keypad or a tap."""
     q = page.evaluate('window.__hk.q')
+    timer = page.locator('#tbar').element_handle() if keep_timer else None
     if q['kind'] == 'number':
         val = str(q['answer']) if right else str(q['answer'] + 7)
         for ch in val:
@@ -47,6 +48,9 @@ def answer(page, right):
     else:
         want = [c for c in q['choices'] if c['correct'] == right]
         page.click(f'.choice[data-id="{want[0]["id"]}"]')
+    if keep_timer:
+        check(timer is not None and timer.evaluate('(el) => el === document.getElementById("tbar")'),
+              'entering an answer should keep the same running timer')
     page.click('[data-act="check"]')
 
 SPEECH_STUB = """
@@ -86,7 +90,10 @@ try:
         page.set_viewport_size({'width': 320, 'height': 568})
         page.click('[data-act="start-placement"]')
         page.wait_for_selector('.qcard')
-        check_quiz_controls(page, 'unsure', 'check', 'read-question')
+        check_quiz_controls(page, 'unsure', 'check')
+        speaker = page.locator('.quizPrompt [data-act="read-question"]')
+        check(speaker.count() == 1 and not speaker.inner_text().strip() and speaker.get_attribute('aria-label'),
+              'the question should have an icon-only speaker with an accessible label')
         page.click('[data-act="read-question"]')
         spoken = page.evaluate('testSpeech.spoken.at(-1)')
         check(spoken and spoken['lang'] == 'yue-HK' and spoken['text'], 'Chinese questions should select a Cantonese voice')
@@ -100,7 +107,7 @@ try:
             if n == 0:
                 page.screenshot(path=f'{shots}/03-placement-q1.png')
                 check(page.query_selector('#tbar') is not None, 'placement should show the clock too')
-            answer(page, right=(q['grade'] <= 4))
+            answer(page, right=(q['grade'] <= 4), keep_timer=n == 0)
             if n == 0:
                 check(page.evaluate('testSpeech.cancelled') == 2, 'advancing the quiz should stop reading the previous question')
             n += 1
