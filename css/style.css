@@ -606,7 +606,12 @@ button:disabled { cursor: not-allowed; }
 .pet-octopus .bodyg { animation: pFloat 3.4s var(--d, 0s) ease-in-out infinite; }
 .pet-fox .tail { animation-name: pTailFox; animation-duration: 2.2s; }
 .pet-tiger .tail { animation-duration: 3.2s; }
-.pet-panda .tail, .pet-rabbit .tail { animation: none; }
+.pet-panda .tail, .pet-rabbit .tail, .pet-owl .tail, .pet-penguin .tail { animation: none; }
+.pet-dog .tail { animation-name: pTailFox; animation-duration: 0.9s; }
+.pet-dragon .tail { animation-duration: 3.6s; }
+.pet-dragon .armL, .pet-dragon .armR { animation-duration: 1.6s; }
+.pet-penguin .armL, .pet-penguin .armR { animation-duration: 3.2s; }
+.pet-frog .bodyg { animation: pFloat 2.8s var(--d, 0s) ease-in-out infinite; }
 
 @keyframes pBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.07); } }
 @keyframes pLook { 0%, 100% { transform: translate(0, 0); } 18% { transform: translate(1.8px, -.7px); } 42% { transform: translate(-1.8px, .5px); } 66% { transform: translate(.8px, 1.2px); } 84% { transform: translate(-.6px, -.5px); } }
@@ -653,10 +658,9 @@ button:disabled { cursor: not-allowed; }
 .bud.aura2 .pet { filter: drop-shadow(0 0 9px rgba(255, 190, 40, .95)) drop-shadow(0 0 22px rgba(255, 140, 0, .5)); animation: auraPulse 2.6s ease-in-out infinite; }
 @keyframes auraPulse { 50% { filter: drop-shadow(0 0 12px rgba(255, 200, 60, 1)) drop-shadow(0 0 30px rgba(255, 150, 0, .7)); } }
 .kid .bud.sm { --px: 30px; }
-.bcard .bud { --px: 92px; }
-.bcard.on .bud { --px: 100px; filter: drop-shadow(0 6px 10px rgba(37, 99, 235, .25)); font-size: inherit; }
-.bcard { height: 132px; }
-.bcard .bname { position: absolute; bottom: 6px; left: 0; right: 0; font-size: .74rem; font-weight: 800; color: #36518f; }
+.bcard .bud { --px: 86px; }
+.bcard.on .bud { --px: 92px; filter: drop-shadow(0 6px 10px rgba(37, 99, 235, .25)); font-size: inherit; }
+.bcard { height: 116px; }
 .bcard::after { display: none; }
 
 /* Wrapper that plays reactions */

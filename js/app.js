@@ -28,7 +28,7 @@ let lastResult = null; // what the result screen shows
 let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} };
 
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
-const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄'];
+const AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄', '🐱', '🐶', '🐧', '🐲', '🦉', '🐸'];
 // A buddy is a drawn character (js/pets.js) inside a span. The profile still stores the old emoji as the
 // key, so existing children keep the animal they picked.
 // opts: { hat, stage, sleepy, state } dress it for the stage it has grown to, what it wears and how awake it is.
@@ -457,7 +457,7 @@ function renderWelcome() {
       <div class="field"><span>${esc(t('yourGrade'))}</span>
         ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" aria-pressed="${w.grade === g}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
       <div class="field"><span>${esc(t('pickAvatar'))}</span>
-        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-pressed="${w.avatar === a}">${buddy(a, 'lg')}<span class="bname">${esc(L(bi(...Pets.speciesName(speciesOf(a)))))}</span></button>`).join('')}</div></div>
+        <div class="buddies">${AVATARS.map((a) => `<button class="bcard ${w.avatar === a ? 'on' : ''}" data-act="avatar" data-v="${a}" aria-pressed="${w.avatar === a}">${buddy(a, 'lg')}</button>`).join('')}</div></div>
       <div class="row">
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>

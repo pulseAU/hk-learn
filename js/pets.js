@@ -25,6 +25,14 @@ export const petDefs = () => `<svg width="0" height="0" style="position:absolute
     ['pgRed', '#ff7a7a', '#e53b3b', '#a31b1b'],
     ['pgBlue', '#7fb7ff', '#3b7be8', '#1d4aa5'],
     ['pgDark', '#4a4f5c', '#262a33', '#12141a'],
+    ['pgCat', '#d6dbe6', '#9aa3b8', '#626c82'],
+    ['pgDog', '#f2c78e', '#cf9556', '#8f5a28'],
+    ['pgBrown', '#b27a4a', '#7a4a26', '#4a2a12'],
+    ['pgDrag', '#b4f09a', '#52c866', '#238644'],
+    ['pgDragW', '#8fe6e0', '#3fb8c8', '#1f7d99'],
+    ['pgOwl', '#d9ac75', '#a97240', '#684020'],
+    ['pgOwlDk', '#b98650', '#835028', '#4c2a12'],
+    ['pgFrog', '#c4f77a', '#5fc943', '#2b8426'],
   ].map(([id, a, b, c]) => `<radialGradient id="${id}" cx="40%" cy="30%" r="85%"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}
   ${[
     ['ir-amber', '#ffd77a', '#e0902a', '#7a3d0c'],
@@ -227,9 +235,163 @@ const ANIMALS = {
       ${mouth(100, 124, 8, '#8a5060')}
       ${cheeks(108, 46, '#ff9fc4')}`,
   },
+
+  cat: {
+    name: ['貓咪', 'Cat'],
+    head: { top: 40, cx: 100, hat: { x: 100, y: 48, s: 1 }, face: { x: 100, y: 90, w: 48 }, neck: { y: 134, w: 56 } },
+    tail: () => `<path d="M136,190 C186,204 206,150 174,118" fill="none" stroke="#8d97ad" stroke-width="16" stroke-linecap="round"/>
+      <path d="M136,190 C186,204 206,150 174,118" fill="none" stroke="#4c566b" stroke-width="16" stroke-dasharray="5 15" stroke-dashoffset="6"/>
+      <path d="M136,190 C186,204 206,150 174,118" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="translate(-2 -3)"/>`,
+    body: () => `
+      <ellipse cx="100" cy="150" rx="44" ry="54" fill="url(#pgCat)"/>
+      <ellipse cx="100" cy="162" rx="26" ry="38" fill="url(#pgCream)"/>
+      ${[132, 146, 160].map((y) => `<path d="M58,${y} Q66,${y - 3} 74,${y + 4} M142,${y} Q134,${y - 3} 126,${y + 4}" stroke="#4c566b" stroke-width="3.4" stroke-linecap="round" fill="none" opacity=".7"/>`).join('')}
+      <rect x="68" y="170" width="24" height="32" rx="12" fill="url(#pgCat)"/><rect x="108" y="170" width="24" height="32" rx="12" fill="url(#pgCat)"/>
+      <ellipse cx="80" cy="199" rx="15" ry="9" fill="url(#pgCream)"/><ellipse cx="120" cy="199" rx="15" ry="9" fill="url(#pgCream)"/>
+      <path d="M75,198 L75,203 M81,199 L81,204 M87,198 L87,203 M113,198 L113,203 M119,199 L119,204 M125,198 L125,203" stroke="#b9b0a0" stroke-width="1.3" stroke-linecap="round"/>`,
+    head_: () => `
+      <g class="earL" style="transform-origin:68px 60px"><path d="M48,80 L44,22 Q72,26 90,54Z" fill="url(#pgCat)"/><path d="M56,70 L54,36 Q68,40 80,56Z" fill="url(#pgPink)"/></g>
+      <g class="earR" style="transform-origin:132px 60px"><path d="M152,80 L156,22 Q128,26 110,54Z" fill="url(#pgCat)"/><path d="M144,70 L146,36 Q132,40 120,56Z" fill="url(#pgPink)"/></g>
+      <ellipse cx="100" cy="92" rx="60" ry="50" fill="url(#pgCat)"/>
+      <path d="M100,44 L100,64 M86,46 Q90,56 92,66 M114,46 Q110,56 108,66" stroke="#4c566b" stroke-width="4.6" stroke-linecap="round" fill="none" opacity=".75"/>
+      <path d="M42,88 L58,92 M42,100 L58,100 M158,88 L142,92 M158,100 L142,100" stroke="#4c566b" stroke-width="3.6" stroke-linecap="round" opacity=".6"/>
+      <ellipse cx="100" cy="112" rx="30" ry="21" fill="url(#pgCream)"/>
+      ${gloss(80, 60, 18, 6, 0.45, -12)}
+      ${eye(76, 90, 11, 12, 'green')}${eye(124, 90, 11, 12, 'green')}
+      ${nose(100, 103, 7, 5, '#ee8aa2')}
+      ${mouth(100, 110, 10, '#5a3a40')}
+      ${cheeks(108, 50, '#ff9fb0')}${whisk(112, 30)}`,
+  },
+
+  dog: {
+    name: ['狗仔', 'Puppy'],
+    head: { top: 40, cx: 100, hat: { x: 100, y: 46, s: 1.04 }, face: { x: 100, y: 90, w: 48 }, neck: { y: 134, w: 58 } },
+    tail: () => `<path d="M136,184 C164,184 172,156 160,134" fill="none" stroke="#c4894a" stroke-width="15" stroke-linecap="round"/>
+      <path d="M136,184 C164,184 172,156 160,134" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="4" stroke-linecap="round" transform="translate(-2 -2)"/>`,
+    body: () => `
+      <ellipse cx="100" cy="150" rx="46" ry="54" fill="url(#pgDog)"/>
+      <ellipse cx="100" cy="162" rx="28" ry="38" fill="url(#pgCream)"/>
+      <path d="M62,120 Q80,128 100,124 Q120,128 138,120 L134,134 Q100,142 66,134Z" fill="url(#pgRed)"/><circle cx="100" cy="140" r="5" fill="#ffd23f" stroke="#c88400" stroke-width="1"/>
+      <rect x="66" y="170" width="26" height="32" rx="13" fill="url(#pgDog)"/><rect x="108" y="170" width="26" height="32" rx="13" fill="url(#pgDog)"/>
+      <ellipse cx="79" cy="199" rx="16" ry="9" fill="url(#pgCream)"/><ellipse cx="121" cy="199" rx="16" ry="9" fill="url(#pgCream)"/>
+      <path d="M73,198 L73,203 M79,199 L79,204 M85,198 L85,203 M115,198 L115,203 M121,199 L121,204 M127,198 L127,203" stroke="#b9a58a" stroke-width="1.3" stroke-linecap="round"/>`,
+    head_: () => `
+      <g class="earL" style="transform-origin:62px 60px"><path d="M64,50 C34,48 26,92 38,118 C58,114 70,88 70,60Z" fill="url(#pgBrown)"/><path d="M52,66 C44,80 44,96 48,108" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/></g>
+      <g class="earR" style="transform-origin:138px 60px"><path d="M136,50 C166,48 174,92 162,118 C142,114 130,88 130,60Z" fill="url(#pgBrown)"/></g>
+      <ellipse cx="100" cy="92" rx="55" ry="50" fill="url(#pgDog)"/>
+      <path d="M92,44 Q100,40 108,44 L106,84 Q100,90 94,84Z" fill="url(#pgCream)"/>
+      <ellipse cx="100" cy="114" rx="30" ry="22" fill="url(#pgCream)"/>
+      ${gloss(80, 58, 18, 6, 0.4, -12)}
+      ${eye(76, 88, 10, 11, 'brown')}${eye(124, 88, 10, 11, 'brown')}
+      <circle cx="66" cy="72" r="3.4" fill="#8a5524" opacity=".6"/><circle cx="134" cy="72" r="3.4" fill="#8a5524" opacity=".6"/>
+      ${nose(100, 102, 12, 8)}
+      ${mouth(100, 111, 11, '#3a2218')}
+      ${cheeks(110, 52, '#ff9a8a')}`,
+  },
+
+  penguin: {
+    name: ['企鵝', 'Penguin'],
+    head: { top: 40, cx: 100, hat: { x: 100, y: 46, s: 1.04 }, face: { x: 100, y: 88, w: 46 }, neck: { y: 136, w: 62 } },
+    tail: () => `<path d="M122,198 L150,208 L120,210Z" fill="url(#pgDark)"/>`,
+    body: () => `
+      <ellipse cx="100" cy="150" rx="50" ry="58" fill="url(#pgDark)"/>
+      <ellipse cx="100" cy="160" rx="33" ry="46" fill="url(#pgPandaW)"/>
+      ${gloss(84, 130, 10, 18, 0.35, 8)}
+      <ellipse cx="76" cy="205" rx="20" ry="8" fill="url(#pgFox)"/><ellipse cx="124" cy="205" rx="20" ry="8" fill="url(#pgFox)"/>
+      <path d="M66,206 L66,210 M76,208 L76,212 M86,206 L86,210 M114,206 L114,210 M124,208 L124,212 M134,206 L134,210" stroke="#c35a10" stroke-width="2" stroke-linecap="round"/>
+      <g class="armL" style="transform-origin:56px 118px"><path d="M54,114 C30,130 24,164 32,180 C48,170 58,146 62,122Z" fill="url(#pgDark)"/></g>
+      <g class="armR" style="transform-origin:144px 118px"><path d="M146,114 C170,130 176,164 168,180 C152,170 142,146 138,122Z" fill="url(#pgDark)"/></g>`,
+    head_: () => `
+      <ellipse cx="100" cy="90" rx="56" ry="50" fill="url(#pgDark)"/>
+      ${gloss(78, 58, 20, 7, 0.28, -12)}
+      <ellipse cx="76" cy="98" rx="26" ry="28" fill="url(#pgPandaW)"/><ellipse cx="124" cy="98" rx="26" ry="28" fill="url(#pgPandaW)"/><ellipse cx="100" cy="108" rx="32" ry="22" fill="url(#pgPandaW)"/>
+      ${eye(76, 90, 9, 10, 'dark')}${eye(124, 90, 9, 10, 'dark')}
+      <path d="M84,102 Q100,94 116,102 Q112,118 100,121 Q88,118 84,102Z" fill="url(#pgTiger)"/><path d="M86,105 Q100,110 114,105" fill="none" stroke="#bd5d0a" stroke-width="1.6" stroke-linecap="round"/>${gloss(94, 100, 6, 2.2, 0.6)}
+      ${mouth(100, 123, 8, '#7a3a10')}
+      ${cheeks(110, 56, '#ff9aa8')}`,
+  },
+
+  dragon: {
+    name: ['小龍', 'Dragon'],
+    head: { top: 38, cx: 100, hat: { x: 100, y: 44, s: 0.96 }, face: { x: 100, y: 92, w: 48 }, neck: { y: 136, w: 58 } },
+    tail: () => `<path d="M136,190 C176,206 206,170 188,130" fill="none" stroke="#3aa957" stroke-width="17" stroke-linecap="round"/>
+      <path d="M136,190 C176,206 206,170 188,130" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="4" stroke-linecap="round" transform="translate(-2 -3)"/>
+      <path d="M188,130 L176,112 L202,118Z" fill="url(#pgGold)" stroke="#c98a00" stroke-width="1.2" stroke-linejoin="round"/>
+      ${[[150, 198], [172, 196], [190, 178], [196, 154]].map(([x, y], i) => `<path d="M${x - 5},${y} L${x},${y - 11} L${x + 5},${y}Z" fill="#ffd23f" transform="rotate(${[10, 30, 70, 100][i]} ${x} ${y})"/>`).join('')}`,
+    body: () => `
+      <g class="armL" style="transform-origin:62px 116px"><path d="M60,120 C30,92 14,100 10,70 C34,76 52,84 66,102Z" fill="url(#pgDragW)"/><path d="M50,108 C36,96 24,92 16,82" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/></g>
+      <g class="armR" style="transform-origin:138px 116px"><path d="M140,120 C170,92 186,100 190,70 C166,76 148,84 134,102Z" fill="url(#pgDragW)"/><path d="M150,108 C164,96 176,92 184,82" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/></g>
+      <ellipse cx="100" cy="152" rx="46" ry="54" fill="url(#pgDrag)"/>
+      <ellipse cx="100" cy="162" rx="28" ry="40" fill="url(#pgCream)"/>
+      ${[134, 146, 158, 170, 182].map((y) => `<path d="M76,${y} Q100,${y + 6} 124,${y}" fill="none" stroke="#dccaa8" stroke-width="2.2" stroke-linecap="round"/>`).join('')}
+      <rect x="66" y="172" width="26" height="30" rx="13" fill="url(#pgDrag)"/><rect x="108" y="172" width="26" height="30" rx="13" fill="url(#pgDrag)"/>
+      <ellipse cx="79" cy="200" rx="16" ry="9" fill="url(#pgDrag)"/><ellipse cx="121" cy="200" rx="16" ry="9" fill="url(#pgDrag)"/>
+      ${[70, 79, 88, 112, 121, 130].map((x) => `<path d="M${x},204 L${x},208" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>`).join('')}`,
+    head_: () => `
+      <g class="earL" style="transform-origin:68px 56px"><path d="M62,60 Q48,34 56,16 Q76,30 82,54Z" fill="url(#pgHorn)"/></g>
+      <g class="earR" style="transform-origin:132px 56px"><path d="M138,60 Q152,34 144,16 Q124,30 118,54Z" fill="url(#pgHorn)"/></g>
+      ${[[88, 44], [100, 40], [112, 44]].map(([x, y]) => `<path d="M${x - 5},${y + 6} L${x},${y - 8} L${x + 5},${y + 6}Z" fill="#ffd23f"/>`).join('')}
+      <ellipse cx="100" cy="92" rx="56" ry="49" fill="url(#pgDrag)"/>
+      ${gloss(78, 58, 20, 7, 0.45, -12)}
+      <ellipse cx="100" cy="114" rx="32" ry="22" fill="url(#pgCream)"/>
+      <ellipse cx="91" cy="106" rx="2.8" ry="3.8" fill="#2a7d22"/><ellipse cx="109" cy="106" rx="2.8" ry="3.8" fill="#2a7d22"/>
+      ${eye(74, 86, 11, 12, 'amber')}${eye(126, 86, 11, 12, 'amber')}
+      ${mouth(100, 114, 10, '#1f5a2a')}
+      ${cheeks(108, 52, '#ff9aa8')}`,
+  },
+
+  owl: {
+    name: ['貓頭鷹', 'Owl'],
+    head: { top: 38, cx: 100, hat: { x: 100, y: 44, s: 1 }, face: { x: 100, y: 92, w: 52 }, neck: { y: 138, w: 62 } },
+    tail: () => `<path d="M124,196 L152,206 L122,208Z" fill="url(#pgOwlDk)"/>`,
+    body: () => `
+      <ellipse cx="100" cy="152" rx="50" ry="56" fill="url(#pgOwl)"/>
+      <ellipse cx="100" cy="162" rx="32" ry="42" fill="url(#pgCream)"/>
+      ${[[88, 138], [112, 138], [100, 150], [86, 162], [114, 162], [100, 174], [90, 186], [110, 186]].map(([x, y]) => `<path d="M${x - 8},${y} Q${x},${y + 9} ${x + 8},${y}" fill="none" stroke="#c9a56d" stroke-width="2.4" stroke-linecap="round"/>`).join('')}
+      <g class="armL" style="transform-origin:58px 120px"><path d="M56,116 C28,132 22,172 36,190 C54,180 64,150 64,124Z" fill="url(#pgOwlDk)"/><path d="M38,150 Q46,152 52,148 M38,164 Q46,166 54,162" stroke="#fff" stroke-opacity=".25" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+      <g class="armR" style="transform-origin:142px 120px"><path d="M144,116 C172,132 178,172 164,190 C146,180 136,150 136,124Z" fill="url(#pgOwlDk)"/><path d="M162,150 Q154,152 148,148 M162,164 Q154,166 146,162" stroke="#fff" stroke-opacity=".25" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+      <ellipse cx="78" cy="206" rx="18" ry="7" fill="url(#pgFox)"/><ellipse cx="122" cy="206" rx="18" ry="7" fill="url(#pgFox)"/>
+      <path d="M70,205 L70,210 M78,207 L78,212 M86,205 L86,210 M114,205 L114,210 M122,207 L122,212 M130,205 L130,210" stroke="#c35a10" stroke-width="2" stroke-linecap="round"/>`,
+    head_: () => `
+      <g class="earL" style="transform-origin:62px 60px"><path d="M46,74 L42,24 Q70,26 86,52Z" fill="url(#pgOwlDk)"/></g>
+      <g class="earR" style="transform-origin:138px 60px"><path d="M154,74 L158,24 Q130,26 114,52Z" fill="url(#pgOwlDk)"/></g>
+      <ellipse cx="100" cy="94" rx="60" ry="52" fill="url(#pgOwl)"/>
+      ${gloss(78, 58, 20, 7, 0.35, -12)}
+      <circle cx="74" cy="92" r="30" fill="url(#pgCream)"/><circle cx="126" cy="92" r="30" fill="url(#pgCream)"/>
+      <circle cx="74" cy="92" r="30" fill="none" stroke="#c9a56d" stroke-width="3"/><circle cx="126" cy="92" r="30" fill="none" stroke="#c9a56d" stroke-width="3"/>
+      ${eye(74, 92, 17, 18, 'amber')}${eye(126, 92, 17, 18, 'amber')}
+      <path d="M90,100 Q100,94 110,100 Q106,116 100,120 Q94,116 90,100Z" fill="url(#pgTiger)"/>${gloss(96, 100, 4, 2, 0.6)}
+      ${mouth(100, 122, 7, '#7a3a10')}
+      ${cheeks(114, 56, '#ff9a8a')}`,
+  },
+
+  frog: {
+    name: ['青蛙', 'Frog'],
+    head: { top: 40, cx: 100, hat: { x: 100, y: 52, s: 0.9 }, face: { x: 100, y: 76, w: 56 }, neck: { y: 138, w: 66 } },
+    tail: () => '',
+    body: () => `
+      <ellipse cx="100" cy="152" rx="48" ry="52" fill="url(#pgFrog)"/>
+      <ellipse cx="100" cy="164" rx="32" ry="38" fill="url(#pgCream)"/>
+      ${[[70, 138, 5], [128, 134, 4], [82, 130, 3.2], [118, 146, 3.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2a7d22" opacity=".45"/>`).join('')}
+      <path d="M56,170 C30,164 18,188 28,202 C44,208 64,200 70,186Z" fill="url(#pgFrog)"/><path d="M144,170 C170,164 182,188 172,202 C156,208 136,200 130,186Z" fill="url(#pgFrog)"/>
+      <ellipse cx="34" cy="205" rx="22" ry="8" fill="url(#pgFrog)"/><ellipse cx="166" cy="205" rx="22" ry="8" fill="url(#pgFrog)"/>
+      ${[16, 26, 36, 46, 154, 164, 174, 184].map((x) => `<circle cx="${x}" cy="208" r="3.2" fill="#58c23f"/>`).join('')}
+      <g class="armL" style="transform-origin:64px 130px"><ellipse cx="62" cy="158" rx="11" ry="26" transform="rotate(14 62 158)" fill="url(#pgFrog)"/></g>
+      <g class="armR" style="transform-origin:136px 130px"><ellipse cx="138" cy="158" rx="11" ry="26" transform="rotate(-14 138 158)" fill="url(#pgFrog)"/></g>`,
+    head_: () => `
+      <ellipse cx="100" cy="96" rx="62" ry="44" fill="url(#pgFrog)"/>
+      <g class="earL" style="transform-origin:72px 62px"><circle cx="70" cy="62" r="22" fill="url(#pgFrog)"/></g>
+      <g class="earR" style="transform-origin:128px 62px"><circle cx="130" cy="62" r="22" fill="url(#pgFrog)"/></g>
+      ${gloss(100, 66, 24, 7, 0.3)}
+      ${eye(70, 62, 15, 16, 'brown')}${eye(130, 62, 15, 16, 'brown')}
+      <ellipse cx="93" cy="96" rx="2.4" ry="3.2" fill="#2a7d22"/><ellipse cx="107" cy="96" rx="2.4" ry="3.2" fill="#2a7d22"/>
+      <ellipse cx="100" cy="116" rx="34" ry="18" fill="url(#pgCream)" opacity=".85"/>
+      ${mouth(100, 106, 22, '#1f4a1c')}
+      ${cheeks(106, 54, '#ff8fa6')}`,
+  },
 };
 
-export const SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
+export const SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const speciesName = (id) => ANIMALS[id].name;
 
 // ---- hats and clothes (drawn around 0,0 where the hat meets the head, pointing up) --------------------

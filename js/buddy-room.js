@@ -6,6 +6,12 @@ const GAIT = {
   rabbit: { speed: 43, stride: 25, rise: 10 },
   octopus: { speed: 30, stride: 24, rise: 2 },
   unicorn: { speed: 50, stride: 29, rise: 4 },
+  cat: { speed: 48, stride: 24, rise: 3 },
+  dog: { speed: 52, stride: 26, rise: 4 },
+  penguin: { speed: 30, stride: 20, rise: 4 },
+  dragon: { speed: 40, stride: 26, rise: 3 },
+  owl: { speed: 36, stride: 22, rise: 5 },
+  frog: { speed: 44, stride: 28, rise: 12 },
 };
 
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
