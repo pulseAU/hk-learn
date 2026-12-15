@@ -9,7 +9,7 @@ import { renderVisual } from './visuals.js';
 import * as B from './buddy.js';
 import * as Pets from './pets.js';
 import * as Sfx from './sfx.js';
-import { mountBuddyRoom, roomAnimal } from './buddy-room.js';
+import { mountBuddyRoom } from './buddy-room.js';
 import { bi } from './util.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status, accuracy,
@@ -82,21 +82,20 @@ const BT = {
 };
 const bt = (k, ...a) => L(typeof BT[k] === 'function' ? BT[k](...a) : BT[k]);
 
-// The large room has a side-on animal. The dashboard keeps the compact portrait.
+// The Buddy room and dashboard use the same familiar portrait.
 const sceneHtml = (kind) => {
   const b = S.buddy;
   const r = B.room(b.room);
   const mood = B.mood(b, S.days.last);
   const species = speciesOf(S.profile.avatar);
-  const sleepy = mood === 'sleepy';
   const big = kind === 'big';
   const petLabel = esc(L(bi(...Pets.speciesName(species))));
   const petButton = (art) => `<button class="sceneBud petwrap" data-act="cheer" aria-label="${petLabel}">${art}<span class="pfx"></span></button>`;
   return `<div class="scene ${kind} room-${r.id} mood-${mood}" ${big ? `data-room-animal="${species}"` : ''}>
     ${Pets.roomSvg(r.id, big)}
     ${big ? `<div class="roomShadow" aria-hidden="true"></div>
-      <div class="roomActor" style="--room-size:${Math.round(176 * B.STAGES[b.stage].scale)}px">
-        ${petButton(roomAnimal(species, { hat: Pets.roomHat(b.hat), scarf: b.stage > 0, sleepy }))}
+      <div class="roomActor" style="--room-size:${Math.round(170 * B.STAGES[b.stage].scale)}px">
+        ${petButton(myBuddy('xl'))}
       </div>
       <button class="roomPause" type="button" aria-pressed="false">${esc(L(bi('暫停走動', 'Pause movement')))}</button>` : petButton(myBuddy('xl'))}
   </div>`;
@@ -905,18 +904,15 @@ function playEat(id) {
   Sfx.eat();
   const wrap = sc.querySelector('.sceneBud');
   roomMotion?.hold(1900);
-  const pet = sc.querySelector('.roomAnimal');
-  if (pet) { pet.classList.add('roomNibble'); setTimeout(() => pet.classList.remove('roomNibble'), 1300); }
-  const f = document.createElement('div');
+  const pet = sc.querySelector('.pet');
+  if (pet) {
+    const idle = pet.classList.contains('s-sleepy') ? 's-sleepy' : 's-idle';
+    pet.classList.replace(idle, 's-eat');
+    setTimeout(() => pet.classList.replace('s-eat', idle), 1300);
+  }
+  const f = document.createElement('span');
   f.className = 'flyfood';
   f.innerHTML = Pets.foodIcon(id);
-  const mouth = wrap.querySelector('[data-room-mouth]');
-  if (mouth) {
-    const target = mouth.getBoundingClientRect();
-    const bounds = wrap.getBoundingClientRect();
-    f.style.left = `${100 * (target.x + target.width / 2 - bounds.x) / bounds.width}%`;
-    f.style.top = `${100 * (target.y + target.height / 2 - bounds.y) / bounds.height}%`;
-  }
   wrap.appendChild(f);
   setTimeout(() => f.remove(), 1100);
   setTimeout(() => { react(wrap, 'ok'); burst(wrap, 6, 0.9, 'heart'); }, 900);

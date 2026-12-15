@@ -258,14 +258,6 @@ export const hatIcon = (id) => {
   return `<svg class="hatIcon" viewBox="${view}" aria-hidden="true">${body}</svg>`;
 };
 
-// Hats use the same artwork in the shop, portrait and walking profile.
-export function roomHat(id) {
-  if (!HAT_ART[id]) return '';
-  if (id === 'shades') return '<path d="M3 -2L-15 -6" stroke="#262a33" stroke-width="2"/><rect x="3" y="-7" width="17" height="13" rx="4" fill="url(#pgGlass)"/>';
-  const y = id === 'phones' ? -7 : -17;
-  return `<g transform="translate(-6 ${y}) scale(.54)">${HAT_ART[id]()}</g>`;
-}
-
 // ---- clothes that come with growing up ---------------------------------------------------------------------
 
 const stageGear = (stage, neck) => {

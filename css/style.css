@@ -953,11 +953,8 @@ button:disabled { cursor: not-allowed; }
   .topNav .navBtn { flex: none; padding-inline: 14px; }
 }
 
-/* The room floor and the walking rig share their depth and contact shadow. */
-.scene.big {
-  height: clamp(250px, 51vw, 320px);
-  isolation: isolate;
-}
+/* Keep the original Buddy artwork on the moving room floor. */
+.scene.big { isolation: isolate; }
 .scene.big .roomActor {
   position: absolute;
   left: 53%;
@@ -968,13 +965,15 @@ button:disabled { cursor: not-allowed; }
   z-index: 1;
 }
 .scene.big .sceneBud { width: 100%; margin: 0; display: block; }
-.roomAnimal { display: block; width: 100%; overflow: visible; }
-.roomEye { animation: roomBlink 5.2s ease-in-out infinite; }
-.roomClosedEye { display: none; }
-.roomSleepy:not(.roomWalking) .roomEye { display: none; }
-.roomSleepy:not(.roomWalking) .roomClosedEye { display: inline; }
-.roomEar { transform-origin: -8px -13px; animation: roomEar 6s ease-in-out infinite; }
-.roomSleepy .roomEar { animation: none; }
+.scene.big .roomActor .bud {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 94%;
+  transform: translateY(var(--room-step, 0px)) rotate(var(--room-lean, 0deg));
+  transition: transform 110ms ease-out;
+}
+.scene.big .roomActor .pet { width: 100%; }
+.scene.big .roomActor .shd { display: none; }
 .scene.big .roomShadow {
   position: absolute;
   left: 53%;
@@ -998,14 +997,10 @@ button:disabled { cursor: not-allowed; }
   z-index: 2;
 }
 .roomPause[aria-pressed="true"] { background: #fff; color: #152b43; }
-.scene.big .flyfood { left: 46%; top: 43%; bottom: auto; pointer-events: none; animation-name: roomFood; }
+.scene.big .flyfood { left: 50%; top: 53%; bottom: auto; pointer-events: none; animation-name: roomFood; }
 @keyframes roomFood {
   0% { opacity: 0; transform: translate(calc(-50% - 58px), calc(-50% + 28px)) scale(.9); }
   36% { opacity: 1; }
   75% { opacity: 1; transform: translate(-50%, -50%) scale(.75); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
 }
-.roomNibble { animation: roomNibble .27s .57s 3 ease-in-out; transform-origin: 50% 89%; }
-@keyframes roomBlink { 0%, 74%, 79%, 89%, 94%, 100% { transform: scaleY(1); } 77%, 92% { transform: scaleY(.1); } }
-@keyframes roomEar { 0%, 68%, 82%, 100% { transform: rotate(0); } 73% { transform: rotate(-8deg); } 77% { transform: rotate(4deg); } }
-@keyframes roomNibble { 50% { transform: translateY(3px) rotate(2deg); } }
