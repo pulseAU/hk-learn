@@ -1085,3 +1085,15 @@ button:disabled { cursor: not-allowed; }
 .quiz .quizPrompt .qtext { align-self: center; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .quizSpeechStatus { margin: 0 0 8px; color: var(--muted); }
 .quizSpeechStatus:empty { margin: 0; }
+
+/* Each buddy has a separate position and shadow on the same room floor. */
+.scene.big .roomMember { position: absolute; inset: 0; pointer-events: none; }
+.scene.big .roomMember .roomActor { width: min(var(--room-size), var(--room-width, 44%)); }
+.scene.big .roomMember .roomShadow { width: min(94px, calc(var(--room-width, 44%) * .68)); }
+.scene.big .roomMember .sceneBud { pointer-events: auto; }
+.btabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.btabs button { min-height: 44px; font-size: .87rem; }
+.companionShop .item { min-width: 0; }
+.companionShop .price { max-width: 100%; text-align: center; }
+.companionShop .item .bud { width: min(100%, 70px); }
+.companionShop .item .pet { width: 100%; }

@@ -53,7 +53,10 @@ const BT = {
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
-  tabs: { food: bi('食物', 'Food'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  tabs: { food: bi('食物', 'Food'), companions: bi('夥伴', 'Buddies'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more buddies. They’ll share your buddy’s room.'),
+  mainBuddy: bi('主要夥伴', 'Main buddy'),
+  roomBuddy: bi('同住夥伴', 'In your room'),
   happy: bi('精神飽滿', 'Happy'),
   hungry: bi('想食小食', 'Fancies a snack'),
   sleepy: bi('睏睏的，等你回來', 'Sleepy, waiting for you'),
@@ -84,21 +87,31 @@ const BT = {
 };
 const bt = (k, ...a) => L(typeof BT[k] === 'function' ? BT[k](...a) : BT[k]);
 
-// The Buddy room and dashboard use the same familiar portrait.
+const buddyName = (species) => L(bi(...Pets.speciesName(species)));
+
+// The dashboard shows the main buddy. The Buddy page adds the companions to its room.
 const sceneHtml = (kind) => {
   const b = S.buddy;
   const r = B.room(b.room);
   const mood = B.mood(b, S.days.last);
-  const species = speciesOf(S.profile.avatar);
+  const main = speciesOf(S.profile.avatar);
   const big = kind === 'big';
-  const petLabel = esc(L(bi(...Pets.speciesName(species))));
-  const petButton = (art) => `<button class="sceneBud petwrap" data-act="cheer" aria-label="${petLabel}">${art}<span class="pfx"></span></button>`;
-  return `<div class="scene ${kind} room-${r.id} mood-${mood}" ${big ? `data-room-animal="${species}"` : ''}>
-    ${Pets.roomSvg(r.id, big)}
-    ${big ? `<div class="roomShadow" aria-hidden="true"></div>
-      <div class="roomActor" style="--room-size:${Math.round(170 * B.STAGES[b.stage].scale)}px">
-        ${petButton(myBuddy('xl'))}
-      </div>` : petButton(myBuddy('xl'))}
+  const petButton = (species, art) => `<button class="sceneBud petwrap" data-act="cheer" aria-label="${esc(buddyName(species))}">${art}<span class="pfx"></span></button>`;
+  const companions = big ? b.companions.filter((species) => species !== main) : [];
+  const count = 1 + companions.length;
+  const portrait = (species, extra) => buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra);
+  const members = big ? [main, ...companions].map((species, i) => {
+    const isMain = i === 0;
+    const size = isMain ? Math.round(170 * B.STAGES[b.stage].scale) : 113;
+    return `<div class="roomMember" data-room-member="${isMain ? 'main' : species}" data-room-species="${species}">
+      <div class="roomShadow" aria-hidden="true"></div>
+      <div class="roomActor" style="--room-size:${size}px">
+        ${petButton(species, isMain ? myBuddy('xl') : portrait(species, 'xl'))}
+      </div>
+    </div>`;
+  }).join('') : petButton(main, myBuddy('xl'));
+  return `<div class="scene ${kind} room-${r.id} mood-${mood}" ${big ? `data-buddy-room style="--room-width:${count === 1 ? 44 : 79 / (count <= 3 ? count : Math.ceil(count / 2))}%"` : ''}>
+    ${Pets.roomSvg(r.id, big)}${members}
   </div>`;
 };
 
@@ -350,7 +363,7 @@ function shell(inner, cls = '') {
       </div>
     </header>
     <main class="screen ${cls}">${inner}</main>`;
-  const scene = app.querySelector('[data-room-animal]');
+  const scene = app.querySelector('[data-buddy-room]');
   if (scene) {
     roomMotion = mountBuddyRoom(scene, previousRoom);
     roomMotion.owner = S.profile;
@@ -950,6 +963,18 @@ function renderBuddy() {
         <span class="ie">${Pets.foodIcon(f.id)}</span><b>${esc(L(f.name))}</b>
         <small>💪 +${f.power}</small>${price(f.cost, b.coins >= f.cost)}
       </button>`).join('')}</div>`;
+  } else if (tab === 'companions') {
+    const main = speciesOf(S.profile.avatar);
+    body = `<p class="muted tiny">${esc(bt('companionsNote'))}</p><div class="shop companionShop">${Pets.SPECIES.map((species, i) => {
+      const owned = species === main || b.companions.includes(species);
+      const canBuy = b.coins >= B.COMPANION_COST;
+      const name = buddyName(species);
+      const details = owned ? `<span class="price own">${esc(bt(species === main ? 'mainBuddy' : 'roomBuddy'))}</span>`
+        : `${price(B.COMPANION_COST, canBuy)}${canBuy ? '' : `<small>${esc(bt('short', B.COMPANION_COST - b.coins))}</small>`}`;
+      const content = `${buddy(AVATARS[i], 'md')}<b>${esc(name)}</b>${details}`;
+      return owned ? `<div class="item on">${content}</div>`
+        : `<button type="button" class="item ${canBuy ? '' : 'cant'}" data-act="buy-companion" data-id="${species}" ${canBuy ? '' : 'disabled'}>${content}</button>`;
+    }).join('')}</div>`;
   } else if (tab === 'hats') {
     body = `<div class="shop">${B.HATS.map((h) => {
       const own = b.own.includes(h.id), on = b.hat === h.id;
@@ -986,7 +1011,7 @@ function renderBuddy() {
     <button class="btn soft clawBanner" data-act="go-claw"><b>${esc(L(BT.claw))}</b><small>${esc(L(bi(`${B.CLAW_COST} 金幣夾一次，夾到有獎`, `${B.CLAW_COST} coins a try. Win plush pals!`)))}</small></button>
     <section class="card buddyCard">
       ${sceneHtml('big')}
-      <p class="moodline">${mood === 'sleepy' ? '💤 ' : mood === 'hungry' ? '🍽️ ' : '😊 '}${esc(bt(mood))}</p>
+      <p class="moodline">${b.companions.some((id) => id !== speciesOf(S.profile.avatar)) ? `${esc(bt('mainBuddy'))} · ` : ''}${mood === 'sleepy' ? '💤 ' : mood === 'hungry' ? '🍽️ ' : '😊 '}${esc(bt(mood))}</p>
       ${ui.welcomeBack ? `<p class="coinline">${esc(bt('welcomeBack'))}</p>` : ''}
       <div class="bstats">
         <span><small>${esc(bt('stage'))}</small><b>${esc(L(stage.name))}</b></span>
@@ -1220,11 +1245,23 @@ app.addEventListener('click', (ev) => {
     case 'drill': return startSession('practice', el.dataset.id);
     case 'drill-again': return startSession('practice', el.dataset.id);
     case 'subject': if (SUBJECTS[el.dataset.id]) { S.subject = el.dataset.id; persist(); ui.stage = {}; } return route();
-    case 'cheer': roomMotion?.hold(1100); react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
+    case 'cheer': roomMotion?.hold(1100, el.closest('[data-room-member]')?.dataset.roomMember); react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
     case 'go-claw': ui.clawWelcome = false; return go('#claw');
     case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
+    case 'buy-companion': {
+      const result = B.buyCompanion(S.buddy, el.dataset.id, speciesOf(S.profile.avatar));
+      if (!result.ok) return;
+      S.buddy = result.b;
+      persist();
+      renderBuddy();
+      Sfx.streak();
+      const newBuddy = app.querySelector(`[data-room-member="${el.dataset.id}"] .sceneBud`);
+      roomMotion?.hold(1100, el.dataset.id);
+      react(newBuddy, 'ok');
+      return;
+    }
     case 'buy-food': {
       const f = B.food(el.dataset.id);
       const r = B.feed(S.buddy, el.dataset.id);

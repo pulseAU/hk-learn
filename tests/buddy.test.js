@@ -73,6 +73,24 @@ for (const list of [B.FOODS, B.HATS, B.ROOMS]) {
 }
 check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 5, 'normalise fills gaps');
 
+// Older profiles keep their room, outfit and progress when adding new buddies.
+{
+  const old = B.normalise({ coins: 2 * B.COMPANION_COST, room: 'beach', hat: 'cap', stage: 1 });
+  check(old.companions.length === 0, 'older profiles start without companions');
+  const first = B.buyCompanion(old, 'fox', 'panda');
+  const second = B.buyCompanion(first.b, 'frog', 'panda');
+  check(first.ok && second.ok && second.b.companions.join(',') === 'fox,frog', 'the room can collect multiple different companions');
+  check(second.b.coins === 0 && second.b.room === 'beach' && second.b.hat === 'cap' && second.b.stage === 1,
+    'buying companions charges coins and preserves the main buddy and room');
+  check(old.companions.length === 0 && old.coins === 2 * B.COMPANION_COST, 'buying does not mutate the previous state');
+  check(B.buyCompanion(first.b, 'fox', 'panda').reason === 'owned', 'a purchase cannot charge twice for the same animal');
+  check(B.buyCompanion(first.b, 'panda', 'panda').reason === 'owned', 'the main buddy is already owned');
+  check(B.buyCompanion(second.b, 'dog', 'panda').reason === 'coins', 'buying requires sufficient coins');
+  check(B.buyCompanion(first.b, 'unknown', 'panda').reason === 'unknown', 'invalid species cannot be bought');
+  check(B.normalise({ companions: ['fox', 'fox', 'unknown'] }).companions.join(',') === 'fox',
+    'saved companions are validated without duplicating them');
+}
+
 // claw machine: a free try first, then 6 coins; a win pays the toy's value and joins the collection
 {
   const c = B.newBuddy();

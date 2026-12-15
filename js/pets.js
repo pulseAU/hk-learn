@@ -391,7 +391,7 @@ const ANIMALS = {
   },
 };
 
-export const SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
+export { BUDDY_SPECIES as SPECIES } from './buddy.js';
 export const speciesName = (id) => ANIMALS[id].name;
 
 // ---- hats and clothes (drawn around 0,0 where the hat meets the head, pointing up) --------------------

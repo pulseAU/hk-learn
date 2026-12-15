@@ -43,10 +43,26 @@ export const ROOMS = [
   { id: 'city', cost: 70, name: bi('夜景', 'City night'), bg: 'linear-gradient(180deg,#141b3f 0%,#2a3a7a 60%,#3b4d94 100%)', decor: ['🌃', '🌙', '✨'] },
 ];
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', toys: [], clawFree: 1, clawPlays: 0 });
+export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
+export const COMPANION_COST = 30;
+
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], toys: [], clawFree: 1, clawPlays: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
-export const normalise = (b) => ({ ...newBuddy(), ...(b || {}), own: [...((b && b.own) || [])], toys: [...((b && b.toys) || [])] });
+export const normalise = (b) => ({
+  ...newBuddy(), ...b,
+  own: [...(b?.own || [])],
+  toys: [...(b?.toys || [])],
+  companions: Array.isArray(b?.companions) ? [...new Set(b.companions.filter((id) => BUDDY_SPECIES.includes(id)))] : [],
+});
+
+export function buyCompanion(b, id, main) {
+  if (!BUDDY_SPECIES.includes(id)) return { b, ok: false, reason: 'unknown' };
+  const owned = b.companions || [];
+  if (id === main || owned.includes(id)) return { b, ok: false, reason: 'owned' };
+  if (b.coins < COMPANION_COST) return { b, ok: false, reason: 'coins' };
+  return { ok: true, b: { ...b, coins: b.coins - COMPANION_COST, companions: [...owned, id] } };
+}
 
 const find = (list, id) => list.find((x) => x.id === id);
 export const food = (id) => find(FOODS, id);
