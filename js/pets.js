@@ -123,20 +123,20 @@ const ANIMALS = {
     tail: () => `<path d="M138,188 C184,196 204,152 178,118" fill="none" stroke="#f39a24" stroke-width="17" stroke-linecap="round"/>
       <path d="M138,188 C184,196 204,152 178,118" fill="none" stroke="#2b1608" stroke-width="17" stroke-dasharray="5 13" stroke-dashoffset="4"/>
       <path d="M178,118 L176,122" stroke="#2b1608" stroke-width="17" stroke-linecap="round"/>`,
-    body: () => `
-      <clipPath id="tgBody"><ellipse cx="100" cy="150" rx="47" ry="55"/></clipPath>
+    body: (key) => `
+      <clipPath id="${key}-body"><ellipse cx="100" cy="150" rx="47" ry="55"/></clipPath>
       <ellipse cx="100" cy="150" rx="47" ry="55" fill="url(#pgTiger)"/>
-      <g clip-path="url(#tgBody)"><ellipse cx="100" cy="166" rx="26" ry="42" fill="url(#pgCream)"/>
+      <g clip-path="url(#${key}-body)"><ellipse cx="100" cy="166" rx="26" ry="42" fill="url(#pgCream)"/>
         ${[122, 140, 158, 176].map((y) => `<path d="M48,${y} Q62,${y - 4} 74,${y + 6} Q60,${y + 8} 48,${y + 10}Z M152,${y} Q138,${y - 4} 126,${y + 6} Q140,${y + 8} 152,${y + 10}Z" fill="#2b1608"/>`).join('')}</g>
       <ellipse cx="72" cy="196" rx="22" ry="14" fill="url(#pgTiger)"/><ellipse cx="128" cy="196" rx="22" ry="14" fill="url(#pgTiger)"/>
       ${[64, 72, 80, 120, 128, 136].map((x) => `<path d="M${x},200 L${x},205" stroke="#a45a10" stroke-width="2" stroke-linecap="round"/>`).join('')}
       <path d="M60,186 L66,192 M138,186 L132,192" stroke="#2b1608" stroke-width="4" stroke-linecap="round"/>`,
-    head_: () => `
+    head_: (key) => `
       <g class="earL" style="transform-origin:62px 58px"><circle cx="58" cy="50" r="18" fill="url(#pgTiger)"/><circle cx="58" cy="52" r="9" fill="url(#pgCream)"/></g>
       <g class="earR" style="transform-origin:138px 58px"><circle cx="142" cy="50" r="18" fill="url(#pgTiger)"/><circle cx="142" cy="52" r="9" fill="url(#pgCream)"/></g>
-      <clipPath id="tgHead"><ellipse cx="100" cy="90" rx="59" ry="51"/></clipPath>
+      <clipPath id="${key}-head"><ellipse cx="100" cy="90" rx="59" ry="51"/></clipPath>
       <ellipse cx="100" cy="90" rx="59" ry="51" fill="url(#pgTiger)"/>
-      <g clip-path="url(#tgHead)">
+      <g clip-path="url(#${key}-head)">
         <ellipse cx="62" cy="112" rx="26" ry="18" fill="url(#pgCream)"/><ellipse cx="138" cy="112" rx="26" ry="18" fill="url(#pgCream)"/>
         <path d="M100,38 L100,62 M84,40 Q88,52 90,64 M116,40 Q112,52 110,64" stroke="#2b1608" stroke-width="5.5" stroke-linecap="round" fill="none"/>
         <path d="M38,82 L58,88 M36,96 L56,98 M40,110 L58,108 M162,82 L142,88 M164,96 L144,98 M160,110 L142,108" stroke="#2b1608" stroke-width="4.6" stroke-linecap="round"/>
@@ -258,6 +258,14 @@ export const hatIcon = (id) => {
   return `<svg class="hatIcon" viewBox="${view}" aria-hidden="true">${body}</svg>`;
 };
 
+// Hats use the same artwork in the shop, portrait and walking profile.
+export function roomHat(id) {
+  if (!HAT_ART[id]) return '';
+  if (id === 'shades') return '<path d="M3 -2L-15 -6" stroke="#262a33" stroke-width="2"/><rect x="3" y="-7" width="17" height="13" rx="4" fill="url(#pgGlass)"/>';
+  const y = id === 'phones' ? -7 : -17;
+  return `<g transform="translate(-6 ${y}) scale(.54)">${HAT_ART[id]()}</g>`;
+}
+
 // ---- clothes that come with growing up ---------------------------------------------------------------------
 
 const stageGear = (stage, neck) => {
@@ -272,6 +280,8 @@ const stageGear = (stage, neck) => {
 
 // ---- the whole pet ------------------------------------------------------------------------------------------
 
+let portraitId = 0;
+
 /**
  * @param {string} id species id
  * @param {{hat?: string|null, stage?: number, state?: string, delay?: number}} o
@@ -281,6 +291,7 @@ export function petSvg(id, o = {}) {
   const stage = o.stage || 0;
   const h = a.head;
   const gear = stageGear(stage, h.neck);
+  const key = `pet-${++portraitId}`;
   let hat = '';
   if (o.hat && HAT_ART[o.hat]) {
     if (o.hat === 'shades') hat = `<g class="hatg" transform="translate(${h.face.x} ${h.face.y})">${HAT_ART.shades(h.face.w)}</g>`;
@@ -290,8 +301,8 @@ export function petSvg(id, o = {}) {
   const bits = `<ellipse class="shd" cx="100" cy="208" rx="${58 + stage * 2}" ry="8" fill="url(#pgShadow)"/>
     ${gear.back ? `<g class="gearback">${gear.back}</g>` : ''}
     <g class="tail" style="transform-origin:132px 186px">${a.tail()}</g>
-    <g class="bodyg" style="transform-origin:100px 206px">${a.body()}${gear.front}
-      <g class="headg" style="transform-origin:100px 124px">${a.head_()}${hat}</g></g>`;
+    <g class="bodyg" style="transform-origin:100px 206px">${a.body(key)}${gear.front}
+      <g class="headg" style="transform-origin:100px 124px">${a.head_(key)}${hat}</g></g>`;
   const stars = stage >= 3 ? `<g class="halo"><path d="M30,40 l3,7 7,1 -5,5 1.5,7 -6.5,-3.5 -6.5,3.5 1.5,-7 -5,-5 7,-1z" fill="#ffd23f"/><path d="M172,52 l2.4,5.6 5.6,.8 -4,4 1,5.6 -5,-2.8 -5,2.8 1,-5.6 -4,-4 5.6,-.8z" fill="#ffd23f"/></g>` : '';
   return `<svg class="pet pet-${id} s-${o.state || 'idle'}" viewBox="0 0 200 220" role="img" aria-label="${a.name[1]}" style="--d:${o.delay || 0}s">${stars}${bits}</svg>`;
 }
@@ -367,4 +378,4 @@ const ROOM_ART = {
 };
 
 export const ROOM_IDS = Object.keys(ROOM_ART);
-export const roomSvg = (id) => `<svg class="roomsvg" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(ROOM_ART[id] || ROOM_ART.meadow)()}</svg>`;
+export const roomSvg = (id, floorAligned = false) => `<svg class="roomsvg" viewBox="0 0 320 200" preserveAspectRatio="xMidY${floorAligned ? 'Max' : 'Mid'} slice" aria-hidden="true">${(ROOM_ART[id] || ROOM_ART.meadow)()}</svg>`;
