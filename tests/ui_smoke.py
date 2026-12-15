@@ -82,6 +82,18 @@ try:
 
         page.fill('#name', 'Ming')
         page.click('[data-act="grade"][data-v="4"]')
+        page.set_viewport_size({'width': 320, 'height': 568})
+        fox = page.locator('[data-act="avatar"][data-v="🦊"]')
+        fox.scroll_into_view_if_needed()
+        before = page.evaluate('window.scrollY')
+        fox_handle = fox.element_handle()
+        fox.tap()
+        check(before > 0 and page.evaluate('window.scrollY') == before,
+              'selecting a buddy should keep the scrolled profile form in place')
+        check(fox.get_attribute('aria-pressed') == 'true'
+              and fox_handle.evaluate('(el) => el.isConnected') and page.input_value('#name') == 'Ming',
+              'selecting a buddy should update the same control and preserve the form')
+        page.set_viewport_size({'width': 390, 'height': 844})
         page.click('[data-act="welcome-go"]')
         leave_claw(page)
         page.screenshot(path=f'{shots}/02-home.png', full_page=True)

@@ -1177,14 +1177,18 @@ app.addEventListener('click', (ev) => {
       persist();
       return route();
     case 'grade': case 'avatar':
-      if (act === 'grade') w.grade = Number(el.dataset.v);
-      else w.avatar = el.dataset.v;
-      { // Redrawing the form scrolls to the top, so put the page back where the child was.
-        const y = window.scrollY;
-        renderWelcome();
-        window.scrollTo(0, y);
-        app.querySelector(`[data-act="${act}"][aria-pressed="true"]`)?.focus({ preventScroll: true });
+      if (act === 'grade') {
+        w.grade = Number(el.dataset.v);
+        app.querySelector('[data-act="welcome-go"]').disabled = false;
+      } else {
+        w.avatar = el.dataset.v;
       }
+      // Update the form in place so the selection keeps its scroll position and focus.
+      app.querySelectorAll(`[data-act="${act}"]`).forEach((button) => {
+        const selected = button === el;
+        button.classList.toggle('on', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
       return;
     case 'welcome-go': {
       const name = (document.getElementById('name').value || '').trim();
