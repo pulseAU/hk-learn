@@ -49,10 +49,26 @@ def answer(page, right):
         page.click(f'.choice[data-id="{want[0]["id"]}"]')
     page.click('[data-act="check"]')
 
+SPEECH_STUB = """
+window.SpeechSynthesisUtterance = class {
+    constructor(text) { this.text = text; }
+};
+window.testSpeech = { spoken: [], cancelled: 0 };
+Object.defineProperty(window, 'speechSynthesis', { value: {
+    getVoices: () => [{lang: 'yue-HK'}, {lang: 'en-GB'}],
+    speak: (utterance) => {
+        testSpeech.spoken.push({text: utterance.text, lang: utterance.lang});
+        utterance.onstart();
+    },
+    cancel: () => { testSpeech.cancelled++; }
+} });
+"""
+
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH', '/usr/bin/google-chrome'), headless=True, args=['--no-sandbox'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.add_init_script(SPEECH_STUB)
         page = ctx.new_page()
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -70,7 +86,13 @@ try:
         page.set_viewport_size({'width': 320, 'height': 568})
         page.click('[data-act="start-placement"]')
         page.wait_for_selector('.qcard')
-        check_quiz_controls(page, 'unsure', 'check')
+        check_quiz_controls(page, 'unsure', 'check', 'read-question')
+        page.click('[data-act="read-question"]')
+        spoken = page.evaluate('testSpeech.spoken.at(-1)')
+        check(spoken and spoken['lang'] == 'yue-HK' and spoken['text'], 'Chinese questions should select a Cantonese voice')
+        page.click('[data-act="read-question"]')
+        check(page.evaluate('testSpeech.cancelled') == 1, 'pressing Stop reading should cancel the current question')
+        page.click('[data-act="read-question"]')
         n = 0
         while True:
             q = page.evaluate('window.__hk.q')
@@ -79,6 +101,8 @@ try:
                 page.screenshot(path=f'{shots}/03-placement-q1.png')
                 check(page.query_selector('#tbar') is not None, 'placement should show the clock too')
             answer(page, right=(q['grade'] <= 4))
+            if n == 0:
+                check(page.evaluate('testSpeech.cancelled') == 2, 'advancing the quiz should stop reading the previous question')
             n += 1
             check(n < 25, 'placement ran too long')
             if n >= 25: break

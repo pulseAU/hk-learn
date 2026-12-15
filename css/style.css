@@ -1073,3 +1073,25 @@ button:disabled { cursor: not-allowed; }
   .quiz .vis > svg { max-width: 100%; max-height: clamp(72px, 19dvh, 132px); }
   .quiz .panel.ok .celebrate { width: 66px; margin-top: 0; }
 }
+
+/* Read aloud stays with the quiz controls above the scrolling question. */
+.qhead .meta { align-items: center; }
+.qhead .skillname { min-width: 0; overflow-wrap: anywhere; }
+.qRead {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--blue);
+  font-size: .79rem;
+  font-weight: 700;
+}
+.qRead svg { flex: none; }
+.quizSpeechStatus { margin: 3px 0 0; color: var(--muted); }
+.quizSpeechStatus:empty { margin: 0; }

@@ -17,6 +17,8 @@ import {
   STICKERS, nextSticker, touchDay, recurringSlips, focusSkills, bandGuide, dseGuide,
 } from './engine.js';
 
+import { questionVoice, speechText } from './question-speech.js';
+
 const app = document.getElementById('app');
 let S = load();
 setLang(S.lang);
@@ -250,7 +252,7 @@ let lastTick = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 400);
   lastTick = now;
-  if (!session || !clockShown() || document.hidden) return;
+  if (!session || !clockShown() || document.hidden || questionReading?.started) return;
   ui.q.ms += dt;
   paintTimer();
 }, 100);
@@ -260,6 +262,61 @@ const label = (zh, en) => esc(L(bi(zh, en)));
 const soundIcon = () => Sfx.isOn()
   ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   : '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+const speech = window.speechSynthesis;
+const canRead = !!speech && typeof window.SpeechSynthesisUtterance === 'function';
+let questionReading = null;
+const readIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7m2.6-9a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const stopIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+const readLabel = () => questionReading ? t('stopReading') : t('readAloud');
+
+function readButtonContent() {
+  return `${questionReading ? stopIcon : readIcon}<span>${esc(readLabel())}</span>`;
+}
+
+function paintSpeechButton() {
+  const button = app.querySelector('[data-act="read-question"]');
+  if (button) button.innerHTML = readButtonContent();
+}
+
+function stopQuestionReading() {
+  if (!questionReading) return;
+  questionReading = null;
+  speech.cancel();
+  paintSpeechButton();
+}
+
+function readQuestion() {
+  if (questionReading) return stopQuestionReading();
+  if (!canRead || ui.q?.phase !== 'answer') return;
+  const status = app.querySelector('.quizSpeechStatus');
+  if (status) status.textContent = '';
+  const text = L(ui.q.q.text);
+  const { chinese, lang, voice } = questionVoice(text, getLang(), speech.getVoices());
+  const utterance = new SpeechSynthesisUtterance(speechText(text, chinese));
+  utterance.lang = lang;
+  if (voice) utterance.voice = voice;
+  utterance.rate = 0.9;
+  const request = { question: ui.q.q, utterance, started: false };
+  questionReading = request;
+  utterance.onstart = () => { if (questionReading === request) request.started = true; };
+  const finish = (error) => {
+    if (questionReading !== request) return;
+    questionReading = null;
+    paintSpeechButton();
+    if (error) {
+      const currentStatus = app.querySelector('.quizSpeechStatus');
+      if (currentStatus) currentStatus.textContent = t('readUnavailable');
+    }
+  };
+  utterance.onend = () => finish(false);
+  utterance.onerror = () => finish(true);
+  paintSpeechButton();
+  try { speech.speak(utterance); } catch { finish(true); }
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopQuestionReading(); });
+window.addEventListener('pagehide', stopQuestionReading);
 
 // Buttons along the banner. They reuse the same actions as the buttons on the home screen.
 function topNav() {
@@ -321,6 +378,7 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
+  stopQuestionReading();
   if (clawCtl) { clawCtl.dispose?.(); clawCtl = null; }
   ui.enter = true;
   floaters();
@@ -540,6 +598,7 @@ function drawQuestion() {
   const pct = Math.min(100, Math.round((e.asked / Math.max(1, e.estimatedTotal)) * 100));
   const skill = SKILL_BY_ID[q.skillId];
   const answering = st.phase === 'answer';
+  if (!answering || questionReading?.question !== q) stopQuestionReading();
   const canCheck = q.kind === 'number' ? st.typed !== '' && st.typed !== '.' : st.picked !== null;
 
   let answerArea;
@@ -583,7 +642,10 @@ function drawQuestion() {
   shell(`
     <div class="qhead">
       <div class="bar" role="progressbar" aria-label="${label('練習進度', 'Round progress')}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
+      <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span>
+        ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question">${readButtonContent()}</button>` : ''}
+      </div>
+      <p class="quizSpeechStatus tiny" role="status"></p>
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
@@ -1161,6 +1223,7 @@ app.addEventListener('click', (ev) => {
       return drawQuestion();
     }
     case 'check': return evaluate();
+    case 'read-question': return readQuestion();
     case 'unsure': return evaluate(true);
     case 'retry': ui.q.phase = 'answer'; ui.q.typed = ''; ui.q.picked = null; return drawQuestion();
     case 'next': return renderQuestion();
