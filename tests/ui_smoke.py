@@ -26,6 +26,17 @@ def leave_claw(page, then='.hero'):
         page.click('.clawCard [data-claw="back"]')
     page.wait_for_selector(then)
 
+def check_quiz_controls(page, *actions):
+    for action in actions:
+        button = page.locator(f'.quizFooter [data-act="{action}"]')
+        bounds = button.bounding_box()
+        viewport = page.evaluate('({width: innerWidth, height: innerHeight})')
+        check(bool(bounds and bounds['x'] >= 0 and bounds['y'] >= 0
+                   and bounds['x'] + bounds['width'] <= viewport['width'] + 1
+                   and bounds['y'] + bounds['height'] <= viewport['height'] + 1),
+              f'{action} should fit in the viewport without scrolling')
+
+
 def answer(page, right):
     """Answer the current question right or wrong, as a child would, with the keypad or a tap."""
     q = page.evaluate('window.__hk.q')
@@ -56,8 +67,10 @@ try:
         page.screenshot(path=f'{shots}/02-home.png', full_page=True)
 
         # Placement. Answer right for grade 4 and below, wrong above, to exercise probing.
+        page.set_viewport_size({'width': 320, 'height': 568})
         page.click('[data-act="start-placement"]')
         page.wait_for_selector('.qcard')
+        check_quiz_controls(page, 'unsure', 'check')
         n = 0
         while True:
             q = page.evaluate('window.__hk.q')
@@ -86,10 +99,12 @@ try:
         page.screenshot(path=f'{shots}/04b-practice-clock.png')
         answer(page, right=False)
         page.wait_for_selector('.panel.hint')
+        check_quiz_controls(page, 'retry')
         page.screenshot(path=f'{shots}/05-hint.png', full_page=True)
         page.click('[data-act="retry"]')
         answer(page, right=True)
         page.wait_for_selector('.panel.ok')
+        check_quiz_controls(page, 'next')
         page.screenshot(path=f'{shots}/06-recovered.png')
         check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a speed bonus')
         page.click('[data-act="next"]')
@@ -112,6 +127,8 @@ try:
         page.wait_for_timeout(1500)
         page.screenshot(path=f'{shots}/07-round-result.png')
         check('⚡' in page.inner_text('.result'), 'the round result should mention fast answers')
+
+        page.set_viewport_size({'width': 390, 'height': 844})
 
         # Language toggle and report.
         page.click('[data-act="report"]')

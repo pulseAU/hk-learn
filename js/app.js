@@ -559,23 +559,25 @@ function drawQuestion() {
     }).join('')}</div>`;
   }
 
-  let panel = '';
+  const previous = app.querySelector('.quizContent');
+  const samePhase = !fresh && previous?.dataset.phase === st.phase;
+  const previousScroll = samePhase ? previous.scrollTop : 0;
+  let panel = '', actions = '';
   if (st.phase === 'hint') {
-    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
-      <div class="actions"><button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button></div>`;
+    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
+    actions = `<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
   } else if (st.phase === 'correct') {
     panel = `<div class="panel ok" aria-live="polite"><span class="petwrap celebrate" id="celebrate">${myBuddy('md', 'happy')}<span class="pfx"></span></span>
         <div class="bubble"><b>${esc(st.msg)}</b>
           <div class="rewards"><span class="rw xp">${esc(t('xpGain', st.gain))}</span><span class="rw cn">${CI} +${st.coins || 0}</span>${st.sb ? `<span class="rw sp">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="rw sp">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>
-          ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>
-      <div class="actions"><button class="btn primary big pulse" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
+          ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>`;
+    actions = `<button class="btn primary big pulse" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button>`;
   } else if (st.phase === 'final') {
-    panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>
-      <div class="actions"><button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button></div>`;
+    panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
+    actions = `<button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button>`;
   } else {
-    panel = `<div class="actions">
-      <button class="btn ghost" data-act="unsure">${esc(t('notSure'))}</button>
-      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t('check'))}</button></div>`;
+    actions = `<button class="btn ghost" data-act="unsure">${esc(t('notSure'))}</button>
+      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t('check'))}</button>`;
   }
 
   shell(`
@@ -585,15 +587,27 @@ function drawQuestion() {
       ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
-    <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
-      ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-      <h1 class="qtext">${rich(L(q.text))}</h1>
-      ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
-      ${answerArea}
-    </section>
-    ${panel}
-    ${session.mode === 'placement' ? `<p class="tiny muted center">${esc(t('placementNote'))}</p>` : ''}
-    <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>`, `quiz ${fresh ? 'fresh' : ''}`);
+    <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
+      <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
+        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+        <h1 class="qtext">${rich(L(q.text))}</h1>
+        ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+        ${answerArea}
+      </section>
+      ${panel}
+      ${session.mode === 'placement' ? `<p class="tiny muted center placementNote">${esc(t('placementNote'))}</p>` : ''}
+    </div>
+    <div class="quizFooter">
+      <div class="actions">${actions}</div>
+      <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>
+    </div>`, `quiz ${fresh ? 'fresh' : ''}`);
+  const content = app.querySelector('.quizContent');
+  if (samePhase) {
+    content.scrollTop = previousScroll;
+  } else if (panel) {
+    const feedback = content.querySelector('.panel');
+    content.scrollTop = feedback.getBoundingClientRect().top - content.getBoundingClientRect().top;
+  }
   applyTaps();
   if (clockShown()) paintTimer();
   if (fx === 'ok' && session.mode !== 'placement') celebrate(st);
