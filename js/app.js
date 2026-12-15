@@ -98,8 +98,7 @@ const sceneHtml = (kind) => {
     ${big ? `<div class="roomShadow" aria-hidden="true"></div>
       <div class="roomActor" style="--room-size:${Math.round(170 * B.STAGES[b.stage].scale)}px">
         ${petButton(myBuddy('xl'))}
-      </div>
-      <button class="roomPause" type="button" aria-pressed="false">${esc(L(bi('暫停走動', 'Pause movement')))}</button>` : petButton(myBuddy('xl'))}
+      </div>` : petButton(myBuddy('xl'))}
   </div>`;
 };
 

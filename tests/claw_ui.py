@@ -50,7 +50,7 @@ try:
         pg.focus('#clawCv')
         pg.keyboard.press(' ')
         check(pg.evaluate('__claw.state.phase') == 'dropping', 'space drops the claw')
-        pg.wait_for_function("document.getElementById('clawStatus').textContent.length > 0")
+        pg.wait_for_function("__claw.sim.claw.phase !== 'idle'")
         check(pg.locator('#clawDrop').is_disabled(), 'players cannot drop twice in the same round')
         pg.wait_for_timeout(1500)
         pg.screenshot(path=f'{shots}/03-lowering.png')

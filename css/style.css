@@ -983,20 +983,6 @@ button:disabled { cursor: not-allowed; }
   background: radial-gradient(ellipse, #161d2569 0%, #161d2533 46%, transparent 73%);
   transform: translate(-50%, 10%) scale(var(--room-depth, .88));
 }
-.roomPause {
-  position: absolute;
-  inset: 10px 10px auto auto;
-  border: 1px solid #fff9;
-  border-radius: 999px;
-  background: #152b43dd;
-  color: #fff;
-  padding: 5px 12px;
-  min-height: 36px;
-  font-size: .79rem;
-  font-weight: 700;
-  z-index: 2;
-}
-.roomPause[aria-pressed="true"] { background: #fff; color: #152b43; }
 .scene.big .flyfood { left: 50%; top: 53%; bottom: auto; pointer-events: none; animation-name: roomFood; }
 @keyframes roomFood {
   0% { opacity: 0; transform: translate(calc(-50% - 58px), calc(-50% + 28px)) scale(.9); }

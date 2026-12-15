@@ -15,11 +15,10 @@ export function mountBuddyRoom(scene, previous) {
   const actor = scene.querySelector('.roomActor');
   const pet = actor.querySelector('.bud');
   const shadow = scene.querySelector('.roomShadow');
-  const toggle = scene.querySelector('.roomPause');
   const gait = GAIT[scene.dataset.roomAnimal];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const sleepy = scene.classList.contains('mood-sleepy');
-  let { x, depth, facing, paused } = previous || { x: 0.53, depth: 0.60, facing: 1, paused: false };
+  let { x, depth, facing } = previous || { x: 0.53, depth: 0.60, facing: 1 };
   let target = null, resting = sleepy ? 1.4 : 0.65, stride = 0;
   let hold = 0, last = 0, frame = 0, width = 0, height = 0;
   let visible = true;
@@ -79,8 +78,7 @@ export function mountBuddyRoom(scene, previous) {
   }
 
   function sync() {
-    toggle.hidden = motion.matches;
-    if (paused || motion.matches || !visible || document.hidden) {
+    if (motion.matches || !visible || document.hidden) {
       cancelAnimationFrame(frame);
       frame = 0;
       last = 0;
@@ -89,25 +87,18 @@ export function mountBuddyRoom(scene, previous) {
     }
   }
 
-  toggle.addEventListener('click', () => {
-    paused = !paused;
-    toggle.setAttribute('aria-pressed', String(paused));
-    if (paused) { target = null; draw(); }
-    sync();
-  }, { signal: listeners.signal });
   motion.addEventListener('change', () => {
     if (motion.matches) { target = null; draw(); }
     sync();
   }, { signal: listeners.signal });
   document.addEventListener('visibilitychange', sync, { signal: listeners.signal });
-  toggle.setAttribute('aria-pressed', String(paused));
   resize.observe(scene);
   visibility.observe(scene);
   sync();
 
   return {
     hold(ms) { hold = ms / 1000; target = null; resting = 0.7; draw(); },
-    position() { return { x, depth, facing, paused }; },
+    position() { return { x, depth, facing }; },
     dispose() { cancelAnimationFrame(frame); resize.disconnect(); visibility.disconnect(); listeners.abort(); },
   };
 }

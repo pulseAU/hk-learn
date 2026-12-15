@@ -16,8 +16,6 @@ const T = {
   free: bi('免費試玩一次', 'One free try'),
   insert: (n) => bi(`投幣 (${n} 金幣)`, `Insert coin (${n})`),
   insertFree: bi('免費開始', 'Start free'),
-  steer: bi('用方向鍵移動，按空白鍵放下爪', 'Arrow keys to steer, Space to drop'),
-  steerTouch: bi('按住箭咀移動，再按「放下」', 'Hold the arrows to steer, then tap Drop'),
   drop: bi('放下', 'Drop'),
   left: bi('左', 'Left'), right: bi('右', 'Right'), up: bi('上', 'Up'), down: bi('下', 'Down'),
   needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
@@ -44,19 +42,9 @@ const T = {
   zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
   loading: bi('準備緊機器…', 'Warming up the machine…'),
   goldName: bi('金色', 'Golden'),
-  lowering: bi('落爪中…', 'Lowering…'),
-  gripping: bi('夾緊…', 'Grabbing…'),
-  lifting: bi('提起中…', 'Lifting…'),
-  carrying: bi('移向出口…', 'Moving to the chute…'),
-  releasing: bi('放入出口…', 'Releasing…'),
-  hint1: bi('用圓圈瞄準公仔中間，等爪停穩再放落去。', 'Line up the ring with the middle of a plush and let the claw settle before dropping.'),
 };
 const t = (k, ...a) => L(typeof T[k] === 'function' ? T[k](...a) : T[k]);
 const PLAY_SECONDS = 30;
-const DROP_STATUS = {
-  lowering: 'lowering', settle: 'lowering', closing: 'gripping', squeeze: 'gripping',
-  raising: 'lifting', carry: 'carrying', releasing: 'releasing',
-};
 
 export async function mountClaw(root, api) {
   const state = { phase: 'ready', timeLeft: PLAY_SECONDS, won: [], keys: new Set(), pad: new Map(), disposed: false, raf: 0 };
@@ -71,7 +59,7 @@ export async function mountClaw(root, api) {
         <canvas id="clawCv" tabindex="0" aria-label="${t('title')}"></canvas>
         <canvas id="clawOverhead" tabindex="0" aria-label="${t('overhead')}" hidden></canvas>
         <canvas class="clawMap" aria-label="${t('map')}" hidden></canvas>
-        <div class="clawHud"><span class="clawTime" id="clawTime" role="timer"></span><span class="clawTime" id="clawStatus" role="status"></span></div>
+        <div class="clawHud"><span class="clawTime" id="clawTime" role="timer"></span></div>
         <div class="clawViews" id="clawViews">
           <button data-claw="view-front">${t('vFront')}</button><button data-claw="view-side">${t('vSide')}</button><button data-claw="view-high">${t('vHigh')}</button>
           <button class="zm" data-claw="zoom-in" aria-label="${t('zin')}">+</button><button class="zm" data-claw="zoom-out" aria-label="${t('zout')}">−</button>
@@ -87,15 +75,11 @@ export async function mountClaw(root, api) {
         </div>
         <button disabled class="dropBtn" id="clawDrop" data-claw="drop">${t('drop')}</button>
       </div>
-      <p class="tiny muted center" id="clawHint"></p>
       <section class="card clawCollection" id="clawCol"></section>
     </section>`;
   const $ = (s) => root.querySelector(s);
-  const cv = $('#clawCv'), flat = $('#clawOverhead'), mapCanvas = $('.clawMap'), ov = $('#clawOv'), timeEl = $('#clawTime'), hint = $('#clawHint');
-  const statusEl = $('#clawStatus');
+  const cv = $('#clawCv'), flat = $('#clawOverhead'), mapCanvas = $('.clawMap'), ov = $('#clawOv'), timeEl = $('#clawTime');
   const padButtons = [...root.querySelectorAll('#clawPad button')];
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  hint.textContent = coarse ? t('steerTouch') : t('steer');
 
   const sim = new ClawSim((Date.now() % 100000) + 1);
   markGolden();
@@ -167,7 +151,7 @@ export async function mountClaw(root, api) {
         <p class="winLine">${api.CI} ${t('coins', w.value)}${w.isNew ? ` <span class="newTag">${t('newToy')}</span>` : ''}</p>
         ${w.golden ? `<p class="goldLine">${t('gold')}</p>` : ''}`;
     } else {
-      body = `<h2>${t('miss')}</h2><p class="tiny">${t('hint1')}</p>`;
+      body = `<h2>${t('miss')}</h2>`;
     }
     ov.className = 'clawOverlay show win' + (wins.length ? ' yes' : '');
     ov.innerHTML = `<div class="clawCard">
@@ -348,7 +332,7 @@ export async function mountClaw(root, api) {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { scene.resize(); map?.resize(); }) : null;
   ro?.observe(cv.parentElement);
   let last = performance.now();
-  let displayedTime = '', displayedStatus = '';
+  let displayedTime = '';
   function loop(now) {
     if (state.disposed) return;
     state.raf = requestAnimationFrame(loop);
@@ -362,9 +346,7 @@ export async function mountClaw(root, api) {
     sim.advance(dt);
     handleEvents();
     const timeLabel = state.phase === 'playing' ? `${t('time')} ${Math.ceil(state.timeLeft)}` : '';
-    const status = state.phase === 'dropping' ? DROP_STATUS[sim.phase] : '';
     if (timeLabel !== displayedTime) timeEl.textContent = displayedTime = timeLabel;
-    if (status !== displayedStatus) { displayedStatus = status; statusEl.textContent = status ? t(status) : ''; }
     timeEl.classList.toggle('low', state.phase === 'playing' && state.timeLeft <= 5);
     scene.frame(dt);
     if (state.phase === 'playing') map?.frame();
