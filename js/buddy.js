@@ -46,15 +46,23 @@ export const ROOMS = [
 export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const COMPANION_COST = 30;
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], toys: [], clawFree: 1, clawPlays: 0 });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
-export const normalise = (b) => ({
-  ...newBuddy(), ...b,
-  own: [...(b?.own || [])],
-  toys: [...(b?.toys || [])],
-  companions: Array.isArray(b?.companions) ? [...new Set(b.companions.filter((id) => BUDDY_SPECIES.includes(id)))] : [],
-});
+export function normalise(b) {
+  const companions = Array.isArray(b?.companions) ? [...new Set(b.companions.filter((id) => BUDDY_SPECIES.includes(id)))] : [];
+  const companionMeals = Object.fromEntries(companions.flatMap((id) => {
+    const meal = b?.companionMeals?.[id];
+    return Number.isFinite(meal?.full) && Number.isFinite(meal?.fedAt) ? [[id, meal]] : [];
+  }));
+  return {
+    ...newBuddy(), ...b,
+    own: [...(b?.own || [])],
+    toys: [...(b?.toys || [])],
+    companions,
+    companionMeals,
+  };
+}
 
 export function buyCompanion(b, id, main) {
   if (!BUDDY_SPECIES.includes(id)) return { b, ok: false, reason: 'unknown' };
@@ -97,6 +105,12 @@ export function fullness(b, now = Date.now()) {
   return Math.round(Math.max(20, Math.min(100, b.full - hours * 1.5)));
 }
 
+const newCompanionMeal = { full: 60, fedAt: 0 };
+export function memberFullness(b, member, now = Date.now()) {
+  const meal = member === 'main' ? b : b.companionMeals?.[member] || newCompanionMeal;
+  return fullness(meal, now);
+}
+
 // happy, hungry for a snack, or sleepy because practice has been missed for two days
 export function mood(b, lastDay, now = Date.now()) {
   if (lastDay) {
@@ -116,12 +130,16 @@ export function stageIndexFor(xp) {
 
 // ---- spending. Each returns { b, ok, reason? } and leaves the original untouched.
 
-export function feed(b, id, now = Date.now()) {
+export function feed(b, id, now = Date.now(), member = 'main') {
   const f = food(id);
-  if (!f) return { b, ok: false, reason: 'unknown' };
+  if (!f || (member !== 'main' && !b.companions?.includes(member))) return { b, ok: false, reason: 'unknown' };
+  const cur = memberFullness(b, member, now);
+  if (cur >= 100) return { b, ok: false, reason: 'full' };
   if (b.coins < f.cost) return { b, ok: false, reason: 'coins' };
-  const cur = fullness(b, now);
-  return { ok: true, b: { ...b, coins: b.coins - f.cost, power: b.power + f.power, full: Math.min(100, cur + f.full), fedAt: now } };
+  const meal = { full: Math.min(100, cur + f.full), fedAt: now };
+  const next = { ...b, coins: b.coins - f.cost, power: b.power + f.power };
+  if (member === 'main') return { ok: true, b: { ...next, ...meal } };
+  return { ok: true, b: { ...next, companionMeals: { ...b.companionMeals, [member]: meal } } };
 }
 
 export function buyHat(b, id) {

@@ -44,7 +44,7 @@ export function mountBuddyRoom(scene, previous) {
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let last = 0, frame = 0, width = 0, height = 0;
-  let visible = true;
+  let visible = true, frozen = false;
   const listeners = new AbortController();
   const resize = new ResizeObserver(() => {
     width = scene.clientWidth;
@@ -67,7 +67,7 @@ export function mountBuddyRoom(scene, previous) {
       m.shadow.style.bottom = m.actor.style.bottom;
       m.shadow.style.setProperty('--room-depth', perspective);
       const cycle = m.stride / m.gait.stride * Math.PI * 2;
-      const walking = !!m.target && !m.actor.querySelector(':focus-visible');
+      const walking = !frozen && !!m.target && !m.actor.querySelector(':focus-visible');
       const rise = walking ? Math.max(0, Math.sin(cycle)) * m.gait.rise : 0;
       m.pet.classList.toggle('roomWalking', walking);
       m.actor.style.setProperty('--room-step', `${-rise}px`);
@@ -80,7 +80,7 @@ export function mountBuddyRoom(scene, previous) {
     last = now;
     for (const m of members) {
       m.hold = Math.max(0, m.hold - dt);
-      if (m.hold || !width || m.actor.querySelector(':focus-visible')) continue;
+      if (frozen || m.hold || !width || m.actor.querySelector(':focus-visible')) continue;
       if (!m.target && (m.resting -= dt) <= 0) {
         const pos = (m.x - m.minX) / (m.maxX - m.minX);
         m.facing = pos < 0.28 ? 1 : pos > 0.72 ? -1 : Math.random() < 0.5 ? -1 : 1;
@@ -124,6 +124,7 @@ export function mountBuddyRoom(scene, previous) {
   sync();
 
   return {
+    freeze(value) { frozen = value; draw(); },
     hold(ms, id = 'main') {
       const m = members.find((member) => member.id === id);
       if (!m) return;

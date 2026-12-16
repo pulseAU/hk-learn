@@ -408,7 +408,8 @@ try:
         bp.wait_for_timeout(900)
         bp.screenshot(path=f'{shots}/44-buddy.png', full_page=True)
         before = bp.evaluate('window.__hk.state')['buddy']
-        bp.click('[data-act="buy-food"][data-id="apple"]')
+        bp.click('[data-act="select-food"][data-id="apple"]')
+        bp.click('[data-room-member="main"] .sceneBud')
         after = bp.evaluate('window.__hk.state')['buddy']
         check(after['coins'] == before['coins'] - 3 and after['power'] == before['power'] + 2, 'feeding an apple should cost 3 coins and add 2 power')
         bp.wait_for_selector('.flyfood')

@@ -22,6 +22,22 @@ check(!B.feed({ ...b, coins: 1 }, 'cake', 1000).ok, 'cannot afford a cupcake wit
 check(b.coins === 10, 'feeding does not change the original');
 check(B.feed({ ...r.b, coins: 20 }, 'icecream', 2000).b.full === 100, 'fullness caps at 100');
 
+// Food updates the fullness of the selected animal only, including after loading an old profile.
+{
+  const room = B.normalise({ coins: 20, full: 35, companions: ['fox', 'panda'] });
+  const result = B.feed(room, 'apple', 1234, 'fox');
+  check(result.ok && result.b.coins === 17, 'feeding a companion charges for one food');
+  check(B.memberFullness(result.b, 'main', 1234) === 35 && B.memberFullness(result.b, 'panda', 1234) === 60,
+    'another animal’s hunger stays the same');
+  check(B.memberFullness(result.b, 'fox', 1234) === 80 && B.memberFullness(result.b, 'fox', 1234 + 10 * H) === 65,
+    'the fed companion gets its own fullness and decay');
+  const reload = B.normalise(JSON.parse(JSON.stringify(result.b)));
+  check(B.memberFullness(reload, 'fox', 1234) === 80, 'companion fullness survives reload');
+  check(!B.feed(reload, 'apple', 1234, 'rabbit').ok, 'a buddy outside the room cannot be fed');
+  const full = B.feed(reload, 'apple', 1234, 'fox').b;
+  check(B.feed(full, 'apple', 1234, 'fox').reason === 'full', 'a full buddy does not charge for more food');
+}
+
 // the tummy bar falls slowly and never below 20
 const fed = { ...B.newBuddy(), full: 100, fedAt: 1 };
 check(B.fullness(fed, 1 + 10 * H) === 85, '10 hours later it is 85');

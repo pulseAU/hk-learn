@@ -1097,3 +1097,65 @@ button:disabled { cursor: not-allowed; }
 .companionShop .price { max-width: 100%; text-align: center; }
 .companionShop .item .bud { width: min(100%, 70px); }
 .companionShop .item .pet { width: 100%; }
+
+/* The food tray and the animals sit together on the same screen. */
+.buddyHunger {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: #e6f4ea;
+  color: #155e38;
+  white-space: nowrap;
+  font-size: .69rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.buddyHunger.hungry { background: #fff1ed; color: #952e1f; }
+.buddyHunger.peckish { background: #fff4d8; color: #744413; }
+.roomCrowded .buddyHunger > span { display: none; }
+.roomCrowded .buddyHunger { padding: 1px 3px; font-size: .59rem; }
+.feedingTray { padding-top: 6px; }
+.feedingStatus { min-height: 1.4em; margin: 0 0 4px; }
+.foodTiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.foodTile {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 3px 1px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  touch-action: none;
+  user-select: none;
+}
+.foodTile:enabled { cursor: grab; }
+.foodTile:disabled { opacity: .48; }
+.foodTile[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.foodTile .ie { width: 25px; height: 25px; pointer-events: none; }
+.foodTile .ie svg, .foodDragGhost svg { width: 100%; height: 100%; }
+.foodCost { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; font-weight: 700; }
+.foodCost svg { width: 12px; height: 12px; }
+.foodDragGhost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 45px;
+  height: 45px;
+  pointer-events: none;
+  z-index: 80;
+  filter: drop-shadow(0 3px 5px #17294555);
+}
+.feedingReady .sceneBud { outline: 2px dashed #fff; outline-offset: -2px; border-radius: 14px; }
+.feedingReady .sceneBud:focus-visible, .foodOver .sceneBud { outline: 3px solid #244fa9; background: #d7ecff66; }
+@media screen and (max-width: 760px) {
+  .buddyPage .scene.big { height: clamp(180px, 34svh, 262px); }
+}
+@media screen and (max-width: 360px) {
+  .foodTiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .foodTile { grid-auto-flow: column; justify-content: center; gap: 5px; }
+}
