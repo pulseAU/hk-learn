@@ -583,7 +583,7 @@ function renderHome() {
         <div class="stat"><b data-to="${S.days.count || 0}">${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
         <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
       </div>
-      <button class="btn soft" data-act="report">${label('家長進度與評估', 'Parent progress and assessments')}</button>
+      <button class="btn soft" data-act="report">${label(`查看${subj.name.zh}進度`, `View ${subj.name.en} progress`)}</button>
     </section>
 
     <section class="card">

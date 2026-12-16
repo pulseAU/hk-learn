@@ -36,7 +36,7 @@ function radar(rows) {
   return `<svg class="parentRadar" viewBox="0 0 360 292" role="img" aria-label="${esc(tr('學習進度雷達圖，詳細數值見表格', 'Learning progress radar. Scores are in the table.'))}">
     <g class="radarGrid">
       ${[.25, .5, .75, 1].map((r) => `<polygon points="${points(r)}"/>`).join('')}
-      ${rows.map((_, i) => `<path d="M180 144 L${position(i, 1).join(' ')}"/>`).join('')}
+      ${rows.map((row, i) => `<path class="${row.outsideGrade ? 'outsideGrade' : ''}" d="M180 144 L${position(i, 1).join(' ')}"/>`).join('')}
     </g>
     ${series('value')}${series('previous')}
     ${rows.map((row, i) => {
@@ -44,7 +44,7 @@ function radar(rows) {
       const x = 180 + (outerX - 180) * 1.49;
       const y = 144 + (outerY - 144) * 1.40;
       const lines = labelLines(row.label, Math.abs(x - 180) > 40 ? 13 : 25);
-      return `<text x="${x}" y="${y - (lines.length - 1) * 7}" dominant-baseline="middle" text-anchor="middle">${lines.map((line, n) => `<tspan x="${x}" dy="${n ? 15 : 0}">${esc(line)}</tspan>`).join('')}</text>`;
+      return `<text class="${row.outsideGrade ? 'outsideGrade' : ''}" x="${x}" y="${y - (lines.length - 1) * 7}" dominant-baseline="middle" text-anchor="middle">${lines.map((line, n) => `<tspan x="${x}" dy="${n ? 15 : 0}">${esc(line)}</tspan>`).join('')}</text>`;
     }).join('')}
   </svg>`;
 }
@@ -56,16 +56,17 @@ export function evidenceCard(subject, grade, stats) {
     .sort((a, b) => a.ratio - b.ratio || b.answers - a.answers);
   const unseen = skills.filter((skill) => skill.ratio === null);
   const next = [...needsWork, ...unseen].slice(0, 3);
-  const bySkill = strands.length < 3 && skills.length >= 3 && skills.length <= 4;
-  const rows = bySkill
-    ? skills.map((skill) => ({
-      label: L(skill.name), answers: skill.answers,
-      value: skill.ratio === null ? null : Math.round(skill.ratio * 100),
-      previous: skill.earlierRatio === null ? null : Math.round(skill.earlierRatio * 100),
-    }))
-    : strands.map((strand) => ({ ...strand, label: L(STRANDS[strand.id]) }));
+  const byId = new Map(strands.map((strand) => [strand.id, strand]));
+  // Use consistent axes across language year levels, including topics taught in other years.
+  const languageTopics = new Set(SUBJECTS[subject].skills.map((skill) => skill.strand));
+  const axes = subject === 'maths' ? [...byId.keys()] : Object.keys(STRANDS).filter((id) => languageTopics.has(id));
+  const rows = axes.map((id) => ({
+    label: L(STRANDS[id]),
+    ...(byId.get(id) || { value: null, previous: null, outsideGrade: true }),
+  }));
   const graphic = radar(rows);
   const hasPrevious = rows.some((row) => row.previous !== null);
+  const hasOutsideGrade = rows.some((row) => row.outsideGrade);
   return `<section class="card evidenceCard">
     <div class="paperFilters">
       <h2>${esc(tr('學習進度圖', 'Learning progress'))} · ${esc(gradeName(grade))}</h2>
@@ -79,14 +80,15 @@ export function evidenceCard(subject, grade, stats) {
         </figcaption>
       </figure>` : ''}
       <div>
-        <table class="parentTable"><thead><tr><th>${esc(bySkill ? tr('技能', 'Skill') : tr('範疇', 'Topic'))}</th><th>${esc(tr('近期', 'Recent'))}</th>
+        <table class="parentTable"><thead><tr><th>${esc(tr('範疇', 'Topic'))}</th><th>${esc(tr('近期', 'Recent'))}</th>
           ${hasPrevious ? `<th>${esc(tr('較早', 'Earlier'))}</th>` : ''}
-          ${bySkill ? '' : `<th>${esc(tr('技能覆蓋', 'Skills tried'))}</th>`}</tr></thead>
-        <tbody>${rows.map((row) => `<tr><th scope="row">${esc(row.label)}</th>
-          <td>${row.value === null ? esc(tr('未測試', 'Untested')) : `${row.value}% <small> · ${row.answers} ${esc(tr('題', 'answers'))}</small>`}</td>
+          <th>${esc(tr('技能覆蓋', 'Skills tried'))}</th></tr></thead>
+        <tbody>${rows.map((row) => `<tr${row.outsideGrade ? ' class="outsideGrade"' : ''}><th scope="row">${esc(row.label)}</th>
+          <td>${row.outsideGrade ? esc(tr('此年級未涵蓋', 'Outside this year')) : row.value === null ? esc(tr('未測試', 'Untested')) : `${row.value}% <small> · ${row.answers} ${esc(tr('題', 'answers'))}</small>`}</td>
           ${hasPrevious ? `<td>${row.previous === null ? '—' : `${row.previous}%`}</td>` : ''}
-          ${bySkill ? '' : `<td>${row.seen}/${row.total}</td>`}</tr>`).join('')}</tbody></table>
+          <td>${row.outsideGrade ? '—' : `${row.seen}/${row.total}`}</td></tr>`).join('')}</tbody></table>
         ${!graphic ? `<p class="tiny muted">${esc(tr('這個年級的範疇太少，正確率以表格顯示。', 'This year has fewer than three topics, so scores are shown in the table.'))}</p>` : ''}
+        ${hasOutsideGrade ? `<p class="tiny muted">${esc(tr('灰色範疇並未涵蓋在本站這個年級的練習中。', 'Grey topics sit outside this year’s practice in Learning Garden.'))}</p>` : ''}
         ${hasPrevious
           ? `<p class="tiny muted">${esc(tr('較早分數使用同一批技能在近期五題之前的三至五次作答。', 'Earlier scores use the preceding three to five answers per skill, for the same set of skills.'))}</p>`
           : `<p class="tiny muted">${esc(tr('每項已練習的技能最少作答八次後，便可比較較早的分數。', 'Earlier scores appear once each practised skill in the topic has at least eight recorded answers.'))}</p>`}

@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
+import { setLang } from '../js/i18n.js';
+import { evidenceCard } from '../js/parent-view.js';
 import { recordAnswer } from '../js/engine.js';
 import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
 for (const subject of Object.keys(SUBJECTS)) {
   for (const grade of GRADES) {
+    if (subject !== 'maths') {
+      for (const lang of ['en', 'zh']) {
+        setLang(lang);
+        const report = evidenceCard(subject, grade, {});
+        const radar = report.match(/<svg class="parentRadar"[\s\S]*?<\/svg>/)?.[0];
+        assert(radar, `${subject} ${grade} report should contain a radar in ${lang}`);
+        assert.equal((radar.match(/<text /g) || []).length, subject === 'chinese' ? 5 : 4);
+        assert(!radar.includes('<circle'), 'Empty practice history should have no scores');
+      }
+    }
     for (const seed of [10, 177]) {
       const { count } = assessmentLength(grade);
       const questions = assessmentQuestions(subject, grade, count, seed);
