@@ -24,7 +24,12 @@ export function recordAnswer(stats, skillId, correct, tag, ratio = null) {
   s.att++;
   if (correct) s.cor++;
   s.hist.push(correct ? 1 : 0);
-  if (s.hist.length > 6) s.hist.shift();
+  if (s.hist.length > 6) {
+    // Keep four older answers for the parent report. Practice still uses the last six.
+    const earlier = s.earlierHist ||= [];
+    earlier.push(s.hist.shift());
+    if (earlier.length > 4) earlier.shift();
+  }
   if (correct) {
     s.run++;
     if (s.run >= 2) { s.lvl = Math.min(3, s.lvl + 1); s.run = 0; }

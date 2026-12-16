@@ -6,24 +6,45 @@ import { assessmentStrands, practiceEvidence } from './assessment.js';
 const tr = (zh, en) => L(bi(zh, en));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function labelLines(label, limit) {
+  if (getLang() === 'zh') return [label];
+  const lines = [];
+  for (const word of label.split(' ')) {
+    const last = lines.at(-1);
+    if (last && last.length + word.length + 1 <= limit) lines[lines.length - 1] += ' ' + word;
+    else lines.push(word);
+  }
+  return lines;
+}
+
 function radar(rows) {
-  // A radar needs at least three axes. The table covers years with fewer strands.
   if (rows.length < 3) return '';
   const position = (i, ratio) => {
     const angle = 2 * Math.PI * i / rows.length - Math.PI / 2;
-    return [127 + Math.cos(angle) * 90 * ratio, 115 + Math.sin(angle) * 90 * ratio];
+    return [180 + Math.cos(angle) * 87 * ratio, 144 + Math.sin(angle) * 87 * ratio];
   };
   const points = (ratio) => rows.map((_, i) => position(i, ratio).join(',')).join(' ');
-  return `<svg class="parentRadar" viewBox="0 0 254 234" role="img" aria-label="${esc(tr('各範疇近期正確率，詳細數值見表格', 'Radar of recent accuracy by strand, with scores in the table'))}">
-    ${[.25,.5,.75,1].map((r) => `<polygon points="${points(r)}" fill="none" stroke="#bbc9dc"/>`).join('')}
-    ${rows.map((_, i) => `<path d="M127 115 L${position(i, 1).join(' ')}" stroke="#bbc9dc"/>`).join('')}
-    ${rows.every((r) => r.value !== null) ? `<polygon points="${rows.map((r, i) => position(i, r.value / 100).join(',')).join(' ')}" fill="#204fae22"/>` : ''}
+  const series = (field) => `<g class="radarSeries ${field}">
+    ${rows.every((row) => row[field] !== null) ? `<polygon class="radarFill" points="${rows.map((row, i) => position(i, row[field] / 100).join(',')).join(' ')}"/>` : ''}
     ${rows.map((row, i) => {
-      const next = rows[(i + 1) % rows.length];
-      const [x, y] = position(i, (row.value || 0) / 100), [lx, ly] = position(i, 1.17);
-      return `${row.value !== null && next.value !== null ? `<path d="M${x} ${y} L${position(i + 1, next.value / 100).join(' ')}" fill="none" stroke="#204fae" stroke-width="2"/>` : ''}
-      ${row.value !== null ? `<circle cx="${x}" cy="${y}" r="4" fill="#204fae"/>` : ''}
-      <text x="${lx}" y="${ly}" dominant-baseline="middle" text-anchor="middle">${i + 1}</text>`;
+      if (row[field] === null) return '';
+      const [x, y] = position(i, row[field] / 100);
+      const next = rows[(i + 1) % rows.length][field];
+      return `${next !== null ? `<path d="M${x} ${y} L${position(i + 1, next / 100).join(' ')}"/>` : ''}<circle cx="${x}" cy="${y}" r="4"/>`;
+    }).join('')}
+  </g>`;
+  return `<svg class="parentRadar" viewBox="0 0 360 292" role="img" aria-label="${esc(tr('學習進度雷達圖，詳細數值見表格', 'Learning progress radar. Scores are in the table.'))}">
+    <g class="radarGrid">
+      ${[.25, .5, .75, 1].map((r) => `<polygon points="${points(r)}"/>`).join('')}
+      ${rows.map((_, i) => `<path d="M180 144 L${position(i, 1).join(' ')}"/>`).join('')}
+    </g>
+    ${series('value')}${series('previous')}
+    ${rows.map((row, i) => {
+      const [outerX, outerY] = position(i, 1);
+      const x = 180 + (outerX - 180) * 1.49;
+      const y = 144 + (outerY - 144) * 1.40;
+      const lines = labelLines(row.label, Math.abs(x - 180) > 40 ? 13 : 25);
+      return `<text x="${x}" y="${y - (lines.length - 1) * 7}" dominant-baseline="middle" text-anchor="middle">${lines.map((line, n) => `<tspan x="${x}" dy="${n ? 15 : 0}">${esc(line)}</tspan>`).join('')}</text>`;
     }).join('')}
   </svg>`;
 }
@@ -35,18 +56,43 @@ export function evidenceCard(subject, grade, stats) {
     .sort((a, b) => a.ratio - b.ratio || b.answers - a.answers);
   const unseen = skills.filter((skill) => skill.ratio === null);
   const next = [...needsWork, ...unseen].slice(0, 3);
-  const graphic = radar(strands);
+  const bySkill = strands.length < 3 && skills.length >= 3 && skills.length <= 4;
+  const rows = bySkill
+    ? skills.map((skill) => ({
+      label: L(skill.name), answers: skill.answers,
+      value: skill.ratio === null ? null : Math.round(skill.ratio * 100),
+      previous: skill.earlierRatio === null ? null : Math.round(skill.earlierRatio * 100),
+    }))
+    : strands.map((strand) => ({ ...strand, label: L(STRANDS[strand.id]) }));
+  const graphic = radar(rows);
+  const hasPrevious = rows.some((row) => row.previous !== null);
   return `<section class="card evidenceCard">
     <div class="paperFilters">
-      <h2>${esc(tr('學習進度', 'Progress by topic'))} · ${esc(gradeName(grade))}</h2>
+      <h2>${esc(tr('學習進度圖', 'Learning progress'))} · ${esc(gradeName(grade))}</h2>
       <label class="noprint">${esc(tr('年級', 'Year level'))}<select id="reportGrade">${GRADES.map((g) => `<option value="${g}" ${g === grade ? 'selected' : ''}>${esc(gradeName(g))}</option>`).join('')}</select></label>
     </div>
-    <p class="muted">${esc(tr(`已練習 ${started}/${skills.length} 項技能。每項技能按最近最多五次作答計算，同一範疇的技能等權重。`, `${started} of ${skills.length} skills practised. Scores average up to five recent answers per skill, with equal weight per skill within each topic.`))}</p>
-    <div class="parentEvidence ${graphic ? 'hasRadar' : ''}">${graphic}
-      <table class="parentTable"><thead><tr><th>${esc(tr('範疇', 'Topic'))}</th><th>${esc(tr('正確率', 'Accuracy'))}</th><th>${esc(tr('技能覆蓋', 'Skills tried'))}</th></tr></thead>
-      <tbody>${strands.map((row, i) => `<tr><th scope="row">${graphic ? `${i + 1}. ` : ''}${esc(L(STRANDS[row.id]))}</th>
-      <td>${row.value === null ? esc(tr('未測試', 'Untested')) : `${row.value}% <small> · ${row.answers} ${esc(tr('題', 'answers'))}</small>`}</td><td>${row.seen}/${row.total}</td></tr>`).join('')}</tbody></table>
+    <div class="parentEvidence ${graphic ? 'hasRadar' : ''}">
+      ${graphic ? `<figure class="progressFigure">${graphic}
+        <figcaption class="radarLegend">
+          <span class="recent">${esc(tr('近期練習', 'Recent practice'))}</span>
+          ${hasPrevious ? `<span class="earlier">${esc(tr('較早練習', 'Earlier practice'))}</span>` : ''}
+        </figcaption>
+      </figure>` : ''}
+      <div>
+        <table class="parentTable"><thead><tr><th>${esc(bySkill ? tr('技能', 'Skill') : tr('範疇', 'Topic'))}</th><th>${esc(tr('近期', 'Recent'))}</th>
+          ${hasPrevious ? `<th>${esc(tr('較早', 'Earlier'))}</th>` : ''}
+          ${bySkill ? '' : `<th>${esc(tr('技能覆蓋', 'Skills tried'))}</th>`}</tr></thead>
+        <tbody>${rows.map((row) => `<tr><th scope="row">${esc(row.label)}</th>
+          <td>${row.value === null ? esc(tr('未測試', 'Untested')) : `${row.value}% <small> · ${row.answers} ${esc(tr('題', 'answers'))}</small>`}</td>
+          ${hasPrevious ? `<td>${row.previous === null ? '—' : `${row.previous}%`}</td>` : ''}
+          ${bySkill ? '' : `<td>${row.seen}/${row.total}</td>`}</tr>`).join('')}</tbody></table>
+        ${!graphic ? `<p class="tiny muted">${esc(tr('這個年級的範疇太少，正確率以表格顯示。', 'This year has fewer than three topics, so scores are shown in the table.'))}</p>` : ''}
+        ${hasPrevious
+          ? `<p class="tiny muted">${esc(tr('較早分數使用同一批技能在近期五題之前的三至五次作答。', 'Earlier scores use the preceding three to five answers per skill, for the same set of skills.'))}</p>`
+          : `<p class="tiny muted">${esc(tr('每項已練習的技能最少作答八次後，便可比較較早的分數。', 'Earlier scores appear once each practised skill in the topic has at least eight recorded answers.'))}</p>`}
+      </div>
     </div>
+    <p class="muted">${esc(tr(`已練習 ${started}/${skills.length} 項技能。每項技能按最近最多五次作答計算，同一範疇的技能等權重。`, `${started} of ${skills.length} skills practised. Recent accuracy uses up to five answers per skill. Each practised skill has equal weight within its topic.`))}</p>
     <h3>${esc(tr('下一步', 'What to practise next'))}</h3>
     ${next.length ? `<ul class="parentNext">${next.map((s) => `<li><span><b>${esc(L(s.name))}</b><small>${s.ratio === null ? esc(tr('未練習', 'Not yet practised')) : `${Math.round(s.ratio * 100)}% · ${s.answers} ${esc(tr('題', 'answers'))}`}</small></span><button class="btn soft noprint" data-act="drill" data-id="${s.id}">${esc(tr('練習', 'Practise'))}</button></li>`).join('')}</ul>` : ''}
     <p class="muted">${esc(tr('先練習較弱和未練習的技能，再做本年級評估。掌握本年級題目後，可試做下一年級的評估。', 'Work through the gaps and untested skills, then take a year assessment. When this year’s work feels secure, try the next year’s assessment.'))}</p>

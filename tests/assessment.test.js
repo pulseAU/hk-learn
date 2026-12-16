@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
+import { recordAnswer } from '../js/engine.js';
 import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
 for (const subject of Object.keys(SUBJECTS)) {
@@ -26,5 +27,18 @@ const sampled = strands.find((row) => row.id === first.strand);
 assert.equal(sampled.value, 80);
 assert.equal(sampled.seen, 1);
 assert.equal(sampled.answers, 5);
+assert.equal(sampled.previous, null);
+const stats = {};
+for (const answer of [0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1]) recordAnswer(stats, first.id, answer);
+assert.deepEqual(stats[first.id].hist, [1, 1, 0, 1, 1, 1]);
+assert.deepEqual(stats[first.id].earlierHist, [0, 1, 0, 1]);
+const comparable = practiceEvidence('maths', 3, stats).strands.find((row) => row.id === first.strand);
+assert.equal(comparable.value, 80);
+assert.equal(comparable.previous, 60);
+const second = skills.find((skill) => skill.id !== first.id && skill.strand === first.strand);
+recordAnswer(stats, second.id, true);
+const mixed = practiceEvidence('maths', 3, stats).strands.find((row) => row.id === first.strand);
+assert.equal(mixed.value, 90);
+assert.equal(mixed.previous, null);
 assert(strands.filter((row) => row.id !== first.strand).every((row) => row.value === null));
 console.log('Year assessments and practice evidence passed');

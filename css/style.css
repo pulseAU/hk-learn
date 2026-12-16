@@ -889,7 +889,8 @@ button:disabled { cursor: not-allowed; }
 .qcard .qtext { font-size: clamp(1.25rem, 3.5vw, 1.6rem); }
 .result .actions { margin-top: 16px; }
 .reportPage .report { border-top: 4px solid var(--blue); }
-.reportPage .rhead { flex-wrap: wrap; }
+.reportPage .rhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.reportPage .rhead > .btn { padding: 7px 10px; min-height: 40px; font-size: .86rem; }
 .reportPage .rskill .lg { flex-shrink: 0; }
 
 .clawPage .clawStage canvas[hidden], .clawPage .clawPad[hidden] { display: none; }
@@ -932,6 +933,11 @@ button:disabled { cursor: not-allowed; }
 @media print {
   .reportPage { display: block; }
   .reportPage > .card { margin-bottom: 10px; box-shadow: none; }
+  .reportPage .subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+  .reportPage .subjects .subj { padding-inline: 5px; }
+}
+@media (max-width: 380px) {
+  .reportPage .subjects [aria-hidden] { display: none; }
 }
 
 /* ---------- banner: two line logo and menu buttons */
@@ -1166,8 +1172,21 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .reportPage .evidenceCard, .reportPage .assessmentSummary { grid-column: 1 / -1; }
 .evidenceCard h3 { margin-top: 20px; }
 .parentEvidence { min-width: 0; }
-.parentRadar { width: min(100%, 265px); height: auto; margin: 0 auto; display: block; }
-.parentRadar text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.progressFigure { margin: 0; min-width: 0; }
+.parentRadar { width: min(100%, 460px); height: auto; margin: 0 auto; display: block; }
+.parentRadar text { fill: var(--ink); font-size: 14px; font-weight: 650; }
+.radarGrid { fill: none; stroke: #b7c6db; stroke-width: 1.3; }
+.radarSeries path { fill: none; stroke-width: 2.5; }
+.radarSeries.value path { stroke: #244fb3; }
+.radarSeries.value .radarFill { fill: #244fb32b; }
+.radarSeries.value circle { fill: #244fb3; }
+.radarSeries.previous path { stroke: #9a520a; stroke-dasharray: 6 4; }
+.radarSeries.previous .radarFill { fill: none; }
+.radarSeries.previous circle { fill: #fff; stroke: #9a520a; stroke-width: 2; r: 3px; }
+.radarLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 0 0 12px; color: var(--ink); font-size: .85rem; }
+.radarLegend span { display: inline-flex; gap: 5px; align-items: center; }
+.radarLegend span::before { content: ''; display: inline-block; width: 18px; border-top: 3px solid #244fb3; }
+.radarLegend .earlier::before { border-top: 3px dashed #9a520a; }
 .parentTable { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .parentTable th, .parentTable td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .parentTable thead th { color: var(--muted); font-weight: 650; }
@@ -1201,8 +1220,8 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .examQuestionList button[aria-current] { outline: 2px solid var(--blue); }
 .examFooter .actions { justify-content: flex-start; }
 .examFooter .btn { padding-inline: 8px; }
-@media screen and (min-width: 680px) {
-  .parentEvidence.hasRadar { display: grid; grid-template-columns: minmax(185px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: center; }
+@media screen and (min-width: 780px) {
+  .parentEvidence.hasRadar { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 }
 @media print {
   .paperPage { display: block; width: auto; max-width: none; margin: 0; }
@@ -1211,7 +1230,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .paperSheet .passage { background: none; border-color: #777; }
 }
 .assessmentPage, .reportPage, .examPage { font-family: system-ui, sans-serif; }
-.evidenceCard .paperFilters { align-items: end; grid-template-columns: minmax(0, 1fr) minmax(95px, 145px); }
+.evidenceCard .paperFilters { align-items: end; margin-top: 0; grid-template-columns: minmax(0, 1fr) minmax(95px, 145px); }
 @media screen and (max-width: 390px) {
   .topNav .navBtn { flex: 1 1 auto; }
   .topNav .navBtn > [aria-hidden] { display: none; }
@@ -1222,3 +1241,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .assessmentNav .btn[aria-current="page"] { color: #fff; background: var(--blue); border-color: var(--blue); }
 .assessmentResume { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--blue-soft); border-radius: 10px; }
 .officialPapers .btn { text-decoration: none; }
+@media screen and (max-width: 380px) {
+  .evidenceCard .paperFilters { grid-template-columns: minmax(0, 1fr) 92px; }
+  .evidenceCard .paperFilters h2 { font-size: 1.05rem; }
+}

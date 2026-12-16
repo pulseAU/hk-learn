@@ -59,15 +59,25 @@ export function assessmentStrands(result) {
 export function practiceEvidence(subject, grade, stats) {
   const strands = {};
   const skills = skillsOfGrade(subject, grade).map((skill) => {
-    const history = stats[skill.id]?.hist?.slice(-5) || [];
-    const ratio = history.length ? history.filter(Boolean).length / history.length : null;
-    const row = strands[skill.strand] ||= { total: 0, seen: 0, score: 0, answers: 0 };
+    const stat = stats[skill.id];
+    const history = stat?.hist || [];
+    const recent = history.slice(-5);
+    const earlier = [...(stat?.earlierHist || []), ...history.slice(0, -5)].slice(-5);
+    const ratio = recent.length ? recent.filter(Boolean).length / recent.length : null;
+    const earlierRatio = earlier.length >= 3 ? earlier.filter(Boolean).length / earlier.length : null;
+    const row = strands[skill.strand] ||= { total: 0, seen: 0, score: 0, answers: 0, previousSeen: 0, previousScore: 0 };
     row.total++;
-    if (ratio !== null) { row.seen++; row.score += ratio; row.answers += history.length; }
-    return { ...skill, ratio, answers: history.length };
+    if (ratio !== null) { row.seen++; row.score += ratio; row.answers += recent.length; }
+    if (earlierRatio !== null) { row.previousSeen++; row.previousScore += earlierRatio; }
+    return { ...skill, ratio, answers: recent.length, earlierRatio };
   });
   return {
-    strands: Object.entries(strands).map(([id, row]) => ({ id, ...row, value: row.seen ? Math.round(row.score / row.seen * 100) : null })),
+    strands: Object.entries(strands).map(([id, row]) => ({
+      id, ...row,
+      value: row.seen ? Math.round(row.score / row.seen * 100) : null,
+      // Compare the same set of practised skills in each topic.
+      previous: row.seen && row.seen === row.previousSeen ? Math.round(row.previousScore / row.seen * 100) : null,
+    })),
     skills,
   };
 }

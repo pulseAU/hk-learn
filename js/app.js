@@ -1354,15 +1354,17 @@ function renderReport() {
     : `<p class="muted">${esc(t('speedNone'))}</p>`;
 
   shell(`
-    ${subjectTabs()}
     <section class="card report">
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
-        ${framed ? '' : `<button class="btn soft noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
-      ${levelBlock}
+        ${framed ? '' : `<button class="btn soft sm noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
     </section>
-
+    ${subjectTabs()}
     ${evidenceCard(S.subject, reportGrade, S.stats)}
     ${latest ? assessmentSummary(latest) : ''}
+    <section class="card">
+      <h2>${label('程度測試摘要', 'Placement summary')}</h2>
+      ${levelBlock}
+    </section>
 
     <section class="card">
       <h2>${esc(t('slips'))}</h2>
