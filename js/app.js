@@ -251,7 +251,7 @@ function countUp(el, to, format = (v) => String(v), ms = 700) {
 
 // Floating maths symbols, maths icons and the child's own avatar behind everything.
 const FLOAT_SYMBOLS = ['＋', '－', '×', '÷', '＝', '½', '∠', '△', '○', '□', 'π', '√', '%', '²', '7', '3'];
-const FLOAT_ICONS = ['📐', '📏', '🧮', '⭐', '🔢'];
+const FLOAT_ICONS = ['📐', '📏', '🌱', '🍃', '🔢'];
 function floaters() {
   if (reduceMotion()) return;
   const avatar = (S.profile && S.profile.avatar) || '';
@@ -387,7 +387,7 @@ function shell(inner, cls = '', keepScroll = false) {
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="#home" aria-label="學習樂園 Learning Garden"><span class="logo" aria-hidden="true">🧮</span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">Learning Garden</small></span></a>
+        <a class="brand" href="#home" aria-label="學習樂園 Learning Garden"><span class="logo" aria-hidden="true"><span class="gardenSprout"></span><span class="gardenBook"></span></span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">Learning Garden</small></span></a>
         ${topNav()}
         <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
       </div>
