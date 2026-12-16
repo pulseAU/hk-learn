@@ -28,7 +28,7 @@ const T = {
   again: (n) => bi(`再玩 (${n} 金幣)`, `Play again (${n})`),
   againFree: bi('再玩', 'Play again'),
   done: bi('完成', 'Done'),
-  buddy: bi('去我的小夥伴', 'Go to my buddy'),
+  buddy: bi('前往寵物屋', 'Visit Pet Room'),
   skip: bi('跳過', 'Skip for now'),
   welcomeTitle: bi('歡迎禮物！', 'Welcome gift!'),
   welcomeSub: bi('送你一次免費夾公仔機會，夾到的公仔會收藏起來。', 'Here is one free try. Any plush you win goes in your collection.'),

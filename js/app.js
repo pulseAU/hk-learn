@@ -51,24 +51,24 @@ const FI = Pets.flameIcon();
 
 const BT = {
   tummy: bi('飽肚度', 'Tummy'),
-  visit: bi('照顧小夥伴', 'Look after buddy'),
-  title: bi('我的小夥伴', 'My buddy'),
+  visit: bi('前往寵物屋', 'Visit Pet Room'),
+  title: bi('寵物屋', 'Pet Room'),
   back: bi('返回', 'Back'),
   claw: bi('夾公仔機', 'Claw machine'),
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
-  tabs: { food: bi('食物', 'Food'), companions: bi('夥伴', 'Buddies'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
-  companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more buddies. They’ll share your buddy’s room.'),
-  mainBuddy: bi('主要夥伴', 'Main buddy'),
+  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more pets for your room.'),
+  mainBuddy: bi('主要寵物', 'Main pet'),
   roomBuddy: bi('同住夥伴', 'In your room'),
   happy: bi('精神飽滿', 'Happy'),
   hungry: bi('想食小食', 'Fancies a snack'),
   sleepy: bi('睏睏的，等你回來', 'Sleepy, waiting for you'),
   welcomeBack: bi('歡迎回來！我好掛住你！', 'Welcome back! I missed you!'),
   earn: bi('做練習、答對題目就可以賺金幣。', 'Answer questions to earn coins.'),
-  foodNote: bi('將食物拖到想餵的小夥伴身上。', 'Drag food onto the buddy you want to feed.'),
-  pickBuddy: bi('點選要餵的小夥伴。', 'Tap a buddy to feed them.'),
+  foodNote: bi('將食物拖到想餵的小夥伴身上。', 'Drag food onto the pet you want to feed.'),
+  pickBuddy: bi('點選要餵的小夥伴。', 'Tap the pet you want to feed.'),
   peckish: bi('有點肚餓', 'Peckish'),
   fed: bi('飽足', 'Satisfied'),
   tooFull: (name) => bi(`${name}已經食飽了。`, `${name} is already full.`),
@@ -355,13 +355,19 @@ function topNav() {
   if (!S.profile || page === 'welcome' || page === 'quiz' || page === 'exam') return '';
   const items = [
     ['home', 'home', '🏠', '主頁', 'Home'],
-    ['go-buddy', 'buddy', '🐾', '小夥伴', 'Buddy'],
-    ['go-claw', 'claw', '🕹️', '夾公仔', 'Claw'],
+    ['go-play', 'play', '🎮', '遊樂場', 'Play'],
     ['report', 'report', '📊', '家長', 'Parents'],
   ];
   const active = ['papers', 'examresult'].includes(page) ? 'report' : page;
   return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en]) =>
     `<button class="navBtn ${active === id ? 'on' : ''}" data-act="${act}"${active === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+}
+
+function playNav(active) {
+  return `<nav class="playNav" aria-label="${label('遊樂場', 'Play')}">
+    <a class="btn soft" href="#play" ${active === 'pets' ? 'aria-current="page"' : ''}>${esc(bt('title'))}</a>
+    <a class="btn soft" href="#play/claw" ${active === 'claw' ? 'aria-current="page"' : ''}>${esc(bt('claw'))}</a>
+  </nav>`;
 }
 
 let roomMotion = null, roomFeeding = null;
@@ -418,6 +424,9 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 // ---------------------------------------------------------------- router
 
 function route() {
+  if (location.hash === '#buddy') history.replaceState(null, '', '#play');
+  if (location.hash === '#claw') history.replaceState(null, '', '#play/claw');
+  if (location.hash !== '#play/claw') ui.clawWelcome = false;
   stopQuestionReading();
   if (clawCtl) { clawCtl.dispose?.(); clawCtl = null; }
   ui.enter = true;
@@ -432,8 +441,7 @@ function route() {
     case 'papers': return renderPapers();
     case 'exam': return S.assessmentDraft ? renderExam() : go('#papers');
     case 'examresult': return renderExamResult();
-    case 'buddy': return renderBuddy();
-    case 'claw': return renderClaw();
+    case 'play': return location.hash === '#play/claw' ? renderClaw() : renderBuddy();
     default: return renderHome();
   }
 }
@@ -443,7 +451,7 @@ window.addEventListener('hashchange', route);
 let clawCtl = null;
 async function renderClaw() {
   const welcome = !!ui.clawWelcome;
-  shell('<div id="clawRoot"></div>', 'clawScreen');
+  shell(`${playNav('claw')}<div id="clawRoot"></div>`, 'clawScreen');
   const root = document.getElementById('clawRoot');
   const mine = {};
   clawCtl = mine;
@@ -455,14 +463,14 @@ async function renderClaw() {
       welcome,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
-      onHome: () => { ui.clawWelcome = false; go('#home'); },
-      onBuddy: () => { ui.clawWelcome = false; ui.btab = ui.btab || 'food'; go('#buddy'); },
+      onHome: () => go(welcome ? '#home' : '#play'),
+      onBuddy: () => go('#play'),
     });
     if (clawCtl !== mine) { ctl.dispose(); return; }
     clawCtl = ctl;
   } catch (e) {
     console.error(e);
-    root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="home">${esc(L(BT.back))}</button></section>`;
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="${welcome ? 'home' : 'go-buddy'}">${esc(L(BT.back))}</button></section>`;
   }
 }
 
@@ -557,8 +565,7 @@ function renderHome() {
         <div class="homeBuddyHead"><h2>${esc(bt('title'))}</h2><span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></div>
         ${sceneHtml('home')}
         <div class="homeBuddyActions">
-          <button class="btn soft sm" data-act="go-buddy">${esc(L(BT.visit))}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
-          <button class="btn soft sm clawLink" data-act="go-claw">${esc(L(BT.claw))}</button>
+          <button class="btn soft sm" data-act="go-play">${label('前往遊樂場', 'Go to Play')}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
         </div>
       </section>
     </div>
@@ -1038,8 +1045,8 @@ function renderBuddy(message = '', keepScroll = false) {
   }
 
   shell(`
+    ${playNav('pets')}
     <section class="buddyHead">
-      <button class="btn soft sm" data-act="home">← ${esc(bt('back'))}</button>
       <h1>${esc(bt('title'))}</h1>
       <span class="chip cash big">${CI} ${b.coins}</span>
     </section>
@@ -1057,7 +1064,6 @@ function renderBuddy(message = '', keepScroll = false) {
     </section>
     <nav class="btabs">${Object.keys(BT.tabs).map((k) => `<button class="${tab === k ? 'on' : ''}" data-act="buddy-tab" data-id="${k}">${esc(L(BT.tabs[k]))}${k === 'grow' && g.ready ? ' ✨' : ''}</button>`).join('')}</nav>
     ${body ? `<section class="card shopCard">${body}</section>` : ''}
-    <button class="btn soft clawBanner" data-act="go-claw"><b>${esc(L(BT.claw))}</b><small>${esc(L(bi(`${B.CLAW_COST} 金幣夾一次，夾到有獎`, `${B.CLAW_COST} coins a try. Win plush pals!`)))}</small></button>
     <p class="tiny muted center">${esc(bt('earn'))}</p>`, 'buddyPage', keepScroll);
   ui.welcomeBack = false;
 }
@@ -1393,7 +1399,7 @@ app.addEventListener('click', (ev) => {
       const first = !wasEditing && !S.buddy.clawPlays && S.buddy.clawFree > 0;
       persist();
       // A new child gets one free go on the claw machine as a welcome gift.
-      if (first) { ui.clawWelcome = true; return go('#claw'); }
+      if (first) { ui.clawWelcome = true; return go('#play/claw'); }
       return go('#home');
     }
     case 'cancel-edit': {
@@ -1420,8 +1426,8 @@ app.addEventListener('click', (ev) => {
       react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
     }
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
-    case 'go-claw': ui.clawWelcome = false; return go('#claw');
-    case 'go-buddy': ui.btab = ui.btab || 'food'; return go('#buddy');
+    case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw') return go('#play'); return;
+    case 'go-buddy': return go('#play');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
     case 'buy-companion': {
       const result = B.buyCompanion(S.buddy, el.dataset.id, speciesOf(S.profile.avatar));

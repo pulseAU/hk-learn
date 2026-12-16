@@ -158,7 +158,7 @@ const UI = {
     yourName: 'Your name',
     namePlaceholder: 'e.g. Ming',
     yourGrade: 'Which year are you in?',
-    pickAvatar: 'Pick a buddy',
+    pickAvatar: 'Pick a pet',
     start: 'Start',
     comingSoon: '',
     hi: (n) => `Hi ${n}!`,
