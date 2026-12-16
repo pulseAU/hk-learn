@@ -134,8 +134,9 @@ const p1Money = {
     if (l === 2) {
       const [big, small] = r.pick([[100, 10], [100, 20], [100, 50], [50, 10], [20, 10]]);
       const n = big / small, who = nm(r);
+      const ck = (c) => (c === 100 ? 1 : `${c}c`);
       return {
-        kind: 'number', text: bi(`${who.zh}有一個 ${CENT[big].zh} 硬幣，可以換多少個 ${CENT[small].zh} 硬幣？`, `${who.en} has one ${CENT[big].en} coin. How many ${CENT[small].en} coins can it be swapped for?`), answer: n,
+        kind: 'number', visual: { type: 'coinswap', big: ck(big), small: ck(small) }, text: bi(`${who.zh}有一個 ${CENT[big].zh} 硬幣，可以換多少個 ${CENT[small].zh} 硬幣？`, `${who.en} has one ${CENT[big].en} coin. How many ${CENT[small].en} coins can it be swapped for?`), answer: n,
         tags: { [big / 10]: 'coin-value-count' },
         hint: bi(`$1 = 100 仙。看看要幾個 ${CENT[small].zh} 才夠 ${big} 仙。`, `$1 is 100 cents. How many ${CENT[small].en} coins make ${big} cents?`),
         explain: bi(`${big} ÷ ${small} = ${n}`, `${big} ÷ ${small} = ${n}`),
@@ -144,7 +145,7 @@ const p1Money = {
     const target = r.int(6, 9), n = nm(r);
     const fewest = { 6: 2, 7: 2, 8: 3, 9: 3 }[target];
     return {
-      kind: 'number', text: bi(`${n.zh}想用 $1、$2 和 $5 的硬幣剛好付 $${target}。最少要用多少個硬幣？`, `${n.en} wants to pay exactly $${target} using $1, $2 and $5 coins. What is the fewest number of coins?`), answer: fewest,
+      kind: 'number', visual: { type: 'coins', coins: [{ v: 5, n: 1 }, { v: 2, n: 1 }, { v: 1, n: 1 }] }, text: bi(`${n.zh}想用 $1、$2 和 $5 的硬幣剛好付 $${target}。最少要用多少個硬幣？`, `${n.en} wants to pay exactly $${target} using $1, $2 and $5 coins. What is the fewest number of coins?`), answer: fewest,
       tags: { [target]: 'count-by-ones' },
       hint: bi('先用面值最大的硬幣，再補上不夠的。', 'Use the biggest coin you can first, then fill in the rest.'),
       explain: bi(`$${target} 最少要 ${fewest} 個硬幣。`, `The fewest coins for $${target} is ${fewest}.`),
@@ -667,13 +668,13 @@ const p5Unitary = {
     const total = Math.round(n * unit * 100) / 100, ans = Math.round(m * unit * 100) / 100;
     if (l === 1) {
       return {
-        kind: 'number', text: bi(`${n} ${word.zh}共 $${total}。一${word.zh}要多少元？`, `${n} ${word.en} cost $${total}. How much does 1 cost?`), answer: unit, unit: bi('元', 'dollars'),
+        kind: 'number', visual: { type: 'prices', items: [{ e: '🧾', v: total }] }, text: bi(`${n} ${word.zh}共 $${total}。一${word.zh}要多少元？`, `${n} ${word.en} cost $${total}. How much does 1 cost?`), answer: unit, unit: bi('元', 'dollars'),
         tags: { [total * n]: 'unit-price-skipped' },
         hint: bi(`${total} ÷ ${n} 就是一份的價錢。`, `${total} ÷ ${n} is the price of one.`), explain: bi(`${total} ÷ ${n} = ${fmtNum(unit)}`, `${total} ÷ ${n} = ${fmtNum(unit)}`),
       };
     }
     return {
-      kind: 'number', text: bi(`${n} ${word.zh}共 $${fmtNum(total)}。${m} ${word.zh}要多少元？`, `${n} ${word.en} cost $${fmtNum(total)}. How much do ${m} cost?`), answer: ans, unit: bi('元', 'dollars'),
+      kind: 'number', visual: { type: 'prices', items: [{ e: '🧾', v: total }] }, text: bi(`${n} ${word.zh}共 $${fmtNum(total)}。${m} ${word.zh}要多少元？`, `${n} ${word.en} cost $${fmtNum(total)}. How much do ${m} cost?`), answer: ans, unit: bi('元', 'dollars'),
       tags: { [fmtNum(total * m)]: 'unit-price-skipped', [fmtNum(total + (m - n))]: 'additive-thinking' },
       hint: bi(`先求一份的價錢：${fmtNum(total)} ÷ ${n} = ${fmtNum(unit)}，再乘 ${m}。`, `Find the price of one first. ${fmtNum(total)} ÷ ${n} = ${fmtNum(unit)}. Then multiply by ${m}.`),
       explain: bi(`${fmtNum(unit)} × ${m} = ${fmtNum(ans)}`, `${fmtNum(unit)} × ${m} = ${fmtNum(ans)}`),

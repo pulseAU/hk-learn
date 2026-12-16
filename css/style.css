@@ -220,13 +220,21 @@ button:disabled { cursor: not-allowed; }
 .v-emoji { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; font-size: 2rem; max-width: 360px; }
 .v-emoji.grouped { gap: 14px; }
 .v-emoji .grp { display: flex; gap: 2px; padding: 4px 6px; border-radius: 10px; background: #f3f6fb; }
-.v-coins { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.coin {
-  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.95rem;
-  background: radial-gradient(circle at 30% 30%, #f7f7f9, #b9bfca); color: #2c3342; box-shadow: inset 0 0 0 3px #d9dde5, 0 2px 0 #9aa2b1;
-}
-.coin.c2, .coin.c5 { background: radial-gradient(circle at 30% 30%, #fff7d1, #e0b84a); box-shadow: inset 0 0 0 3px #f1d77f, 0 2px 0 #b4912f; color: #5a4306; }
-.coin.c10 { background: radial-gradient(circle at 50% 50%, #f7f7f9 45%, #e0b84a 47%); box-shadow: inset 0 0 0 3px #f1d77f, 0 2px 0 #b4912f; width: 58px; height: 58px; }
+.mCoins { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; align-items: center; max-width: 360px; }
+.mCoin, .mNote { display: block; filter: drop-shadow(0 3px 3px rgba(40, 30, 10, .35)); }
+.mCashWrap { display: grid; gap: 10px; justify-items: center; }
+.mCash { display: grid; gap: 4px; justify-items: center; }
+.mLabel { font-weight: 800; font-size: .8rem; color: var(--muted); }
+.mRow { display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: center; align-items: center; max-width: 360px; }
+.mItem { position: relative; display: inline-flex; align-items: center; }
+.mCount { position: absolute; right: -6px; bottom: -8px; background: var(--ink); color: #fff; border-radius: 10px; padding: 1px 7px; font-size: .78rem; }
+.mShop { display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: center; align-items: center; }
+.mArrow { font-weight: 800; color: var(--muted); font-size: 1.1rem; }
+.mTag { display: inline-flex; align-items: center; gap: 6px; background: #fff8dc; border: 2px solid #e4c565; border-radius: 6px 14px 14px 6px; padding: 5px 12px 5px 16px; position: relative; box-shadow: 0 2px 0 #cfae47; }
+.mTag::before { content: ''; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #fff; border: 1.5px solid #cfae47; }
+.mTag i { font-style: normal; font-size: 1.5rem; }
+.mTag b { font-size: 1.2rem; color: #7a4a06; }
+.fresh .vis .mCoin, .fresh .vis .mNote { animation: coinIn 0.55s ease backwards; }
 .v-clock { width: 200px; height: 200px; }
 .v-clock .face { fill: #fff; stroke: var(--ink); stroke-width: 4; }
 .v-clock .tick { stroke: #7c879d; stroke-width: 1.5; }

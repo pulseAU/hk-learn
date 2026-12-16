@@ -282,6 +282,7 @@ const p2Money = {
       const price = r.int(11, 49), pay = r.pick([50, 100]);
       return {
         kind: 'number',
+        visual: { type: 'shop', price, pay },
         text: bi(`${nm(r).zh}付 $${pay} 買了一件 $${price} 的物品，應找回多少元？`, `${nm(r).en} pays $${pay} for something that costs $${price}. How much change?`),
         answer: pay - price, unit: bi('元', 'dollars'),
         hint: bi(`找回的錢 = 付出的錢 − 價錢，即 ${pay} − ${price}。`, `Change = money paid − price, so ${pay} − ${price}.`),
@@ -537,6 +538,7 @@ const p4Decimal = {
     const n = nm(r);
     return {
       kind: 'number',
+      visual: { type: 'prices', items: [{ e: '🍞', v: A / 100 }, { e: '🥤', v: B / 100 }] },
       text: bi(`${n.zh}買了 $${A / 100} 的麵包和 $${B / 100} 的飲品，一共用了多少元？`, `${n.en} buys bread for $${A / 100} and a drink for $${B / 100}. How much is that altogether?`),
       answer: (A + B) / 100, unit: bi('元', 'dollars'),
       hint: bi('把兩個價錢的小數點對齊再相加。', 'Line up the decimal points of both prices, then add.'),
@@ -628,7 +630,7 @@ const p5DecMul = {
     const price = r.int(12, 48) / 10, q = r.int(2, 9) * 5 / 10 + r.int(1, 3);
     const total = Math.round(price * q * 100) / 100;
     return {
-      kind: 'number', text: bi(`絲帶每米 $${price}。買 ${q} 米，一共多少元？`, `Ribbon costs $${price} per metre. How much for ${q} metres?`), answer: total, unit: bi('元', 'dollars'),
+      kind: 'number', visual: { type: 'prices', items: [{ e: '🎀', v: price }] }, text: bi(`絲帶每米 $${price}。買 ${q} 米，一共多少元？`, `Ribbon costs $${price} per metre. How much for ${q} metres?`), answer: total, unit: bi('元', 'dollars'),
       hint: bi(`總價 = 每米價錢 × 米數，即 ${price} × ${q}。`, `Total = price per metre × metres, so ${price} × ${q}.`),
       explain: bi(`${price} × ${q} = ${total}`, `${price} × ${q} = ${total}`),
     };
@@ -839,7 +841,7 @@ const p6Change = {
       const price = r.pick([50, 80, 120, 200, 250]), p = r.pick([10, 20, 25, 50]);
       const up = (price * p) / 100;
       return {
-        kind: 'number', text: bi(`一杯奶茶原價 $${price}，加價 ${p}%。新價錢是多少元？`, `A drink costs $${price} and the price goes up by ${p}%. What is the new price?`), answer: price + up, unit: bi('元', 'dollars'),
+        kind: 'number', visual: { type: 'cash', amount: price }, text: bi(`一杯奶茶原價 $${price}，加價 ${p}%。新價錢是多少元？`, `A drink costs $${price} and the price goes up by ${p}%. What is the new price?`), answer: price + up, unit: bi('元', 'dollars'),
         tags: { [fmtNum(up)]: 'discount-vs-price' },
         hint: bi(`先算加了多少（${p}% of ${price} = ${up}），再加到原價上。`, `Find the increase first (${p}% of ${price} = ${up}), then add it to the original price.`),
         explain: bi(`${price} + ${up} = ${price + up}`, `${price} + ${up} = ${price + up}`),
@@ -849,7 +851,7 @@ const p6Change = {
       const base = r.pick([40, 50, 80, 100, 200]), p = r.pick([10, 20, 25, 30, 50]);
       const nw = base + (base * p) / 100;
       return {
-        kind: 'number', text: bi(`書本由 $${base} 加到 $${nw}。價錢增加了百分之幾？`, `A book goes from $${base} to $${nw}. By what percentage did the price increase?`), answer: p, unit: bi('%', '%'),
+        kind: 'number', visual: { type: 'cash', groups: [{ amount: base, label: bi('原價', 'Before') }, { amount: nw, label: bi('新價', 'After') }] }, text: bi(`書本由 $${base} 加到 $${nw}。價錢增加了百分之幾？`, `A book goes from $${base} to $${nw}. By what percentage did the price increase?`), answer: p, unit: bi('%', '%'),
         tags: { [fmtNum((nw - base) / nw * 100)]: 'percent-of-wrong-base' },
         hint: bi(`增加的百分數 = 增加了多少 ÷ 原來的數 × 100%。增加了 ${nw - base}。`, `Percentage increase = increase ÷ original × 100%. The increase is ${nw - base}.`),
         explain: bi(`${nw - base} ÷ ${base} × 100 = ${p}`, `${nw - base} ÷ ${base} × 100 = ${p}`),
@@ -859,7 +861,7 @@ const p6Change = {
     const sale = orig - (orig * p) / 100;
     if (!Number.isInteger(sale)) return this.gen(r, l);
     return {
-      kind: 'number', text: bi(`一件運動衫的價錢下降了 ${p}%，現在是 $${sale}。原來的價錢是多少元？`, `The price of a sports shirt dropped by ${p}% and is now $${sale}. What was the original price?`), answer: orig, unit: bi('元', 'dollars'),
+      kind: 'number', visual: { type: 'cash', amount: sale }, text: bi(`一件運動衫的價錢下降了 ${p}%，現在是 $${sale}。原來的價錢是多少元？`, `The price of a sports shirt dropped by ${p}% and is now $${sale}. What was the original price?`), answer: orig, unit: bi('元', 'dollars'),
       tags: { [fmtNum(Math.round(sale * (1 + p / 100) * 100) / 100)]: 'reverse-percent' },
       hint: bi(`現價是原價的 ${100 - p}%。所以原價 = ${sale} ÷ ${100 - p} × 100。`, `The new price is ${100 - p}% of the original, so original = ${sale} ÷ ${100 - p} × 100.`),
       explain: bi(`${sale} ÷ ${100 - p} × 100 = ${orig}`, `${sale} ÷ ${100 - p} × 100 = ${orig}`),

@@ -2,6 +2,7 @@
 // so it scales on any screen and needs no image files.
 
 import { fmtTime } from './util.js';
+import { coinsHtml, cashHtml, tagHtml, coinSvg } from './money.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -40,10 +41,28 @@ function clock(v) {
 }
 
 function coins(v) {
-  const html = v.coins
-    .map((c) => Array.from({ length: c.n }, () => `<span class="coin c${c.v}">$${c.v}</span>`).join(''))
-    .join('');
-  return `<div class="v-coins" role="img" aria-label="coins">${html}</div>`;
+  return coinsHtml(v.coins);
+}
+
+// Price tags, e.g. bread and a drink.
+function prices(v) {
+  return `<div class="mShop" role="img" aria-label="prices">${v.items.map((i) => tagHtml(i.v, i.e)).join('')}</div>`;
+}
+
+// Money that makes up one or more amounts, as real looking notes and coins.
+function cash(v, lang) {
+  const groups = v.groups || [{ amount: v.amount, label: v.label }];
+  return `<div class="mCashWrap" role="img" aria-label="money">${groups.map((g) => cashHtml(g.amount, g.label ? lab(g.label, lang) : '')).join('')}</div>`;
+}
+
+// A price tag and the note paid for it.
+function shop(v) {
+  return `<div class="mShop" role="img" aria-label="price and payment">${tagHtml(v.price, v.e || '🛍️')}<span class="mArrow" aria-hidden="true">＋</span>${cashHtml(v.pay)}</div>`;
+}
+
+// One big coin and the small coin it can be swapped for.
+function coinswap(v) {
+  return `<div class="mShop" role="img" aria-label="coin swap">${coinSvg(v.big)}<span class="mArrow" aria-hidden="true">＝ ？ ×</span>${coinSvg(v.small)}</div>`;
 }
 
 function fracbar(v) {
@@ -365,6 +384,10 @@ export function renderVisual(v, lang) {
     case 'emoji': return emoji(v);
     case 'clock': return clock(v);
     case 'coins': return coins(v);
+    case 'prices': return prices(v);
+    case 'cash': return cash(v, lang);
+    case 'shop': return shop(v);
+    case 'coinswap': return coinswap(v);
     case 'fracbar': return fracbar(v);
     case 'rect': return rect(v);
     case 'cuboid': return cuboid(v);

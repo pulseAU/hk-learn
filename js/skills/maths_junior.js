@@ -223,7 +223,7 @@ const s1Percent = {
       const p = r.pick([5, 10, 15, 20, 25, 30, 40, 60, 75]), N = r.pick([80, 120, 200, 240, 360, 400, 600]);
       const up = r.chance(0.5), part = (N * p) / 100, ans = up ? N + part : N - part;
       return {
-        kind: 'number', text: bi(`一件貨品原價 $${N}，${up ? '加價' : '減價'} ${p}%。新價錢是多少？`, `An item costs $${N}. The price ${up ? 'goes up' : 'goes down'} by ${p}%. What is the new price?`), answer: ans, unit: dollars,
+        kind: 'number', visual: { type: 'cash', amount: N }, text: bi(`一件貨品原價 $${N}，${up ? '加價' : '減價'} ${p}%。新價錢是多少？`, `An item costs $${N}. The price ${up ? 'goes up' : 'goes down'} by ${p}%. What is the new price?`), answer: ans, unit: dollars,
         tags: { [part]: 'percent-of-only', [up ? N - part : N + part]: 'percent-direction' },
         hint: bi(`先求 ${p}% 是多少，再${up ? '加上' : '減去'}它。`, `Find ${p}% of $${N} first, then ${up ? 'add' : 'take away'} it.`),
         explain: bi(`${p}% × ${N} = ${part}，所以新價錢是 $${ans}。`, `${p}% of ${N} is ${part}, so the new price is $${ans}.`),
@@ -234,7 +234,7 @@ const s1Percent = {
       if (r.chance(0.5)) {
         const ans = (M2 * (100 - d)) / 100;
         return {
-          kind: 'number', text: bi(`一件外套的標價是 $${M2}，現在打 ${100 - d} 折。售價是多少？`, `A coat is marked at $${M2} and is sold at ${d}% discount. What is the selling price?`), answer: ans, unit: dollars,
+          kind: 'number', visual: { type: 'cash', amount: M2 }, text: bi(`一件外套的標價是 $${M2}，現在打 ${100 - d} 折。售價是多少？`, `A coat is marked at $${M2} and is sold at ${d}% discount. What is the selling price?`), answer: ans, unit: dollars,
           tags: { [(M2 * d) / 100]: 'percent-of-only', [M2 - d]: 'percent-as-dollars' },
           hint: bi(`折扣是標價的 ${d}%，售價是標價減去折扣。`, `The discount is ${d}% of the marked price. Take it off the marked price.`),
           explain: bi(`${M2} × ${100 - d}% = ${ans}`, `${M2} × ${100 - d}% = ${ans}`),
@@ -242,7 +242,7 @@ const s1Percent = {
       }
       const ans = (M2 * (100 + d)) / 100;
       return {
-        kind: 'number', text: bi(`商店以 $${M2} 買入一件貨品，再以賺 ${d}% 的價錢賣出。售價是多少？`, `A shop buys an item for $${M2} and sells it at a profit of ${d}%. What is the selling price?`), answer: ans, unit: dollars,
+        kind: 'number', visual: { type: 'cash', amount: M2 }, text: bi(`商店以 $${M2} 買入一件貨品，再以賺 ${d}% 的價錢賣出。售價是多少？`, `A shop buys an item for $${M2} and sells it at a profit of ${d}%. What is the selling price?`), answer: ans, unit: dollars,
         tags: { [(M2 * d) / 100]: 'percent-of-only', [(M2 * (100 - d)) / 100]: 'percent-direction' },
         hint: bi(`利潤是成本的 ${d}%。`, `The profit is ${d}% of the cost.`),
         explain: bi(`${M2} × ${100 + d}% = ${ans}`, `${M2} × ${100 + d}% = ${ans}`),
@@ -251,7 +251,7 @@ const s1Percent = {
     if (r.chance(0.5)) {
       const p = r.pick([10, 20, 25, 50]), orig = r.pick([100, 120, 150, 200, 240, 400]), now = (orig * (100 + p)) / 100;
       return {
-        kind: 'number', text: bi(`一件貨品加價 ${p}% 後售 $${now}。原價是多少？`, `After a ${p}% increase an item costs $${now}. What was the original price?`), answer: orig, unit: dollars,
+        kind: 'number', visual: { type: 'cash', amount: now }, text: bi(`一件貨品加價 ${p}% 後售 $${now}。原價是多少？`, `After a ${p}% increase an item costs $${now}. What was the original price?`), answer: orig, unit: dollars,
         tags: { [rnd(now - (now * p) / 100)]: 'percent-of-wrong-base' },
         hint: bi(`新價錢是原價的 ${100 + p}%，所以原價 = 新價錢 ÷ ${(100 + p) / 100}。`, `The new price is ${100 + p}% of the original, so original = new price ÷ ${(100 + p) / 100}.`),
         explain: bi(`${now} ÷ ${(100 + p) / 100} = ${orig}`, `${now} ÷ ${(100 + p) / 100} = ${orig}`),
@@ -260,7 +260,7 @@ const s1Percent = {
     const [P, rate] = r.pick([[1000, 10], [2000, 5], [5000, 20], [4000, 10], [10000, 5]]);
     const amt = rnd(P * (1 + rate / 100) ** 2), simple = P * (1 + (2 * rate) / 100);
     return {
-      kind: 'number', text: bi(`把 $${P} 存入銀行，年利率 ${rate}%，按複利息計算。2 年後本利和是多少？`, `$${P} is put in a bank at ${rate}% a year, compound interest. What is the amount after 2 years?`), answer: amt, unit: dollars,
+      kind: 'number', visual: { type: 'cash', amount: P }, text: bi(`把 $${P} 存入銀行，年利率 ${rate}%，按複利息計算。2 年後本利和是多少？`, `$${P} is put in a bank at ${rate}% a year, compound interest. What is the amount after 2 years?`), answer: amt, unit: dollars,
       tags: { [simple]: 'simple-for-compound' },
       hint: bi(`每年的本金都要乘 ${(100 + rate) / 100}。`, `Each year the money is multiplied by ${(100 + rate) / 100}.`),
       explain: bi(`${P} × ${(100 + rate) / 100}² = ${fmtNum(amt)}`, `${P} × ${(100 + rate) / 100}² = ${fmtNum(amt)}`),
@@ -297,7 +297,7 @@ const s1Ratio = {
       const kg = r.int(2, 6), price = r.pick([12, 15, 18, 20, 24]) * kg, kg2 = r.int(7, 15);
       const ans = (price / kg) * kg2;
       return {
-        kind: 'number', text: bi(`${kg} 公斤米售 $${price}。${kg2} 公斤米售多少錢？`, `${kg} kg of rice cost $${price}. How much do ${kg2} kg cost?`), answer: ans, unit: dollars,
+        kind: 'number', visual: { type: 'cash', amount: price }, text: bi(`${kg} 公斤米售 $${price}。${kg2} 公斤米售多少錢？`, `${kg} kg of rice cost $${price}. How much do ${kg2} kg cost?`), answer: ans, unit: dollars,
         tags: { [rnd((price * kg) / kg2)]: 'direct-as-inverse' },
         hint: bi('先求 1 公斤的價錢。', 'Find the price of 1 kg first.'),
         explain: bi(`${price} ÷ ${kg} × ${kg2} = ${ans}`, `${price} ÷ ${kg} × ${kg2} = ${ans}`),

@@ -585,7 +585,7 @@ const k3Coin = {
     return {
       kind: 'choice',
       text: bi(`${who.zh}有一個 $${big} 硬幣，可以換多少個 $${small} 硬幣？`, `${who.en} has one $${big} coin. How many $${small} coins can it be swapped for?`),
-      visual: { type: 'coins', coins: [{ v: big, n: 1 }] },
+      visual: { type: 'coinswap', big, small },
       choices: numChoices(r, n, [[big, 'coin-value-count'], [n + 1, 'off-by-one'], [n - 1, 'off-by-one']], 1),
       hint: bi(`${small} 元、${small} 元⋯⋯加到 ${big} 元，要用幾個？`, `Keep adding $${small} until you reach $${big}. How many coins is that?`),
       explain: bi(`${big} ÷ ${small} = ${n}`, `${big} ÷ ${small} = ${n}`),
