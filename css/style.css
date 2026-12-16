@@ -1158,11 +1158,11 @@ button:disabled { cursor: not-allowed; }
   .foodTile { grid-auto-flow: column; justify-content: center; gap: 5px; }
 }
 
-/* Parent workspace */
-body:has(.parentPage, .reportPage, .examPage) > .floaters { display: none; }
-.parentPage { max-width: 960px; }
-.parentPage h1, .reportPage h1 { font-size: clamp(1.45rem, 3.8vw, 2rem); }
-.parentPage .card, .reportPage .card { box-shadow: none; }
+/* Assessment workspace and parent reports */
+body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
+.assessmentPage { max-width: 960px; }
+.assessmentPage h1, .reportPage h1 { font-size: clamp(1.45rem, 3.8vw, 2rem); }
+.assessmentPage .card, .reportPage .card { box-shadow: none; }
 .reportPage .evidenceCard, .reportPage .assessmentSummary { grid-column: 1 / -1; }
 .evidenceCard h3 { margin-top: 20px; }
 .parentEvidence { min-width: 0; }
@@ -1180,14 +1180,11 @@ body:has(.parentPage, .reportPage, .examPage) > .floaters { display: none; }
 .parentScore { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
 .parentScore strong { font-size: 1.8rem; color: var(--blue); }
 .parentScore span { color: var(--muted); font-size: .9rem; }
-.paperFilters, .paperOptions { display: grid; gap: 12px; margin-block: 14px; }
-.paperFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.paperFilters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
 .paperFilters label, .examNumber { display: grid; gap: 5px; font-weight: 650; }
 .paperFilters select, .examNumber input { width: 100%; min-width: 0; min-height: 44px; padding: 7px 10px; border: 1px solid #aebdd2; border-radius: 8px; color: var(--ink); background: white; font: inherit; }
-.paperOptions > div { background: #f5f8fc; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .paperButtons { display: flex; flex-wrap: wrap; gap: 8px; }
 .paperKey { display: inline-flex; gap: 5px; min-height: 36px; align-items: center; }
-.officialPapers a { display: block; margin-top: 5px; }
 .paperSheet { max-width: 100%; min-width: 0; }
 .paperQuestions { margin-top: 20px; padding-left: 26px; }
 .paperQuestions > li { padding: 10px 0; border-top: 1px solid var(--line); break-inside: avoid-page; }
@@ -1205,7 +1202,6 @@ body:has(.parentPage, .reportPage, .examPage) > .floaters { display: none; }
 .examFooter .actions { justify-content: flex-start; }
 .examFooter .btn { padding-inline: 8px; }
 @media screen and (min-width: 680px) {
-  .paperOptions { grid-template-columns: 1fr 1fr; }
   .parentEvidence.hasRadar { display: grid; grid-template-columns: minmax(185px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: center; }
 }
 @media print {
@@ -1214,8 +1210,15 @@ body:has(.parentPage, .reportPage, .examPage) > .floaters { display: none; }
   .paperAnswers { break-before: page; }
   .paperSheet .passage { background: none; border-color: #777; }
 }
-.parentPage, .reportPage, .examPage { font-family: system-ui, sans-serif; }
+.assessmentPage, .reportPage, .examPage { font-family: system-ui, sans-serif; }
 .evidenceCard .paperFilters { align-items: end; grid-template-columns: minmax(0, 1fr) minmax(95px, 145px); }
-@media screen and (max-width: 360px) {
-  #app:has(.parentPage, .reportPage) .topNav .navBtn > [aria-hidden] { display: none; }
+@media screen and (max-width: 390px) {
+  .topNav .navBtn { flex: 1 1 auto; }
+  .topNav .navBtn > [aria-hidden] { display: none; }
 }
+.assessmentHeader h1 { margin-bottom: 12px; }
+.assessmentNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.assessmentNav .btn { display: grid; place-items: center; min-height: 44px; padding-inline: 4px; font-size: .88rem; text-align: center; text-decoration: none; white-space: normal; }
+.assessmentNav .btn[aria-current="page"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+.assessmentResume { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; background: var(--blue-soft); border-radius: 10px; }
+.officialPapers .btn { text-decoration: none; }

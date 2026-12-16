@@ -22,7 +22,8 @@ import { questionVoice, speechText } from './question-speech.js';
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
-import { assessmentSummary, evidenceCard, paperView } from './parent-view.js';
+import { assessmentSummary, evidenceCard } from './parent-view.js';
+import { assessmentNav, examStartView, paperView, pastPapersView } from './assessment-view.js';
 
 const app = document.getElementById('app');
 let S = load();
@@ -283,7 +284,7 @@ let lastTick = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 400);
   lastTick = now;
-  if (location.hash === '#exam' && S.assessmentDraft) paintExamTimer();
+  if (location.hash === '#assessments/exam' && S.assessmentDraft) paintExamTimer();
   if (!session || !clockShown() || document.hidden || questionReading?.started) return;
   ui.q.ms += dt;
   paintTimer();
@@ -352,15 +353,15 @@ window.addEventListener('pagehide', stopQuestionReading);
 // Buttons along the banner. They reuse the same actions as the buttons on the home screen.
 function topNav() {
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
-  if (!S.profile || page === 'welcome' || page === 'quiz' || page === 'exam') return '';
+  if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const items = [
     ['home', 'home', '🏠', '主頁', 'Home'],
     ['go-play', 'play', '🎮', '遊樂場', 'Play'],
+    ['assessments', 'assessments', '📝', '評估', 'Assessments'],
     ['report', 'report', '📊', '家長', 'Parents'],
   ];
-  const active = ['papers', 'examresult'].includes(page) ? 'report' : page;
   return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en]) =>
-    `<button class="navBtn ${active === id ? 'on' : ''}" data-act="${act}"${active === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
 }
 
 function playNav(active) {
@@ -423,9 +424,17 @@ const childName = () => (S.profile && S.profile.name) || t('friend');
 
 // ---------------------------------------------------------------- router
 
+const legacyRoutes = {
+  '#buddy': '#play',
+  '#claw': '#play/claw',
+  '#papers': '#assessments/papers',
+  '#exam': '#assessments/exam',
+  '#examresult': '#assessments/results',
+};
+
 function route() {
-  if (location.hash === '#buddy') history.replaceState(null, '', '#play');
-  if (location.hash === '#claw') history.replaceState(null, '', '#play/claw');
+  const replacement = legacyRoutes[location.hash];
+  if (replacement) history.replaceState(null, '', replacement);
   if (location.hash !== '#play/claw') ui.clawWelcome = false;
   stopQuestionReading();
   if (clawCtl) { clawCtl.dispose?.(); clawCtl = null; }
@@ -438,9 +447,7 @@ function route() {
     case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
-    case 'papers': return renderPapers();
-    case 'exam': return S.assessmentDraft ? renderExam() : go('#papers');
-    case 'examresult': return renderExamResult();
+    case 'assessments': return renderAssessments();
     case 'play': return location.hash === '#play/claw' ? renderClaw() : renderBuddy();
     default: return renderHome();
   }
@@ -1166,28 +1173,42 @@ function renderResult() {
 
 const stickerCard = (s) => `<div class="newSticker"><span>${s.emoji}</span><div><small>${esc(t('newSticker'))}</small><b>${esc(L(s.name))}</b></div></div>`;
 
-// ---------------------------------------------------------------- parent papers and year assessments
+// ---------------------------------------------------------------- exams and papers
 
-function paperSettings() {
-  return ui.paper ||= { subject: S.subject, grade: S.profile.grade, seed: Date.now(), hasKey: true };
+function assessmentSettings() {
+  return ui.assessmentSettings ||= { subject: S.subject, grade: S.profile.grade, seed: Date.now(), hasKey: true };
 }
 
-function renderPapers(keepScroll = false) {
-  const paper = paperSettings();
-  const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed);
-  shell(paperView({ ...paper, questions, draft: S.assessmentDraft, rich }), 'parentPage paperPage', keepScroll);
+function renderAssessments(keepScroll = false) {
+  switch (location.hash) {
+    case '#assessments/exam': return S.assessmentDraft ? renderExam() : go('#assessments');
+    case '#assessments/results': return renderExamResult();
+    case '#assessments/past-papers':
+      return shell(assessmentNav('past') + pastPapersView(), 'assessmentPage');
+    case '#assessments/papers': {
+      const paper = assessmentSettings();
+      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed);
+      return shell(assessmentNav('papers') + paperView({ ...paper, questions, rich }), 'assessmentPage paperPage', keepScroll);
+    }
+    default: {
+      const settings = assessmentSettings();
+      const latest = S.assessments[`${settings.subject}:${settings.grade}`];
+      const summary = latest ? assessmentSummary(latest) : '';
+      return shell(assessmentNav('exams') + examStartView({ ...settings, draft: S.assessmentDraft, now: Date.now() }) + summary, 'assessmentPage', keepScroll);
+    }
+  }
 }
 
 function startExam() {
   if (!S.assessmentDraft) {
-    const { subject, grade } = paperSettings();
+    const { subject, grade } = assessmentSettings();
     const { count, minutes } = assessmentLength(grade);
     const now = Date.now();
     const questions = assessmentQuestions(subject, grade, count, now);
     S.assessmentDraft = { subject, grade, questions, answers: Array(questions.length).fill(''), index: 0, deadline: now + minutes * 60000 };
     persist();
   }
-  go('#exam');
+  go('#assessments/exam');
 }
 
 function paintExamTimer() {
@@ -1226,7 +1247,7 @@ function renderExam() {
       : `<button class="btn ghost" data-act="exam-prev" ${d.index === 0 ? 'disabled' : ''}>${label('上一題', 'Previous')}</button>
       ${d.index < d.questions.length - 1 ? `<button class="btn primary" data-act="exam-next">${label('下一題', 'Next')}</button>` : ''}
       <button class="btn soft" data-act="exam-review">${label('交卷', 'Submit')}</button>`}
-    </div><button class="linkbtn" data-act="papers">${label('離開', 'Leave')}</button></div>`, 'quiz examPage');
+    </div><button class="linkbtn" data-act="assessments">${label('離開', 'Leave')}</button></div>`, 'quiz examPage');
   paintExamTimer();
 }
 
@@ -1266,12 +1287,12 @@ function finishExam() {
   S.assessmentDraft = null;
   ui.examConfirm = false;
   persist();
-  go('#examresult');
+  go('#assessments/results');
 }
 
 function renderExamResult() {
   const result = S.assessments[S.lastAssessmentKey];
-  if (!result) return go('#papers');
+  if (!result) return go('#assessments');
   const gaps = Object.entries(result.skills).filter(([id, score]) => SKILL_BY_ID[id] && score.correct < score.total)
     .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total).slice(0, 4);
   const topics = Object.values(assessmentStrands(result));
@@ -1282,13 +1303,13 @@ function renderExamResult() {
     : nextGrade === undefined && !gaps.length
       ? label('已完成本站最高年級的評估。', 'You’ve completed the highest year assessment in HK Learn.')
       : label('先複習錯題涉及的技能，再做一份同年級評估。', 'Practise the skills you missed, then try another assessment at this year level.');
-  shell(`
-    <div class="card"><h1>${label('評估結果', 'Assessment results')}</h1><p class="muted">${esc(L(SUBJECTS[result.subject].name))}</p></div>
+  shell(`${assessmentNav('exams')}
+    <div class="card"><h2>${label('評估結果', 'Assessment results')}</h2><p class="muted">${esc(L(SUBJECTS[result.subject].name))}</p></div>
     ${assessmentSummary(result)}
     <p class="card">${guidance}</p>
     ${gaps.length ? `<section class="card"><h2>${label('建議複習', 'Suggested practice')}</h2><ul class="parentNext">
     ${gaps.map(([id, score]) => `<li><span><b>${esc(L(SKILL_BY_ID[id].name))}</b><small>${score.correct}/${score.total}</small></span><button class="btn soft" data-act="assessment-drill" data-id="${id}">${label('練習', 'Practise')}</button></li>`).join('')}</ul></section>` : ''}
-    <div class="paperButtons noprint"><button class="btn primary" data-act="papers" data-grade="${ready ? nextGrade : result.grade}">${ready ? label('下一年級試卷', 'Next-year practice paper') : label('試卷與評估', 'Papers and assessments')}</button><button class="btn soft" data-act="report">${label('學習進度', 'Progress')}</button></div>`, 'parentPage');
+    <div class="paperButtons noprint"><button class="btn primary" data-act="${ready ? 'practice-papers' : 'assessments'}" data-subject="${result.subject}" data-grade="${ready ? nextGrade : result.grade}">${ready ? label('下一年級試卷', 'Next-year practice paper') : label('返回評估', 'Back to assessments')}</button><button class="btn soft" data-act="report">${label('學習進度', 'Progress')}</button></div>`, 'assessmentPage');
 }
 
 // ---------------------------------------------------------------- report
@@ -1457,10 +1478,11 @@ app.addEventListener('click', (ev) => {
     }
     case 'home': return go('#home');
     case 'report': return go('#report');
-    case 'papers':
-      if (el.dataset.grade !== undefined) Object.assign(paperSettings(), { subject: S.subject, grade: Number(el.dataset.grade) });
-      return go('#papers');
-    case 'new-paper': paperSettings().seed = Date.now(); return renderPapers(true);
+    case 'assessments':
+    case 'practice-papers':
+      if (el.dataset.grade !== undefined) Object.assign(assessmentSettings(), { subject: el.dataset.subject || S.subject, grade: Number(el.dataset.grade) });
+      return go(act === 'practice-papers' ? '#assessments/papers' : '#assessments');
+    case 'new-paper': assessmentSettings().seed = Date.now(); return renderAssessments(true);
     case 'start-exam': return startExam();
     case 'exam-choice':
       saveExamAnswer(el.dataset.id);
@@ -1507,11 +1529,11 @@ app.addEventListener('change', (event) => {
     return;
   }
   if (!['paperSubject', 'paperGrade', 'paperKey'].includes(id)) return;
-  const paper = paperSettings();
+  const paper = assessmentSettings();
   if (id === 'paperSubject') paper.subject = value;
   if (id === 'paperGrade') paper.grade = Number(value);
   if (id === 'paperKey') paper.hasKey = checked;
-  renderPapers(true);
+  renderAssessments(true);
   document.getElementById(id)?.focus({ preventScroll: true });
 });
 
