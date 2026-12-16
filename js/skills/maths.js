@@ -292,10 +292,12 @@ const p2Money = {
     const types = l === 1 ? [1, 2, 5] : [1, 2, 5, 10];
     const coins = r.shuffle(types).slice(0, l === 1 ? 2 : 3).map((v) => ({ v, n: r.int(1, 3) })).sort((x, y) => y.v - x.v);
     const total = coins.reduce((s, c) => s + c.v * c.n, 0);
+    const showNotes = coins.some((c) => c.v === 10) && r.int(0, 1) === 1;
+    const money = showNotes ? coins.map((c) => c.v === 10 ? { ...c, note: true } : c) : coins;
     return {
-      kind: 'number', text: bi('這些硬幣一共是多少元？', 'How much money is this altogether?'),
-      visual: { type: 'coins', coins }, answer: total, unit: bi('元', 'dollars'),
-      hint: bi('先數面值大的硬幣，再逐類加起來。', 'Count the biggest coins first, then add each kind.'),
+      kind: 'number', text: bi('這些錢一共是多少元？', 'How much money is this altogether?'),
+      visual: { type: 'coins', coins: money }, answer: total, unit: bi('元', 'dollars'),
+      hint: bi('先數面值最大的錢，再逐種加起來。', 'Start with the largest value, then add each kind of money.'),
       explain: bi(coins.map((c) => `${c.v}×${c.n}`).join(' + ') + ` = ${total}`, coins.map((c) => `${c.v}×${c.n}`).join(' + ') + ` = ${total}`),
     };
   },

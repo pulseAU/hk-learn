@@ -40,10 +40,6 @@ function clock(v) {
   return `<svg class="v-clock" viewBox="0 0 200 200" role="img" aria-label="clock"><circle cx="100" cy="100" r="96" class="face"/>${ticks}${nums}${hand(ha, 44, 'hand hour')}${hand(ma, 70, 'hand minute')}<circle cx="100" cy="100" r="5" class="hub"/></svg>`;
 }
 
-function coins(v) {
-  return coinsHtml(v.coins);
-}
-
 // Price tags, e.g. bread and a drink.
 function prices(v) {
   return `<div class="mShop" role="img" aria-label="prices">${v.items.map((i) => tagHtml(i.v, i.e)).join('')}</div>`;
@@ -56,8 +52,11 @@ function cash(v, lang) {
 }
 
 // A price tag and the note paid for it.
-function shop(v) {
-  return `<div class="mShop" role="img" aria-label="price and payment">${tagHtml(v.price, v.e || '🛍️')}<span class="mArrow" aria-hidden="true">＋</span>${cashHtml(v.pay)}</div>`;
+function shop(v, lang) {
+  return `<div class="mShop">
+    <div class="mCash"><span class="mLabel">${lang === 'zh' ? '價錢' : 'Price'}</span>${tagHtml(v.price, v.e || '🛍️')}</div>
+    ${cashHtml(v.pay, lang === 'zh' ? '已付' : 'Paid')}
+  </div>`;
 }
 
 // One big coin and the small coin it can be swapped for.
@@ -383,10 +382,10 @@ export function renderVisual(v, lang) {
   switch (v.type) {
     case 'emoji': return emoji(v);
     case 'clock': return clock(v);
-    case 'coins': return coins(v);
+    case 'coins': return coinsHtml(v.coins, lang);
     case 'prices': return prices(v);
     case 'cash': return cash(v, lang);
-    case 'shop': return shop(v);
+    case 'shop': return shop(v, lang);
     case 'coinswap': return coinswap(v);
     case 'fracbar': return fracbar(v);
     case 'rect': return rect(v);

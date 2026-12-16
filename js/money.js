@@ -65,9 +65,9 @@ export function coinSvg(key, scale = 2.7) {
 // ---- notes -----------------------------------------------------------------------------------------------------
 
 const NOTE = {
-  10: { px: 112, c: ['#c9f0c4', '#6cc27a', '#2e8a4c'], ink: '#14532d', zh: '拾圓' },
+  10: { px: 112, c: ['#ead6fb', '#ae87d7', '#684797'], ink: '#3e225f', zh: '拾圓' },
   20: { px: 118, c: ['#bcdcff', '#5e9ae8', '#2a58b0'], ink: '#10357a', zh: '貳拾圓' },
-  50: { px: 124, c: ['#dccaf6', '#a07fe0', '#6240a8'], ink: '#3e2278', zh: '伍拾圓' },
+  50: { px: 124, c: ['#dbefc8', '#86bf82', '#39744a'], ink: '#214b32', zh: '伍拾圓' },
   100: { px: 130, c: ['#ffc4c0', '#ee6a62', '#b82c2a'], ink: '#7a1414', zh: '壹佰圓' },
   500: { px: 136, c: ['#e8c9a4', '#b17c4a', '#774a22'], ink: '#4b2a0e', zh: '伍佰圓' },
   1000: { px: 142, c: ['#fff0a6', '#e8bb3c', '#a97a12'], ink: '#6b4a06', zh: '壹仟圓' },
@@ -92,7 +92,7 @@ export function noteSvg(v) {
     <circle cx="140" cy="22" r="8.5" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/>
     <text x="86" y="${44 + big * 0.2}" font-size="${big}" font-weight="900" font-family="Nunito,Arial Rounded MT Bold,Arial,sans-serif" fill="#fff" stroke="${n.ink}" stroke-width="2" stroke-opacity=".55" paint-order="stroke">$${v}</text>
     <text x="12" y="${H - 11}" font-size="8" font-weight="800" fill="${n.ink}" opacity=".85" font-family="'Noto Sans TC','PingFang HK','Microsoft JhengHei',sans-serif">港幣 ${n.zh}</text>
-    <text x="${W - 12}" y="${H - 11}" text-anchor="end" font-size="6" font-weight="800" letter-spacing=".6" fill="${n.ink}" opacity=".75" font-family="Arial,sans-serif">HONG KONG DOLLARS</text></svg>`;
+    <text x="${W - 12}" y="${H - 11}" text-anchor="end" font-size="6" font-weight="800" letter-spacing=".6" fill="${n.ink}" opacity=".75" font-family="Arial,sans-serif">教學用 · PRACTICE</text></svg>`;
 }
 
 // ---- amounts -------------------------------------------------------------------------------------------------------
@@ -121,7 +121,16 @@ export function tagHtml(v, emoji = '') {
   return `<span class="mTag">${emoji ? `<i aria-hidden="true">${emoji}</i>` : ''}<b>$${t}</b></span>`;
 }
 
-/** Every coin drawn separately, so children can count them. */
-export function coinsHtml(list) {
-  return `<div class="mCoins" role="img" aria-label="coins">${list.map((c) => Array.from({ length: c.n }, () => coinSvg(c.c || c.v)).join('')).join('')}</div>`;
+/** Draw each piece separately, so children can count the coins and notes. */
+export function coinsHtml(list, lang) {
+  const labels = list.map(({ c, v, n, note }) => {
+    const key = String(c || v);
+    const cents = key.endsWith('c');
+    const denomination = cents ? key.slice(0, -1) : key;
+    if (note) return lang === 'zh' ? `${n} 張 ${v} 元紙幣` : `${n} × HK$${v} ${n === 1 ? 'note' : 'notes'}`;
+    return lang === 'zh'
+      ? `${n} 個 ${denomination} ${cents ? '仙' : '元'}硬幣`
+      : `${n} × ${cents ? `${denomination}¢` : `HK$${denomination}`} ${n === 1 ? 'coin' : 'coins'}`;
+  });
+  return `<div class="mCoins" role="img" aria-label="${esc(labels.join(lang === 'zh' ? '、' : ', '))}">${list.map((c) => Array.from({ length: c.n }, () => c.note ? noteSvg(c.v) : coinSvg(c.c || c.v)).join('')).join('')}</div>`;
 }
