@@ -229,7 +229,7 @@ try:
             k.click('.vis .v-emoji span:not(.x) >> nth=1', force=True)
             check(k.inner_text('.vis .v-emoji span.tapped >> nth=1') != '' and k.get_attribute('.vis .v-emoji span.tapped >> nth=1', 'data-n') == '2', 'tapping pictures should number them')
         k.screenshot(path=f'{shots}/17-k3-clock.png')
-        # A secondary school child (S5): grouped class buttons, the minus key, band and DSE guides.
+        # A secondary school child (S5): grouped class buttons, the minus key and a parent progress report.
         ctx3 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         sc = ctx3.new_page()
         sc.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -279,8 +279,7 @@ try:
         check(typed_neg, 'the directed numbers drill should include a negative answer typed with the minus key')
         sc.goto('http://localhost:8123/index.html?debug#report')
         sc.wait_for_selector('.report')
-        check(sc.query_selector('.guide') is not None, 'the report should show the Band guide')
-        check(len(sc.query_selector_all('.guide')) == 2, 'an S5 report should show both the Band and the DSE guide')
+        check(sc.locator('.evidenceCard').is_visible(), 'the S5 report should show progress by topic')
         sc.wait_for_timeout(1800)
         sc.screenshot(path=f'{shots}/24-report-s5.png', full_page=True)
         # Several children in one browser: add a second child, switch back and forth, progress stays separate.

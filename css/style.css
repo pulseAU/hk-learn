@@ -1159,3 +1159,65 @@ button:disabled { cursor: not-allowed; }
   .foodTiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .foodTile { grid-auto-flow: column; justify-content: center; gap: 5px; }
 }
+
+/* Parent workspace */
+body:has(.parentPage, .reportPage, .examPage) > .floaters { display: none; }
+.parentPage { max-width: 960px; }
+.parentPage h1, .reportPage h1 { font-size: clamp(1.45rem, 3.8vw, 2rem); }
+.parentPage .card, .reportPage .card { box-shadow: none; }
+.reportPage .evidenceCard, .reportPage .assessmentSummary { grid-column: 1 / -1; }
+.evidenceCard h3 { margin-top: 20px; }
+.parentEvidence { min-width: 0; }
+.parentRadar { width: min(100%, 265px); height: auto; margin: 0 auto; display: block; }
+.parentRadar text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+.parentTable { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.parentTable th, .parentTable td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.parentTable thead th { color: var(--muted); font-weight: 650; }
+.parentTable tbody th { font-weight: 600; }
+.parentTable small { color: var(--muted); }
+.parentNext { padding: 0; margin: 0 0 10px; list-style: none; }
+.parentNext li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.parentNext small { display: block; color: var(--muted); }
+.parentNext button { min-height: 40px; }
+.parentScore { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.parentScore strong { font-size: 1.8rem; color: var(--blue); }
+.parentScore span { color: var(--muted); font-size: .9rem; }
+.paperFilters, .paperOptions { display: grid; gap: 12px; margin-block: 14px; }
+.paperFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.paperFilters label, .examNumber { display: grid; gap: 5px; font-weight: 650; }
+.paperFilters select, .examNumber input { width: 100%; min-width: 0; min-height: 44px; padding: 7px 10px; border: 1px solid #aebdd2; border-radius: 8px; color: var(--ink); background: white; font: inherit; }
+.paperOptions > div { background: #f5f8fc; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.paperButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.paperKey { display: inline-flex; gap: 5px; min-height: 36px; align-items: center; }
+.officialPapers a { display: block; margin-top: 5px; }
+.paperSheet { max-width: 100%; min-width: 0; }
+.paperQuestions { margin-top: 20px; padding-left: 26px; }
+.paperQuestions > li { padding: 10px 0; border-top: 1px solid var(--line); break-inside: avoid-page; }
+.paperQuestions .vis { justify-items: start; max-width: 100%; }
+.paperQuestions .vis > svg { max-width: min(100%, 320px); }
+.paperChoices { margin-bottom: 6px; padding-left: 25px; }
+.paperChoices li { break-inside: avoid; overflow-wrap: anywhere; }
+.paperAnswers ol { columns: 2; column-gap: 24px; }
+.examHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 8px 12px; }
+.examHead span, .examHead small { color: var(--muted); }
+.examHead .examTimer { font-size: 1.25rem; font-weight: 750; color: var(--blue); font-variant-numeric: tabular-nums; }
+.examQuestionList { display: grid; grid-template-columns: repeat(auto-fit, minmax(43px, 1fr)); gap: 4px; padding-top: 10px; }
+.examQuestionList button { padding: 3px; min-height: 38px; }
+.examQuestionList button[aria-current] { outline: 2px solid var(--blue); }
+.examFooter .actions { justify-content: flex-start; }
+.examFooter .btn { padding-inline: 8px; }
+@media screen and (min-width: 680px) {
+  .paperOptions { grid-template-columns: 1fr 1fr; }
+  .parentEvidence.hasRadar { display: grid; grid-template-columns: minmax(185px, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: center; }
+}
+@media print {
+  .paperPage { display: block; width: auto; max-width: none; margin: 0; }
+  .paperPage .paperSheet { border: 0; padding: 0; color: #000; }
+  .paperAnswers { break-before: page; }
+  .paperSheet .passage { background: none; border-color: #777; }
+}
+.parentPage, .reportPage, .examPage { font-family: system-ui, sans-serif; }
+.evidenceCard .paperFilters { align-items: end; grid-template-columns: minmax(0, 1fr) minmax(95px, 145px); }
+@media screen and (max-width: 360px) {
+  #app:has(.parentPage, .reportPage) .topNav .navBtn > [aria-hidden] { display: none; }
+}

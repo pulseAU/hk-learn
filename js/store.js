@@ -15,6 +15,9 @@ export function fresh() {
     profile: null, // { name, grade, avatar }
     subject: 'maths',
     stats: {}, // skillId -> see engine.newStat
+    assessments: {},
+    assessmentDraft: null,
+    lastAssessmentKey: null,
     placements: {}, // subject -> { date, grade, level, foundation, byGrade }
     xp: 0,
     rounds: 0,
