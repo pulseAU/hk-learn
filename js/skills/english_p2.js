@@ -135,10 +135,21 @@ const p5Read = readSkill({
       ['What time does Amy get up on Saturday?', 'At eight o\'clock', 'At seven o\'clock|At nine o\'clock|At noon', 1], ['Who goes to the park with Amy?', 'Her brother', 'Her mother|Her teacher|Her friend', 1],
       ['Why do Amy and Ben stay at home in the afternoon?', 'Because it rains', 'Because they are tired|Because they have a test|Because Ben is ill', 2], ['Why does Amy like Saturdays?', 'She can spend time with her family', 'She does not eat breakfast|She goes to school|She plays alone', 2],
     ] },
-    { title: 'A Day at the Zoo', text: 'Our class went to the zoo last Friday. We took a school bus and arrived at ten o\'clock. First, we saw the pandas. They were eating bamboo and looked very lazy. Then we watched the monkeys. One monkey took a boy\'s hat and ran away! Everyone laughed. At twelve o\'clock we had lunch under a big tree. We went back to school at three. It was a wonderful day.', qs: [
-      ['How did the class go to the zoo?', 'By school bus', 'By MTR|On foot|By taxi', 1], ['What were the pandas doing?', 'Eating bamboo', 'Sleeping|Climbing a tree|Playing with a ball', 1],
-      ['What did the monkey do?', 'It took a boy\'s hat', 'It ate the boy\'s lunch|It climbed on the bus|It ran after the pandas', 2], ['Where did the class have lunch?', 'Under a big tree', 'On the bus|In the school hall|By the pandas', 2],
-    ] },
+    { title: 'A Day at Ocean Park', visual: { type: 'hk-scene', scene: 'park', caption: bi('海洋公園', 'Ocean Park') },
+      text: 'Our class went to Ocean Park last Friday. We took a school bus and arrived at ten o’clock. First, we saw the pandas eating bamboo. Later, when we stopped to look out over the sea, a gust of wind blew a boy’s hat off his head. Our teacher caught it just before it fell into a flower bed. At twelve o’clock we ate our packed lunches in the shade. We went back to school at three.',
+      qs: [
+        ['How did the class get to Ocean Park?', 'By school bus', 'By MTR|On foot|By taxi', 1], ['What were the pandas doing?', 'Eating bamboo', 'Sleeping|Climbing a tree|Playing with a ball', 1],
+        ['What made the hat fly off?', 'A gust of wind', 'A monkey pulled it off|The boy threw it|The teacher dropped it', 2], ['Where did the class eat lunch?', 'In the shade', 'On the bus|In the school hall|On the water', 2],
+      ] },
+    { title: 'At the Central Ferry Piers',
+      visual: { type: 'hk-scene', scene: 'ferry', caption: bi('中環碼頭', 'Central Ferry Piers') },
+      text: 'Maya and her grandad were walking towards the ferry when she saw a small umbrella under a bench. She wanted to run ahead because their boat was nearly ready to leave. Grandad asked her to take the umbrella to the staff counter first. A woman hurried back and thanked Maya for finding it. Maya and Grandad had to wait for another boat, but she was glad they had stopped.',
+      qs: [
+        ['Where did Maya find the umbrella?', 'Under a bench', 'On the ferry|At home|Beside the ticket machine', 1],
+        ['Why did Maya want to run ahead?', 'Their boat was nearly ready to leave', 'She was looking for her grandad|It had started raining|She wanted to find a seat at the counter', 2],
+        ['What did Grandad ask Maya to do?', 'Take the umbrella to the staff counter', 'Leave the umbrella on the bench|Take the umbrella home|Ask the woman to buy another umbrella', 1],
+        ['Which idea best fits the story?', 'Helping the owner was worth the wait', 'It is best to hurry past things you find|The next ferry was faster|Maya was unhappy she had helped', 3],
+      ] },
     { title: 'Save Water', text: 'Water is very important, but we are using too much of it. Here are some easy ways to save water. Turn off the tap when you brush your teeth. Take a shower instead of a bath because a shower uses less water. If a tap is dripping, tell an adult to fix it. A small drip can waste more than a hundred litres of water a month. If everyone does these small things, we can save a lot of water.', qs: [
       ['What should you do when you brush your teeth?', 'Turn off the tap', 'Take a bath|Use more water|Tell an adult', 1], ['Why is a shower better than a bath?', 'It uses less water', 'It takes more time|It is warmer|It is cheaper to build', 2],
       ['What should you do if a tap is dripping?', 'Tell an adult', 'Turn it on more|Ignore it|Use it for the garden', 2], ['What is the main idea of the passage?', 'Small actions can save water', 'Baths are better than showers|Water is not important|Taps are expensive', 3],
@@ -210,7 +221,7 @@ const p6Read = readSkill({
   tag: 'read-inference-miss', secs: 90,
   hint: bi('有些答案不會直接寫出來，要根據上下文推想。', 'Some answers are not stated directly. Work them out from the passage.'),
   passages: [
-    { title: 'The New Library', text: 'The school has a new library. It has bright lights, soft chairs and thousands of books. On the first day, many students came to look around. Mr Lee, the librarian, showed them how to borrow books with a card. "You may borrow three books at a time," he said, "and you must return them after two weeks." Kelly found a book about dinosaurs. She was so excited that she forgot to go to her next lesson and was late for class.', qs: [
+    { title: 'The New Library', visual: { type: 'hk-scene', scene: 'library', caption: bi('學校圖書館', 'School library') }, text: 'Our school in Sham Shui Po has a new library. It has bright lights, soft chairs and thousands of books. On the first day, many students came to look around. Mr Lee, the librarian, showed them how to borrow books with a card. "You may borrow three books at a time," he said, "and you must return them after two weeks." Kelly found a book about dinosaurs. She was so excited that she forgot to go to her next lesson and was late for class.', qs: [
       ['How many books can a student borrow at a time?', 'Three', 'Two|Four|Thousands', 1], ['How long can students keep the books?', 'Two weeks', 'Two days|Three weeks|One month', 1],
       ['Why was Kelly late for class?', 'She was too excited about a book', 'She could not find the library|She lost her card|Mr Lee stopped her', 2], ['What is the best title for the passage?', 'Opening Day at the Library', 'A Lesson About Dinosaurs|Mr Lee\'s Holiday|Late for Class', 3],
     ] },

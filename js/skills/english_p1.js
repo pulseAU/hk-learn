@@ -11,7 +11,7 @@ import { C, fill } from './en_util.js';
 // [noun, right article, tier]
 const AN = [
   ['apple', 'an', 1], ['egg', 'an', 1], ['orange', 'an', 1], ['umbrella', 'an', 1], ['elephant', 'an', 1], ['ice cream', 'an', 2], ['ant', 'an', 1], ['owl', 'an', 2],
-  ['hour', 'an', 3], ['cat', 'a', 1], ['dog', 'a', 1], ['book', 'a', 1], ['pencil', 'a', 1], ['banana', 'a', 1], ['bag', 'a', 1],
+  ['hour', 'an', 3], ['cat', 'a', 1], ['dog', 'a', 1], ['book', 'a', 1], ['ferry ticket', 'a', 1], ['egg waffle', 'an', 2], ['Octopus card', 'an', 2], ['pencil', 'a', 1], ['banana', 'a', 1], ['bag', 'a', 1],
   ['university', 'a', 3], ['uniform', 'a', 3], ['boy', 'a', 1], ['girl', 'a', 1], ['teacher', 'a', 2], ['eraser', 'an', 2],
 ];
 const p1Article = itemSkill({
@@ -72,10 +72,10 @@ const p1This = itemSkill({
 const BE = [
   ['I ___ a student.', 'am', 'is|are', 1], ['You ___ my friend.', 'are', 'am|is', 1], ['He ___ a doctor.', 'is', 'am|are', 1], ['She ___ nine years old.', 'is', 'am|are', 1],
   ['It ___ a rabbit.', 'is', 'am|are', 1], ['We ___ in Class 2A.', 'are', 'am|is', 1], ['They ___ happy.', 'are', 'am|is', 1], ['My mother ___ a nurse.', 'is', 'am|are', 1],
-  ['The books ___ on the desk.', 'are', 'am|is', 1], ['My cat ___ black.', 'is', 'am|are', 1], ['Tom and Amy ___ in the park.', 'are', 'am|is', 2], ['___ you hungry?', 'Are', 'Am|Is', 2],
+  ['The books ___ on the desk.', 'are', 'am|is', 1], ['My cat ___ black.', 'is', 'am|are', 1], ['Tom and Amy ___ in Victoria Park.', 'are', 'am|is', 2], ['___ you hungry?', 'Are', 'Am|Is', 2],
   ['___ she your teacher?', 'Is', 'Am|Are', 2], ['I ___ not tired.', 'am', 'is|are', 2], ['He ___ not at home.', 'is', 'am|are', 2], ['The girls ___ not in the classroom.', 'are', 'am|is', 2],
-  ['There ___ a pen on the table.', 'is', 'am|are', 3], ['There ___ two pens on the table.', 'are', 'am|is', 3], ['___ the boys in the playground?', 'Are', 'Am|Is', 3], ['My friends ___ very kind.', 'are', 'am|is', 2],
-  ['Where ___ my bag?', 'is', 'am|are', 3], ['Where ___ my shoes?', 'are', 'am|is', 3], ['How old ___ you?', 'are', 'am|is', 2], ['What ___ your name?', 'is', 'am|are', 2],
+  ['There ___ a pen on the table.', 'is', 'am|are', 3], ['There ___ two pens on the table.', 'are', 'am|is', 3], ['___ the boys in the playground?', 'Are', 'Am|Is', 3], ['My friends ___ at the tram stop.', 'are', 'am|is', 2],
+  ['Where ___ my school bag?', 'is', 'am|are', 3], ['Where ___ my shoes?', 'are', 'am|is', 3], ['How old ___ you?', 'are', 'am|is', 2], ['What ___ your name?', 'is', 'am|are', 2],
 ];
 const p2Be = itemSkill({
   id: 'en-p2-be', grade: 2, strand: 'en-gram',

@@ -723,20 +723,20 @@ const s3Data = {
   name: bi('統計：頻數表與四分位數', 'Statistics: frequency tables and quartiles'),
   gen(r, l) {
     if (l === 1 || l === 2) {
-      const vals = [1, 2, 3, 4, 5].map((v) => v + (l === 2 ? r.int(0, 3) : 0));
+      const vals = [1, 2, 3, 4, 5].map((v) => l === 2 ? v * 2 + r.int(0, 1) : v);
       const fs = vals.map(() => r.int(1, 8)), N = fs.reduce((a, b) => a + b, 0);
       const total = vals.reduce((s, v, i) => s + v * fs[i], 0);
-      const tab = { type: 'table', head: [bi('數值', 'Value'), ...vals.map(String)], rows: [[bi('頻數', 'Frequency'), ...fs.map(String)]] };
+      const tab = { type: 'table', head: [bi('借書數目', 'Books borrowed'), ...vals.map(String)], rows: [[bi('學生人數', 'Students'), ...fs.map(String)]] };
       if (l === 1) {
         if (total % N !== 0) return s3Data.gen(r, l);
         return {
-          kind: 'number', text: bi('下表顯示一組數據。求平均數。', 'The table shows a data set. Find the mean.'), visual: tab, answer: total / N, tags: { [rnd(total / vals.length, 3)]: 'mean-ignore-frequency', [total]: 'mean-sum-only' },
+          kind: 'number', text: bi('一班學生記錄了各人在香港公共圖書館借了多少本書。求每名學生平均借書數目。', 'A class records how many books each student borrows from a Hong Kong public library. Find the mean number of books borrowed per student.'), visual: tab, answer: total / N, tags: { [rnd(total / vals.length, 3)]: 'mean-ignore-frequency', [total]: 'mean-sum-only' },
           hint: bi('平均數 = (數值 × 頻數) 的總和 ÷ 總頻數。', 'Mean = total of (value × frequency) ÷ total frequency.'), explain: bi(`${total} ÷ ${N} = ${total / N}`, `${total} ÷ ${N} = ${total / N}`),
         };
       }
       const flat = vals.flatMap((v, i) => Array(fs[i]).fill(v)), med = N % 2 ? flat[(N - 1) / 2] : (flat[N / 2 - 1] + flat[N / 2]) / 2;
       return {
-        kind: 'number', text: bi('下表顯示一組數據。求中位數。', 'The table shows a data set. Find the median.'), visual: tab, answer: med, tags: { [vals[Math.floor(vals.length / 2)]]: 'median-of-values', [rnd(total / N, 3)]: 'mean-median-mixup' },
+        kind: 'number', text: bi('一班學生記錄了各人在香港公共圖書館借了多少本書。求借書數目的中位數。', 'A class records how many books each student borrows from a Hong Kong public library. Find the median number of books borrowed.'), visual: tab, answer: med, tags: { [vals[Math.floor(vals.length / 2)]]: 'median-of-values', [rnd(total / N, 3)]: 'mean-median-mixup' },
         hint: bi('把頻數累加，找出排在中間的那個數據。', 'Add up the frequencies to find which value sits in the middle.'), explain: bi(`共 ${N} 個數據，中位數是 ${fmtNum(med)}。`, `There are ${N} values and the median is ${fmtNum(med)}.`),
       };
     }

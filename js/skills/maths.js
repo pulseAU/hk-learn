@@ -279,11 +279,11 @@ const p2Money = {
   name: bi('認識港幣', 'Hong Kong money'),
   gen(r, l) {
     if (l === 3) {
-      const price = r.int(11, 49), pay = r.pick([50, 100]);
+      const price = r.int(11, 49), pay = r.pick([50, 100]), buyer = nm(r);
       return {
         kind: 'number',
         visual: { type: 'shop', price, pay },
-        text: bi(`${nm(r).zh}付 $${pay} 買了一件 $${price} 的物品，應找回多少元？`, `${nm(r).en} pays $${pay} for something that costs $${price}. How much change?`),
+        text: bi(`${buyer.zh}在茶餐廳用 $${pay} 買了一份 $${price} 的早餐，應找回多少元？`, `${buyer.en} pays $${pay} for a $${price} breakfast at a cha chaan teng. How much change do they get?`),
         answer: pay - price, unit: bi('元', 'dollars'),
         hint: bi(`找回的錢 = 付出的錢 − 價錢，即 ${pay} − ${price}。`, `Change = money paid − price, so ${pay} − ${price}.`),
         explain: bi(`${pay} − ${price} = ${pay - price}`, `${pay} − ${price} = ${pay - price}`),
@@ -424,9 +424,18 @@ const p3Time = {
     if (cross) wr.unshift([toMin(h, (m + d) % 60), 'no-hour-carry']);
     const nextHour = Math.floor(t0 / 60) * 60 + 60;
     const n = nm(r);
+    const [scene, caption, journey] = r.pick([
+      ['ferry', bi('中環碼頭', 'Central Ferry Piers'), bi('從中環坐渡輪到離島', 'takes a ferry from Central')],
+      ['train', bi('港鐵月台', 'MTR platform'), bi('搭港鐵去沙田', 'takes the MTR to Sha Tin')],
+      ['bus', bi('巴士站', 'Bus stop'), bi('坐巴士去西貢', 'takes a bus to Sai Kung')],
+    ]);
     return {
       kind: 'choice',
-      text: bi(`${n.zh}在 ${tl(t0).zh} 開始，活動歷時 ${d} 分鐘。活動何時結束？`, `${n.en}'s activity starts at ${tl(t0).en} and lasts ${d} minutes. When does it finish?`),
+      text: bi(`${n.zh}${journey.zh}。${tl(t0).zh} 出發，這次旅程需時 ${d} 分鐘。何時到達？`, `${n.en} ${journey.en}. It leaves at ${tl(t0).en} and the trip lasts ${d} minutes. When do they arrive?`),
+      visual: { type: 'hk-scene', scene, caption, facts: [
+        { label: bi('出發', 'Departure'), value: tl(t0) },
+        { label: bi('需時', 'Travel time'), value: bi(`${d} 分鐘`, `${d} min`) },
+      ] },
       choices: timeChoices(r, t1, wr),
       hint: cross
         ? bi(`先加到下一個整點 ${tl(nextHour).zh}（${nextHour - t0} 分鐘），再加餘下的 ${t1 - nextHour} 分鐘。`, `Go up to the next hour, ${tl(nextHour).en}, which is ${nextHour - t0} minutes. Then add the other ${t1 - nextHour} minutes.`)
@@ -771,12 +780,16 @@ const p6Speed = {
   id: 'p6-speed', grade: 6, strand: 'measures',
   name: bi('速率', 'Speed, distance and time'),
   gen(r, l) {
-    const v = r.pick([12, 15, 20, 24, 30, 40, 45, 60, 80]), t = r.int(2, 6);
+    const speeds = l === 1 ? [20, 24, 30, 36] : l === 2 ? [12, 15, 18, 20] : [20, 24, 30, 36];
+    const v = r.pick(speeds), t = r.int(2, 4);
     const d = v * t;
-    const n = nm(r);
+    const hours = { label: bi('時間', 'Time'), value: bi(`${t} 小時`, `${t} h`) };
+    const distance = { label: bi('路程', 'Distance'), value: bi(`${d} 公里`, `${d} km`) };
+    const speed = { label: bi('速率', 'Speed'), value: bi(`每小時 ${v} 公里`, `${v} km/h`) };
     if (l === 1) {
       return {
-        kind: 'number', text: bi(`${n.zh}乘巴士，${t} 小時走了 ${d} 公里。巴士的平均速率是多少？`, `${n.en}'s bus travels ${d} km in ${t} hours. What is the average speed?`), answer: v, unit: bi('公里／小時', 'km/h'),
+        kind: 'number', visual: { type: 'hk-scene', scene: 'bus', caption: bi('雙層巴士', 'Double-decker bus'), facts: [distance, hours] },
+        text: bi(`一輛雙層巴士在新界行駛數個班次，共用 ${t} 小時走了 ${d} 公里。平均速率是多少？`, `A double-decker bus covers ${d} km over several trips in the New Territories. Its total travel time is ${t} hours. What is its average speed?`), answer: v, unit: bi('公里／小時', 'km/h'),
         tags: { [fmtNum(d * t)]: 'wrong-operation' },
         hint: bi('速率 = 距離 ÷ 時間。', 'Speed = distance ÷ time.'),
         explain: bi(`${d} ÷ ${t} = ${v}`, `${d} ÷ ${t} = ${v}`),
@@ -784,14 +797,16 @@ const p6Speed = {
     }
     if (l === 2) {
       return {
-        kind: 'number', text: bi(`一輛電車以每小時 ${v} 公里行駛 ${t} 小時，走了多遠？`, `A tram travels at ${v} km/h for ${t} hours. How far does it go?`), answer: d, unit: bi('公里', 'km'),
+        kind: 'number', visual: { type: 'hk-scene', scene: 'tram', caption: bi('港島電車', 'Hong Kong Island tram'), facts: [speed, hours] },
+        text: bi(`一輛港島電車上午共行駛 ${t} 小時，平均速率是每小時 ${v} 公里。共走了多遠？`, `A Hong Kong Island tram spends ${t} hours travelling one morning, at an average speed of ${v} km/h. How far does it travel in total?`), answer: d, unit: bi('公里', 'km'),
         tags: { [fmtNum(v / t)]: 'wrong-operation' },
         hint: bi('距離 = 速率 × 時間。', 'Distance = speed × time.'),
         explain: bi(`${v} × ${t} = ${d}`, `${v} × ${t} = ${d}`),
       };
     }
     return {
-      kind: 'number', text: bi(`渡輪以每小時 ${v} 公里航行，要走 ${d} 公里。需要多少小時？`, `A ferry sails at ${v} km/h and must cover ${d} km. How many hours does it take?`), answer: t, unit: bi('小時', 'hours'),
+      kind: 'number', visual: { type: 'hk-scene', scene: 'ferry', caption: bi('離島渡輪', 'Outlying-island ferry'), facts: [speed, distance] },
+      text: bi(`一艘離島渡輪來回數次，共航行 ${d} 公里，平均速率是每小時 ${v} 公里。共航行多少小時？`, `An outlying-island ferry travels ${d} km over several journeys, at an average speed of ${v} km/h. How many hours does it spend travelling?`), answer: t, unit: bi('小時', 'hours'),
       tags: { [fmtNum(d * v)]: 'wrong-operation' },
       hint: bi('時間 = 距離 ÷ 速率。', 'Time = distance ÷ speed.'),
       explain: bi(`${d} ÷ ${v} = ${t}`, `${d} ÷ ${v} = ${t}`),

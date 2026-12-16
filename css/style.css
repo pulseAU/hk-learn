@@ -1304,3 +1304,15 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .answerReview { text-align: start; min-width: 0; }
 .answerReview summary { cursor: pointer; color: var(--garden); font-weight: 700; }
 .answerReview[open] summary { margin-bottom: 8px; }
+
+.v-hkScene { display: grid; grid-template-columns: minmax(72px, 115px) minmax(0, 1fr); gap: 8px 10px; align-items: center; width: min(100%, 410px); margin: 0; padding: 6px; border: 1px solid #d7e3d3; border-radius: 11px; background: #fafcf8; color: var(--ink); }
+.v-hkScene svg { display: block; width: 100%; height: auto; }
+.v-hkScene figcaption { min-width: 0; font-size: .84rem; overflow-wrap: anywhere; }
+.v-hkScene dl { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 3px 0 0; }
+.v-hkScene dt { color: var(--muted); }
+.v-hkScene dd { margin: 0; font-weight: 750; }
+
+@media screen and (max-width: 420px) {
+  .quiz .v-hkScene { grid-template-columns: 64px minmax(0, 1fr); padding: 4px; gap: 6px; }
+  .quiz .v-hkScene figcaption { font-size: .78rem; }
+}

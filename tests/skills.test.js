@@ -160,6 +160,15 @@ for (const skill of ALL_SKILLS) {
         fail(`${where}: unknown kind ${q.kind}`);
       }
 
+      if (q.skillId === 's3-data' && level === 2) {
+        const frequencies = q.visual.rows[0].slice(1).map(Number);
+        const values = q.visual.head.slice(1).map(Number);
+        const observations = values.flatMap((value, i) => Array(frequencies[i]).fill(value)).sort((a, b) => a - b);
+        const middle = Math.floor(observations.length / 2);
+        const median = observations.length % 2 ? observations[middle] : (observations[middle - 1] + observations[middle]) / 2;
+        if (q.answer !== median) fail(`${where}: frequency-table median should be ${median}`);
+      }
+
       // Same seed, same question.
       const again = generate(skill, level, makeRng(seed));
       if (JSON.stringify({ ...again, id: 0 }) !== JSON.stringify({ ...q, id: 0 })) fail(`${where}: not deterministic`);

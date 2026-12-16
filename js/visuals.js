@@ -2,6 +2,7 @@
 // so it scales on any screen and needs no image files.
 
 import { fmtTime } from './util.js';
+import { hongKongScene } from './hk-scenes.js';
 import { coinsHtml, cashHtml, tagHtml, coinSvg } from './money.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -382,6 +383,7 @@ export function renderVisual(v, lang) {
   switch (v.type) {
     case 'emoji': return emoji(v);
     case 'clock': return clock(v);
+    case 'hk-scene': return hongKongScene(v, lang);
     case 'coins': return coinsHtml(v.coins, lang);
     case 'prices': return prices(v);
     case 'cash': return cash(v, lang);

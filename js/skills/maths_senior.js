@@ -536,7 +536,7 @@ const s6Disp = {
       const [devs, sd] = r.pick([[[-1, -1, 1, 1], 1], [[-2, -2, 2, 2], 2], [[-3, 3], 3], [[-3, -1, -1, -1, 0, 0, 2, 4], 2], [[-6, -2, -2, -2, 0, 0, 4, 8], 4]]);
       const m = r.int(8, 40), data = r.shuffle(devs.map((d) => m + d));
       return {
-        kind: 'number', text: bi(`求這組數據的標準差（母體標準差）：${data.join('，')}。`, `Find the standard deviation (population SD) of this data set: ${data.join(', ')}.`), answer: sd, tags: { [sd * sd]: 'variance-not-rooted', [m]: 'sd-mean-mixup' }, sd: { data },
+        kind: 'number', text: bi(`學生記下幾次在紅磡等巴士的時間（分鐘）：${data.join('，')}。求母體標準差。`, `Find the population standard deviation of the following bus waiting times, recorded in Hung Hom in minutes: ${data.join(', ')}.`), answer: sd, tags: { [sd * sd]: 'variance-not-rooted', [m]: 'sd-mean-mixup' }, sd: { data },
         hint: bi('先求平均數，再求各數據與平均數之差的平方的平均數，最後開方。', 'Find the mean, then the mean of the squared differences from it, and take the square root.'), explain: bi(`平均數 ${m}，方差 ${sd * sd}，標準差 ${sd}。`, `The mean is ${m}, the variance is ${sd * sd} and the SD is ${sd}.`),
       };
     }

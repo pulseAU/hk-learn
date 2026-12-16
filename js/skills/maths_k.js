@@ -11,6 +11,14 @@
 
 import { bi, makeChoices, clockLabel, numChoices } from '../util.js';
 
+const LOCAL_COUNT = [
+  ['🥟', bi('茶樓裏有多少個點心？', 'How many dumplings are there at yum cha?')],
+  ['⛴️', bi('海港裏有多少艘渡輪？', 'How many ferries are in the harbour?')],
+  ['🚌', bi('巴士總站有多少輛巴士？', 'How many buses are at the bus terminus?')],
+  ['🏮', bi('中秋燈會有多少盞燈籠？', 'How many lanterns are at the Mid-Autumn display?')],
+  ['🍊', bi('街市攤檔有多少個橙？', 'How many oranges are at the market stall?')],
+];
+
 const EMOJI = ['🍎', '⭐', '🐟', '🚌', '🍪', '🐥', '🎈', '🐶', '🌸', '🚗', '🍓', '🦆'];
 
 export const SHAPE = {
@@ -38,10 +46,10 @@ const k1Count = {
   name: bi('數數（5以內）', 'Counting to 5'),
   gen(r, l) {
     const n = l === 1 ? r.int(1, 3) : l === 2 ? r.int(2, 5) : r.int(5, 10);
-    const emoji = r.pick(EMOJI);
+    const [emoji, text] = r.pick(LOCAL_COUNT);
     return {
       kind: 'choice',
-      text: bi('數一數，有多少個？', 'Count them. How many are there?'),
+      text,
       visual: { type: 'emoji', emoji, n, group: l === 3 && n > 5 ? 5 : 0 },
       choices: numChoices(r, n, [[n - 1, 'off-by-one'], [n + 1, 'off-by-one'], [n + 2]], 1),
       hint: bi('用手指逐個點，一邊點一邊數。', 'Point to each one with your finger as you count.'),
@@ -195,10 +203,10 @@ const k2Count = {
   name: bi('數數（10以內）', 'Counting to 10'),
   gen(r, l) {
     const n = l === 1 ? r.int(4, 8) : l === 2 ? r.int(6, 10) : r.int(9, 15);
-    const emoji = r.pick(EMOJI);
+    const [emoji, text] = r.pick(LOCAL_COUNT);
     return {
       kind: 'choice',
-      text: bi('數一數，有多少個？', 'Count them. How many are there?'),
+      text,
       visual: { type: 'emoji', emoji, n, group: l >= 2 && n > 5 ? 5 : 0 },
       choices: numChoices(r, n, [[n - 1, 'off-by-one'], [n + 1, 'off-by-one'], [n + 2]], 1),
       hint: bi('五個五個一組來數，會更容易。', 'Count in groups of five. It is easier that way.'),

@@ -85,7 +85,7 @@ export const ZH = (s) => s;
 // Reading comprehension. Each passage has a few questions. A question is [text, answer, wrongs, tier, explanation].
 // Reading takes longer than other questions, so a skill can set its own target seconds.
 export function readSkill({ id, grade, strand, name, hint, tag, passages, secs = 60 }) {
-  const items = passages.flatMap(({ title, text, qs }) =>
-    qs.map(([t, a, w, d, e]) => Q(t, a, w, d, { p: title ? `${title}\n${text}` : text, e })));
+  const items = passages.flatMap(({ title, text, visual, qs }) =>
+    qs.map(([t, a, w, d, e]) => Q(t, a, w, d, { p: title ? `${title}\n${text}` : text, v: visual, e })));
   return itemSkill({ id, grade, strand, name, hint, tag, secs, items });
 }
