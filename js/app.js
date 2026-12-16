@@ -719,7 +719,7 @@ function drawQuestion() {
   const previous = app.querySelector('.quizContent');
   const samePhase = !fresh && previous?.dataset.phase === st.phase;
   const previousScroll = samePhase ? previous.scrollTop : 0;
-  let panel = '', actions = `<button class="btn primary big" disabled>${esc(t('next'))}</button>`;
+  let panel = '', actions = '';
   if (st.phase === 'hint') {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
     actions = `<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
@@ -758,7 +758,7 @@ function drawQuestion() {
       ${session.mode === 'placement' ? `<p class="tiny muted center placementNote">${esc(t('placementNote'))}</p>` : ''}
     </div>
     <div class="quizFooter">
-      <div class="actions">${actions}</div>
+      ${actions ? `<div class="actions">${actions}</div>` : ''}
       <div class="quit"><button class="linkbtn" data-act="quit">${esc(t('home'))}</button></div>
     </div>`, `quiz ${fresh ? 'fresh' : ''}`);
   const content = app.querySelector('.quizContent');

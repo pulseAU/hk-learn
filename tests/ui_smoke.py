@@ -151,6 +151,7 @@ try:
         page.click('[data-act="retry"]')
         answer(page, right=True)
         page.wait_for_selector('.panel.ok')
+        check(page.locator('.quizFooter .actions').count() == 0, 'Next should be hidden during feedback')
         page.screenshot(path=f'{shots}/06-recovered.png')
         check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a speed bonus')
         wait_for_advance(page)
