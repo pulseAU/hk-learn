@@ -53,6 +53,10 @@ def answer(page, right, keep_timer=False):
               'entering an answer should keep the same running timer')
     page.click('[data-act="check"]')
 
+def wait_for_advance(page):
+    page.wait_for_selector('.quizContent[data-phase="answer"], .result')
+
+
 SPEECH_STUB = """
 window.SpeechSynthesisUtterance = class {
     constructor(text) { this.text = text; }
@@ -147,10 +151,9 @@ try:
         page.click('[data-act="retry"]')
         answer(page, right=True)
         page.wait_for_selector('.panel.ok')
-        check_quiz_controls(page, 'next')
         page.screenshot(path=f'{shots}/06-recovered.png')
         check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a speed bonus')
-        page.click('[data-act="next"]')
+        wait_for_advance(page)
         seen_fix = False
         seen_bonus = False
         k = 0
@@ -161,8 +164,7 @@ try:
             if page.query_selector('.panel.ok .rw.sp'):
                 if not seen_bonus: page.screenshot(path=f'{shots}/06b-speed-bonus.png')
                 seen_bonus = True
-            nxt = page.query_selector('[data-act="next"]')
-            if nxt: nxt.click()
+            wait_for_advance(page)
             k += 1
         check(seen_bonus, 'a quick first-try answer should show a speed bonus chip')
         check(seen_fix, 'a missed question should return as a fix-it question')
@@ -274,8 +276,7 @@ try:
                 typed_neg = True
                 sc.screenshot(path=f'{shots}/23-minus-key.png')
             answer(sc, right=True)
-            nxt = sc.query_selector('[data-act="next"]')
-            if nxt: nxt.click()
+            wait_for_advance(sc)
         check(typed_neg, 'the directed numbers drill should include a negative answer typed with the minus key')
         sc.goto('http://localhost:8123/index.html?debug#report')
         sc.wait_for_selector('.report')
@@ -360,12 +361,11 @@ try:
             lg.click('[data-act="retry"]')
             answer(lg, right=True)
             lg.wait_for_selector('.panel.ok')
-            lg.click('[data-act="next"]')
+            wait_for_advance(lg)
             for i in range(30):
                 if not lg.evaluate('window.__hk.q'): break
                 answer(lg, right=True)
-                nxt = lg.query_selector('[data-act="next"]')
-                if nxt: nxt.click()
+                wait_for_advance(lg)
             lg.wait_for_selector('.result')
             lg.goto('http://localhost:8123/index.html?debug#report')
             lg.wait_for_selector('.report, .hero, .welcome')
@@ -392,12 +392,11 @@ try:
         check(bp.query_selector('.rw.cn') is not None, 'a right answer should show the coins earned')
         coins_now = bp.evaluate('window.__hk.state')['buddy']['coins']
         check(coins_now >= 2, f'a first try right answer earns at least 2 coins, got {coins_now}')
-        bp.click('[data-act="next"]')
+        wait_for_advance(bp)
         for i in range(30):
             if not bp.evaluate('window.__hk.q'): break
             answer(bp, right=True)
-            nxt = bp.query_selector('[data-act="next"]')
-            if nxt: nxt.click()
+            wait_for_advance(bp)
         bp.wait_for_selector('.result')
         check(bp.query_selector('.coinline') is not None, 'the result screen should show coins earned')
         st = bp.evaluate('window.__hk.state')

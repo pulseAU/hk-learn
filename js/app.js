@@ -677,6 +677,17 @@ function editNumber(key) {
   paintAnswer();
 }
 
+function answerExplanation(q) {
+  return `<p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}`;
+}
+
+function answerReview(q) {
+  return q ? `<details class="card answerReview"><summary>${label('重溫上一題', 'Review previous answer')}</summary>
+    ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+    <p>${rich(L(q.text))}</p>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+    ${answerExplanation(q)}</details>` : '';
+}
+
 function drawQuestion() {
   const s = session, e = s.engine, st = ui.q, q = st.q;
   const fresh = st.fresh, fx = st.fx;
@@ -708,22 +719,20 @@ function drawQuestion() {
   const previous = app.querySelector('.quizContent');
   const samePhase = !fresh && previous?.dataset.phase === st.phase;
   const previousScroll = samePhase ? previous.scrollTop : 0;
-  let panel = '', actions = '';
+  let panel = '', actions = `<button class="btn primary big" disabled>${esc(t('next'))}</button>`;
   if (st.phase === 'hint') {
-    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
+    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
     actions = `<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
   } else if (st.phase === 'correct') {
     panel = `<div class="panel ok" aria-live="polite"><span class="petwrap celebrate" id="celebrate">${myBuddy('md', 'happy')}<span class="pfx"></span></span>
         <div class="bubble"><b>${esc(st.msg)}</b>
           <div class="rewards"><span class="rw xp">${esc(t('xpGain', st.gain))}</span><span class="rw cn">${CI} +${st.coins || 0}</span>${st.sb ? `<span class="rw sp">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="rw sp">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>
           ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>`;
-    actions = `<button class="btn primary big pulse" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button>`;
   } else if (st.phase === 'final') {
-    panel = `<div class="panel final" aria-live="polite"><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
-    actions = `<button class="btn primary big" data-act="next">${esc(e.queue.length ? t('next') : t('finish'))}</button>`;
+    panel = `<div class="panel final" aria-live="polite">${answerExplanation(q)}</div>`;
   } else {
     actions = `<button class="btn ghost" data-act="unsure">${esc(t('notSure'))}</button>
-      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t('check'))}</button>`;
+      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t('next'))}</button>`;
   }
 
   shell(`
@@ -745,6 +754,7 @@ function drawQuestion() {
         ${answerArea}
       </section>
       ${panel}
+      ${answering ? answerReview(s.review) : ''}
       ${session.mode === 'placement' ? `<p class="tiny muted center placementNote">${esc(t('placementNote'))}</p>` : ''}
     </div>
     <div class="quizFooter">
@@ -868,7 +878,9 @@ function hudHtml(st, fx) {
 }
 
 function evaluate(unsure = false) {
-  const st = ui.q, q = st.q;
+  const st = ui.q;
+  if (!session || st?.phase !== 'answer') return;
+  const q = st.q;
   let correct = false, tag;
   if (!unsure) {
     if (q.kind === 'number') {
@@ -887,7 +899,7 @@ function evaluate(unsure = false) {
   resolve(correct, tag);
 }
 
-function resolve(correct, tag) {
+function resolve(correct, tag, advance = false) {
   const e = session.engine, st = ui.q, q = st.q;
   st.tries++;
 
@@ -946,7 +958,18 @@ function resolve(correct, tag) {
   session.xp += gain;
   session.coins = (session.coins || 0) + coins;
   persist();
+  if (st.phase === 'final') session.review = q;
+  else if (st.phase === 'correct') session.review = null;
+  if (advance) return renderQuestion();
   drawQuestion();
+
+  const phase = st.phase;
+  const delay = phase === 'correct' ? 1100 : 3000;
+  setTimeout(() => {
+    if (!session || ui.q !== st || st.phase !== phase || location.hash !== '#quiz') return;
+    if (phase === 'hint') resolve(false, undefined, true);
+    else renderQuestion();
+  }, delay);
 }
 
 function award() {
@@ -982,7 +1005,7 @@ function finishSession() {
     const prev = S.best || 0;
     const isBest = !session.only && prev > 0 && sum.xp > prev;
     if (!session.only) S.best = Math.max(prev, sum.xp);
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0 };
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review };
   }
   persist();
   session = null;
@@ -1162,6 +1185,7 @@ function renderResult() {
       ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
       ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
+      ${answerReview(r.review)}
       <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
@@ -1521,7 +1545,6 @@ app.addEventListener('click', (ev) => {
     case 'read-question': return readQuestion();
     case 'unsure': return evaluate(true);
     case 'retry': ui.q.phase = 'answer'; ui.q.typed = ''; ui.q.picked = null; return drawQuestion();
-    case 'next': return renderQuestion();
     default:
   }
 });
@@ -1552,11 +1575,10 @@ document.addEventListener('keydown', (ev) => {
   if (!session || !ui.q || (location.hash || '') !== '#quiz') return;
   const st = ui.q;
   if (ev.key === 'Enter') {
-    if (ev.target.closest?.('button:not(.key), a')) return;
+    if (ev.target.closest?.('button:not(.key), a, summary')) return;
     ev.preventDefault();
-    if (st.phase === 'answer') evaluate();
+    if (st.phase === 'answer' && !ev.repeat) evaluate();
     else if (st.phase === 'hint') { st.phase = 'answer'; st.typed = ''; st.picked = null; drawQuestion(); }
-    else renderQuestion();
     return;
   }
   if (st.phase !== 'answer' || st.q.kind !== 'number' || ev.ctrlKey || ev.metaKey || ev.altKey) return;

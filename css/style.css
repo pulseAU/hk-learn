@@ -1293,3 +1293,6 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .evidenceCard .paperFilters { grid-template-columns: minmax(0, 1fr) 92px; }
   .evidenceCard .paperFilters h2 { font-size: 1.05rem; }
 }
+.answerReview { text-align: start; min-width: 0; }
+.answerReview summary { cursor: pointer; color: var(--garden); font-weight: 700; }
+.answerReview[open] summary { margin-bottom: 8px; }
