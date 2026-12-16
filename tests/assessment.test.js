@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
 import { setLang } from '../js/i18n.js';
-import { evidenceCard } from '../js/parent-view.js';
+import { evidenceCard, subjectProgressCard } from '../js/parent-view.js';
 import { recordAnswer } from '../js/engine.js';
 import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
@@ -54,4 +54,16 @@ const mixed = practiceEvidence('maths', 3, stats).strands.find((row) => row.id =
 assert.equal(mixed.value, 90);
 assert.equal(mixed.previous, null);
 assert(strands.filter((row) => row.id !== first.strand).every((row) => row.value === null));
+setLang('en');
+const chinese = skillsOfGrade('chinese', 3)[0];
+const otherYear = skillsOfGrade('english', 4)[0];
+const overview = subjectProgressCard(3, {
+  [first.id]: { hist: [0, 0, 0, 0, 0, 1] },
+  [second.id]: { hist: [1] },
+  [chinese.id]: { hist: [0] },
+  [otherYear.id]: { hist: [1] },
+});
+assert.match(overview, /data-subject="maths"[\s\S]*?2\/\d+ skills tried[\s\S]*?<strong>60%/);
+assert.match(overview, /data-subject="chinese"[\s\S]*?1\/\d+ skills tried[\s\S]*?<strong>0%/);
+assert.match(overview, /data-subject="english"[\s\S]*?Unassessed[\s\S]*?<strong>0%/);
 console.log('Year assessments and practice evidence passed');

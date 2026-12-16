@@ -33,7 +33,7 @@ function radar(rows) {
       return `${next !== null ? `<path d="M${x} ${y} L${position(i + 1, next / 100).join(' ')}"/>` : ''}<circle cx="${x}" cy="${y}" r="4"/>`;
     }).join('')}
   </g>`;
-  return `<svg class="parentRadar" viewBox="0 0 360 292" role="img" aria-label="${esc(tr('學習進度雷達圖，詳細數值見表格', 'Learning progress radar. Scores are in the table.'))}">
+  return `<svg class="parentRadar" viewBox="0 0 360 292" role="img" aria-label="${esc(tr('學習進度雷達圖，詳細數值見下方。', 'Learning progress radar. Scores are listed below.'))}">
     <g class="radarGrid">
       ${[.25, .5, .75, 1].map((r) => `<polygon points="${points(r)}"/>`).join('')}
       ${rows.map((row, i) => `<path class="${row.outsideGrade ? 'outsideGrade' : ''}" d="M180 144 L${position(i, 1).join(' ')}"/>`).join('')}
@@ -47,6 +47,35 @@ function radar(rows) {
       return `<text class="${row.outsideGrade ? 'outsideGrade' : ''}" x="${x}" y="${y - (lines.length - 1) * 7}" dominant-baseline="middle" text-anchor="middle">${lines.map((line, n) => `<tspan x="${x}" dy="${n ? 15 : 0}">${esc(line)}</tspan>`).join('')}</text>`;
     }).join('')}
   </svg>`;
+}
+
+export function subjectProgressCard(grade, stats) {
+  const rows = Object.values(SUBJECTS).map((subject) => {
+    const { skills } = practiceEvidence(subject.id, grade, stats);
+    const tried = skills.filter((skill) => skill.answers > 0);
+    const value = tried.length
+      ? Math.round(100 * tried.reduce((sum, skill) => sum + skill.ratio, 0) / tried.length)
+      : 0;
+    return { id: subject.id, label: L(subject.name), value, tried: tried.length, total: skills.length, previous: null };
+  });
+
+  return `<section class="card subjectProgress" aria-labelledby="subjectProgressTitle">
+    <h2 id="subjectProgressTitle">${esc(tr('各科學習進度', 'Progress by subject'))} · ${esc(gradeName(grade))}</h2>
+    <div class="subjectProgressBody">
+      ${radar(rows)}
+      <div>
+        <ul class="subjectProgressList">${rows.map((row) => `<li>
+          <button class="btn" data-act="report" data-subject="${row.id}">
+            <span><b>${esc(row.label)}</b><small>${esc(row.tried
+              ? tr(`已練習 ${row.tried}/${row.total} 項技能`, `${row.tried}/${row.total} skills tried`)
+              : tr('未評估', 'Unassessed'))}</small></span>
+            <strong>${row.value}%</strong>
+          </button>
+        </li>`).join('')}</ul>
+        <p class="tiny muted">${esc(tr('按此年級已練習的技能計算近期正確率。未有作答紀錄的科目顯示為 0%。', 'Scores show recent practice accuracy for this year level. Subjects with no recorded answers start at 0%.'))}</p>
+      </div>
+    </div>
+  </section>`;
 }
 
 export function evidenceCard(subject, grade, stats) {

@@ -22,7 +22,7 @@ import { questionVoice, speechText } from './question-speech.js';
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
-import { assessmentSummary, evidenceCard } from './parent-view.js';
+import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
 import { assessmentNav, examStartView, paperView, pastPapersView } from './assessment-view.js';
 
 const app = document.getElementById('app');
@@ -585,6 +585,8 @@ function renderHome() {
       </div>
       <button class="btn soft" data-act="report">${label(`查看${subj.name.zh}進度`, `View ${subj.name.en} progress`)}</button>
     </section>
+
+    ${subjectProgressCard(p.grade, S.stats)}
 
     <section class="card">
       <h2>${esc(t('skillMap'))}</h2>
@@ -1479,7 +1481,14 @@ app.addEventListener('click', (ev) => {
       { const w = app.querySelector('.sceneBud'); roomMotion?.hold(1600); react(w, 'grow'); burst(w, 22, 1.7); } return;
     }
     case 'home': return go('#home');
-    case 'report': return go('#report');
+    case 'report':
+      if (el.dataset.subject && SUBJECTS[el.dataset.subject]) {
+        S.subject = el.dataset.subject;
+        ui.reportGrade = S.profile.grade;
+        ui.stage = {};
+        persist();
+      }
+      return go('#report');
     case 'assessments':
     case 'practice-papers':
       if (el.dataset.grade !== undefined) Object.assign(assessmentSettings(), { subject: el.dataset.subject || S.subject, grade: Number(el.dataset.grade) });
