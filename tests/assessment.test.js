@@ -7,15 +7,16 @@ import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
 for (const subject of Object.keys(SUBJECTS)) {
   for (const grade of GRADES) {
-    if (subject !== 'maths') {
-      for (const lang of ['en', 'zh']) {
-        setLang(lang);
-        const report = evidenceCard(subject, grade, {});
-        const radar = report.match(/<svg class="parentRadar"[\s\S]*?<\/svg>/)?.[0];
-        assert(radar, `${subject} ${grade} report should contain a radar in ${lang}`);
-        assert.equal((radar.match(/<text /g) || []).length, subject === 'chinese' ? 5 : 4);
-        assert(!radar.includes('<circle'), 'Empty practice history should have no scores');
-      }
+    for (const lang of ['en', 'zh']) {
+      setLang(lang);
+      const report = evidenceCard(subject, grade, {});
+      const radar = report.match(/<svg class="parentRadar"[\s\S]*?<\/svg>/)?.[0];
+      const topicCount = subject === 'chinese' ? 5 : 4;
+      assert(radar, `${subject} ${grade} report should contain a radar in ${lang}`);
+      assert.equal((radar.match(/<text /g) || []).length, topicCount);
+      assert.equal((radar.match(/<circle cx="180" cy="144" r="4"\/>/g) || []).length, topicCount);
+      assert.equal((radar.match(/<circle /g) || []).length, topicCount, 'Only recent practice plots the zero defaults');
+      assert.equal((report.match(/<td>0% /g) || []).length, topicCount);
     }
     for (const seed of [10, 177]) {
       const { count } = assessmentLength(grade);

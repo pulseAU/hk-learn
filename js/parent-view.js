@@ -57,14 +57,13 @@ export function evidenceCard(subject, grade, stats) {
   const unseen = skills.filter((skill) => skill.ratio === null);
   const next = [...needsWork, ...unseen].slice(0, 3);
   const byId = new Map(strands.map((strand) => [strand.id, strand]));
-  // Use consistent axes across language year levels, including topics taught in other years.
-  const languageTopics = new Set(SUBJECTS[subject].skills.map((skill) => skill.strand));
-  const axes = subject === 'maths' ? [...byId.keys()] : Object.keys(STRANDS).filter((id) => languageTopics.has(id));
+  const topics = new Set(SUBJECTS[subject].skills.map((skill) => skill.strand));
+  const axes = Object.keys(STRANDS).filter((id) => topics.has(id));
   const rows = axes.map((id) => ({
     label: L(STRANDS[id]),
     ...(byId.get(id) || { value: null, previous: null, outsideGrade: true }),
   }));
-  const graphic = radar(rows);
+  const graphic = radar(rows.map((row) => ({ ...row, value: row.value ?? 0 })));
   const hasPrevious = rows.some((row) => row.previous !== null);
   const hasOutsideGrade = rows.some((row) => row.outsideGrade);
   return `<section class="card evidenceCard">
@@ -84,10 +83,13 @@ export function evidenceCard(subject, grade, stats) {
           ${hasPrevious ? `<th>${esc(tr('較早', 'Earlier'))}</th>` : ''}
           <th>${esc(tr('技能覆蓋', 'Skills tried'))}</th></tr></thead>
         <tbody>${rows.map((row) => `<tr${row.outsideGrade ? ' class="outsideGrade"' : ''}><th scope="row">${esc(row.label)}</th>
-          <td>${row.outsideGrade ? esc(tr('此年級未涵蓋', 'Outside this year')) : row.value === null ? esc(tr('未測試', 'Untested')) : `${row.value}% <small> · ${row.answers} ${esc(tr('題', 'answers'))}</small>`}</td>
+          <td>${row.value ?? 0}% <small>· ${row.outsideGrade
+            ? esc(tr('此年級未涵蓋', 'Outside this year'))
+            : row.value === null ? esc(tr('未評估', 'Unassessed')) : `${row.answers} ${esc(tr('題', 'answers'))}`}</small></td>
           ${hasPrevious ? `<td>${row.previous === null ? '—' : `${row.previous}%`}</td>` : ''}
           <td>${row.outsideGrade ? '—' : `${row.seen}/${row.total}`}</td></tr>`).join('')}</tbody></table>
         ${!graphic ? `<p class="tiny muted">${esc(tr('這個年級的範疇太少，正確率以表格顯示。', 'This year has fewer than three topics, so scores are shown in the table.'))}</p>` : ''}
+        ${rows.some((row) => row.value === null) ? `<p class="tiny muted">${esc(tr('未有作答紀錄的範疇在圖中顯示為 0%。', 'The chart shows 0% for topics with no recorded answers.'))}</p>` : ''}
         ${hasOutsideGrade ? `<p class="tiny muted">${esc(tr('灰色範疇並未涵蓋在本站這個年級的練習中。', 'Grey topics sit outside this year’s practice in Learning Garden.'))}</p>` : ''}
         ${hasPrevious
           ? `<p class="tiny muted">${esc(tr('較早分數使用同一批技能在近期五題之前的三至五次作答。', 'Earlier scores use the preceding three to five answers per skill, for the same set of skills.'))}</p>`
