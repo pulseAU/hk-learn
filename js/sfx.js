@@ -130,5 +130,13 @@ const claw = {
   win(tier = 0) { [0, 4, 7, 12, 16, 19].slice(0, 3 + tier).forEach((k, j) => tone(523.25 * 2 ** (k / 12), 0.15 + j * 0.09, 0.28, 'triangle', 0.09)); },
 };
 
-export { clawMotor, clawMotorStop, claw };
+// The spin-and-grab wheel. A tick each time a peg goes past the arm, a brake squeal, and the arm's result.
+const peg = {
+  tick(speed = 1) { tone(1500 + Math.min(speed, 3) * 120, 0, 0.025, 'square', 0.025); },
+  brake() { tone(900, 0, 0.5, 'sawtooth', 0.025, 220); burst(2400, 0, 0.3, 0.03, 'highpass'); },
+  reach() { tone(150, 0, 0.7, 'triangle', 0.05, 320); },
+  hit() { burst(1000, 0, 0.08, 0.15, 'bandpass'); tone(660, 0.05, 0.12, 'triangle', 0.1); },
+  miss() { tone(300, 0, 0.18, 'sawtooth', 0.045, 150); tone(220, 0.16, 0.25, 'sawtooth', 0.045, 110); },
+};
+export { clawMotor, clawMotorStop, claw, peg };
 export const { ok, coin, streak, oops, eat, grow, tap } = sfx;

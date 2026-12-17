@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Interactive placement and practice for Hong Kong students. Maths P1 to P6 first.",
   "scripts": {
-    "test": "node tests/skills.test.js && node tests/engine.test.js && node tests/assessment.test.js && node tests/buddy.test.js && node tests/claw.test.js",
+    "test": "node tests/skills.test.js && node tests/engine.test.js && node tests/assessment.test.js && node tests/buddy.test.js && node tests/claw.test.js && node tests/peg.test.js",
     "start": "python3 -m http.server 8080"
   }
 }

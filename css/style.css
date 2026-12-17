@@ -560,8 +560,8 @@ button:disabled { cursor: not-allowed; }
 .chip.tummy i, .mbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ff7a59); border-radius: inherit; transition: width .4s; }
 .bchips .btn { margin-left: auto; }
 
-.playNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 560px; margin-inline: auto; }
-.playNav .btn { display: grid; place-items: center; min-height: 44px; text-decoration: none; }
+.playNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 560px; margin-inline: auto; }
+.playNav .btn { display: grid; place-items: center; min-height: 44px; text-decoration: none; padding-inline: 6px; font-size: 0.92rem; text-align: center; }
 .playNav .btn[aria-current="page"] { color: #fff; background: var(--garden); border-color: var(--garden); }
 .buddyHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .buddyHead h1 { margin: 0; font-size: 1.25rem; }
@@ -1394,3 +1394,17 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .clawPage .pyrToys .toyTile .tp { width: 54px; height: 54px; }
 .clawPage .pyrToys .toyTile.gold .tp svg { filter: sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08); }
 .clawPage .pyrToys .toyTile.gold { background: transparent; box-shadow: none; }
+
+/* ---------------------------------------------------------------- spin and grab (scoped under .pegPage) */
+.pegPage .clawPad { justify-content: center; }
+.pegPage .stopBtn { flex: 0 1 260px; height: 104px; border-radius: 52px; font-size: 1.9rem; letter-spacing: 0.04em; color: #fff; background: radial-gradient(circle at 50% 30%, #ff6b86, #e0183f 70%); box-shadow: 0 9px 0 #8d0f28, 0 16px 28px rgba(224, 24, 63, 0.4); }
+.pegPage .stopBtn:active:not(:disabled) { transform: translateY(7px); box-shadow: 0 2px 0 #8d0f28; }
+.pegPage .stopBtn:disabled { filter: saturate(0.5) brightness(0.9); cursor: default; }
+.pegPage .pegList { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.pegPage .pegRow { display: grid; grid-template-columns: 74px 1fr auto auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 14px; background: #f4f6fb; }
+.pegPage .pegRow .pegN { font-weight: 800; }
+.pegPage .pegSwatch { display: block; height: 22px; border-radius: 6px; background: #d9deea; position: relative; overflow: hidden; }
+.pegPage .pegSwatch i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 6px; background: #4fd08a; }
+.pegPage .pegRow.t-uncommon .pegSwatch i { background: #4aa3ff; }
+.pegPage .pegRow.t-rare .pegSwatch i { background: #a874ff; }
+.pegPage .pegRow.t-legend .pegSwatch i { background: #ffcf3a; }

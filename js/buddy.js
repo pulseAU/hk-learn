@@ -47,7 +47,7 @@ export const ROOMS = [
 export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const COMPANION_COST = 30;
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0 });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
 export function normalise(b) {
@@ -215,6 +215,27 @@ export function clawWin(b, species, variant, golden, stockId, today = dayKey()) 
   const d = clawToday(b, today);
   const taken = Number.isInteger(stockId) && !d.taken.includes(stockId) ? [...d.taken, stockId] : d.taken;
   return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key], clawDay: d.day, clawUsed: d.used, clawTaken: taken }, value, isNew: !b.toys.includes(key) };
+}
+// ---- the spin-and-grab machine. Same toys and same rarity, its own tries each day.
+export const PEG_COST = 6;
+export const PEG_DAILY = 10;
+export function pegToday(b, today = dayKey()) {
+  if (b.pegDay !== today) return { day: today, used: 0 };
+  return { day: today, used: b.pegUsed || 0 };
+}
+export const pegTriesLeft = (b, today = dayKey()) => Math.max(0, PEG_DAILY - pegToday(b, today).used);
+export function pegTry(b, today = dayKey()) {
+  const d = pegToday(b, today);
+  if (d.used >= PEG_DAILY) return { ok: false, reason: 'limit', b };
+  const day = { pegDay: d.day, pegUsed: d.used + 1, pegPlays: (b.pegPlays || 0) + 1 };
+  if (b.pegFree > 0) return { ok: true, free: true, b: { ...b, ...day, pegFree: b.pegFree - 1 } };
+  if (b.coins < PEG_COST) return { ok: false, reason: 'coins', b };
+  return { ok: true, free: false, b: { ...b, ...day, coins: b.coins - PEG_COST } };
+}
+export function pegWin(b, species, variant, golden) {
+  const value = toyValue(species, golden);
+  const key = toyKey(species, variant, golden);
+  return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
 }
 export const toyCount = (b, key) => b.toys.filter((k) => k === key).length;
 export const collectionSize = (b) => new Set(b.toys).size;
