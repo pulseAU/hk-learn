@@ -1412,3 +1412,9 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .pegPage .pegRow.t-uncommon .pegSwatch i { background: #4aa3ff; }
 .pegPage .pegRow.t-rare .pegSwatch i { background: #a874ff; }
 .pegPage .pegRow.t-legend .pegSwatch i { background: #ffcf3a; }
+
+/* radar: topics borrowed from earlier years */
+.radarGrid .revision { stroke-dasharray: 3 3; }
+.parentRadar text.revision { font-style: italic; fill: var(--muted); }
+.parentTable tr.revision th { font-weight: 600; }
+.parentTable tr.revision th small { color: var(--muted); font-weight: 600; margin-inline-start: 4px; }

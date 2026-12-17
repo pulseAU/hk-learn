@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { topicEvidence } from '../js/assessment.js';
+import { TOPIC_OF } from '../js/skills/topics.js';
+import { ALL_SKILLS } from '../js/skills/index.js';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
 import { examStartView, paperView, writtenPaperView } from '../js/assessment-view.js';
 import { setLang } from '../js/i18n.js';
@@ -13,7 +16,9 @@ for (const subject of Object.keys(SUBJECTS)) {
       setLang(lang);
       const report = evidenceCard(subject, grade, {});
       const radar = report.match(/<svg class="parentRadar"[\s\S]*?<\/svg>/)?.[0];
-      const topicCount = subject === 'chinese' ? 6 : subject === 'english' ? 5 : 4;
+      const topicCount = topicEvidence(subject, grade, {}).rows.length;
+      if (grade >= 7 && subject !== 'english') assert(topicCount >= 6, `${subject} ${grade} should show at least six topics`);
+      assert(topicCount >= 3 && topicCount <= 8, `${subject} ${grade} shows ${topicCount} topics`);
       assert(radar, `${subject} ${grade} report should contain a radar in ${lang}`);
       assert.equal((radar.match(/<text /g) || []).length, topicCount);
       assert.equal((radar.match(/<circle cx="180" cy="144" r="4"\/>/g) || []).length, topicCount);
@@ -117,3 +122,9 @@ for (const [id, paper] of Object.entries(WRITTEN_PAPERS)) {
     }
   }
 }
+
+for (const skill of ALL_SKILLS) assert(TOPIC_OF[skill.id], `${skill.id} needs a topic`);
+const s4 = topicEvidence('maths', 10, {});
+assert(s4.rows.some((r) => r.revision) && s4.rows.some((r) => !r.revision), 'a senior year mixes its own topics with revision');
+const own = topicEvidence('english', 12, { 'en-s6-read': { hist: [1, 1, 0, 1, 1] } }).rows.find((r) => r.id === 'e-read');
+assert.equal(own.value, 80);
