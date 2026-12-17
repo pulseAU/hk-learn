@@ -225,7 +225,7 @@ try:
         k.click('[data-act="start-practice"]')
         k.wait_for_selector('.qcard')
         k.screenshot(path=f'{shots}/15-k3-practice.png')
-        check(k.query_selector('#tbar') is not None, 'kindergarten practice shows the clock too')
+        check(k.query_selector('#tbar') is None, 'kindergarten practice is untimed')
         # Tap the pictures to count them, if this question has any.
         if len(k.query_selector_all('.vis .v-emoji span:not(.x)')) >= 2:
             k.click('.vis .v-emoji span:not(.x) >> nth=0', force=True)

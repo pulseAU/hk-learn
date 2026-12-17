@@ -2,6 +2,7 @@ import { L, getLang, gradeName } from './i18n.js';
 import { GRADES, SUBJECTS } from './skills/index.js';
 import { fmtNum, bi } from './util.js';
 import { renderVisual } from './visuals.js';
+import { printHead, nameDateScore } from './print-sheet.js';
 import { assessmentLength } from './assessment.js';
 import { WRITTEN_PAPERS, writtenPaperName, writtenPaperTotal } from './written-papers.js';
 
@@ -95,8 +96,12 @@ export function paperView({ subject, grade, questions, rich, hasKey }) {
       <div class="paperButtons"><button class="btn primary" data-act="print">${esc(tr('列印試卷', 'Print paper'))}</button><button class="btn" data-act="new-paper">${esc(tr('換一份', 'New paper'))}</button></div>
     </section>
     <article class="card paperSheet">
-      <h2>${esc(subjectName)} · ${esc(gradeName(grade))} · ${esc(tr('練習卷', 'Practice paper'))}</h2>
-      <p>${esc(tr('姓名', 'Name'))} ____________________ &nbsp; ${esc(tr('日期', 'Date'))} ____________</p>
+      ${printHead({
+        title: `${subjectName} · ${tr('練習卷', 'Practice paper')}`,
+        sub: gradeName(grade),
+        fields: nameDateScore(questions.length),
+        note: tr('請在每題下方作答。完成後交由家長或老師核對。', 'Answer each question below it. An adult can check the answers afterwards.'),
+      })}
       ${grade <= 0 && subject !== 'maths' ? `<p>${esc(adultReads())}</p>` : ''}
       <ol class="paperQuestions">${questions.map((q) => `<li>
         ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
@@ -105,7 +110,7 @@ export function paperView({ subject, grade, questions, rich, hasKey }) {
         ${q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>` : `<p class="paperBlank">____________________ ${q.unit ? esc(L(q.unit)) : ''}</p>`}
       </li>`).join('')}</ol>
       ${subject !== 'maths' ? languageActivity(subject, grade) : ''}
-      ${hasKey ? `<section class="paperAnswers"><h2>${esc(tr('答案', 'Answer key'))}</h2><ol>${questions.map((q) => {
+      ${hasKey ? `<section class="paperAnswers">${printHead({ title: tr('答案', 'Answer key'), sub: `${subjectName} · ${gradeName(grade)}` })}<ol>${questions.map((q) => {
         if (q.kind === 'number') return `<li>${esc(fmtNum(q.answer))} ${q.unit ? esc(L(q.unit)) : ''}</li>`;
         const key = q.choices.findIndex((c) => c.correct);
         return `<li>${String.fromCharCode(65 + key)}. ${rich(L(q.choices[key].label))}</li>`;
@@ -131,9 +136,11 @@ export function writtenPaperView({ id, hasKey, rich, canRead }) {
     <button class="btn primary" data-act="print">${esc(tr('列印試卷', 'Print paper'))}</button>
   </section>
   <article class="card paperSheet writtenSheet">
-    <h2>${esc(L(paper.title))}</h2>
-    <p>${esc(tr('姓名', 'Name'))} ____________________ &nbsp; ${esc(tr('日期', 'Date'))} ____________</p>
-    <p>${esc(tr('建議時間 ' + paper.minutes + ' 分鐘 · 共 ' + total + ' 分', 'Suggested time ' + paper.minutes + ' minutes · ' + total + ' marks'))}</p>
+    ${printHead({
+      title: L(paper.title),
+      sub: tr('建議時間 ' + paper.minutes + ' 分鐘 · 共 ' + total + ' 分', 'Suggested time ' + paper.minutes + ' minutes · ' + total + ' marks'),
+      fields: nameDateScore(total),
+    })}
     ${paper.sections.map((section) => `<section class="writtenSection">
       <h3>${esc(L(section.title))}</h3>
       ${section.passage ? `<div class="passage">${rich(L(section.passage))}</div>` : ''}
@@ -148,7 +155,7 @@ export function writtenPaperView({ id, hasKey, rich, canRead }) {
       </li>`).join('')}</ol>
     </section>`).join('')}
     ${hasKey ? `<section class="paperAnswers">
-      <h2>${esc(tr('評分指引', 'Marking guide'))}</h2>
+      ${printHead({ title: tr('評分指引', 'Marking guide'), sub: L(paper.title) })}
       ${audio ? `<h3>${esc(tr('聆聽講稿', 'Listening script'))}</h3><p>${esc(audio.text)}</p>` : ''}
       ${paper.sections.map((section) => `<h3>${esc(L(section.title))}</h3><ol>
         ${section.items.map((q) => `<li>${rich(L(q.key))}</li>`).join('')}

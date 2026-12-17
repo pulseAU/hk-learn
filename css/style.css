@@ -1330,3 +1330,43 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .writtenLine { border-color: #9c9c9c; }
   .writtenSheet .paperQuestions > li:has(> .writtenLine:nth-child(9)) { break-inside: auto; }
 }
+
+/* ---------- printed sheets: letterhead, footer and page setup */
+.printOnly { display: none; }
+.sheetHead { margin: 0 0 14px; color: var(--ink); }
+.sheetBrand { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 3px solid var(--garden); }
+.sheetLogo { flex: none; display: block; }
+.sheetWord { display: grid; line-height: 1.1; flex: none; }
+.sheetWord b { font-size: 1.35rem; color: var(--garden); letter-spacing: .04em; }
+.sheetWord small { font-size: .62rem; font-weight: 800; letter-spacing: .24em; color: var(--muted); }
+.sheetTitle { margin-inline-start: auto; text-align: end; min-width: 0; }
+.sheetTitle h2 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.sheetTitle p { margin: 2px 0 0; font-size: .85rem; color: var(--muted); }
+.sheetFields { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-end; margin-top: 12px; font-size: .95rem; }
+.sheetField { display: inline-flex; align-items: flex-end; gap: 6px; }
+.sheetField i { display: inline-block; height: 1.15em; border-bottom: 1.5px solid currentColor; }
+.sheetField b { font-weight: 700; padding-inline: 2px; border-bottom: 1px solid #999; }
+.sheetNote { margin: 10px 0 0; font-size: .82rem; color: var(--muted); }
+.paperAnswers .sheetHead { margin-top: 0; }
+
+@page { size: A4; margin: 14mm 13mm 16mm;
+  @bottom-left { content: "學習樂園 Learning Garden · pulseau.github.io/hk-learn"; font: 8pt system-ui, sans-serif; color: #555; }
+  @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #555; }
+}
+@media print {
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { line-height: 1.45; }
+  .printOnly { display: block; }
+  .sheetHead { break-after: avoid; }
+  .paperPage .paperSheet { font-size: 11.5pt; }
+  .paperSheet > .sheetHead + * { margin-top: 0; }
+  .paperAnswers { break-before: page; }
+  .paperAnswers ol { font-size: 11pt; }
+  .reportPage > .card, .reportPage .card { break-inside: auto; border: 0; padding-inline: 0; }
+  .reportPage .report { padding-top: 0; }
+  .report .rhead { display: none; }
+  .reportPage .evidenceCard, .reportPage .parentEvidence { break-inside: auto; }
+  .reportPage .radar, .reportPage .parentEvidence svg { break-inside: avoid; }
+  .reportPage h2, .reportPage h3 { break-after: avoid; }
+  .reportPage .skillRow, .reportPage li, .reportPage .bg { break-inside: avoid; }
+}

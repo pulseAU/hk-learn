@@ -24,6 +24,7 @@ import { mountBuddyFeeding } from './buddy-feeding.js';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
 import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
+import { printHead } from './print-sheet.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
 
 const app = document.getElementById('app');
@@ -1421,6 +1422,15 @@ function renderReport() {
 
   shell(`
     <section class="card report">
+      <div class="printOnly">${printHead({
+        title: t('reportTitle'),
+        sub: L(subj.name),
+        fields: [
+          { label: t('pName'), value: childName() },
+          { label: t('pYear'), value: gradeName(p.grade) },
+          { label: t('pDate'), value: date || new Date().toLocaleDateString(getLang() === 'zh' ? 'zh-HK' : 'en-HK', { year: 'numeric', month: 'long', day: 'numeric' }) },
+        ],
+      })}</div>
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
         ${framed ? '' : `<button class="btn soft sm noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
     </section>
