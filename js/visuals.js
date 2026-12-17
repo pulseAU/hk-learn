@@ -382,12 +382,13 @@ function table(v, lang) {
 
 function areaDiagram(v, lang) {
   const unit = lang === 'zh' ? ' 米' : ' m';
-  const name = v.triangle ? (lang === 'zh' ? '三角形' : 'Triangle') : (lang === 'zh' ? '平行四邊形' : 'Parallelogram');
-  const points = v.triangle ? '30,106 210,106 95,24' : '30,106 210,106 275,24 95,24';
+  const name = v.trapezium ? (lang === 'zh' ? '梯形' : 'Trapezium') : v.triangle ? (lang === 'zh' ? '三角形' : 'Triangle') : (lang === 'zh' ? '平行四邊形' : 'Parallelogram');
+  const points = v.trapezium ? '30,106 245,106 195,24 95,24' : v.triangle ? '30,106 210,106 95,24' : '30,106 210,106 275,24 95,24';
   return `<svg class="v-geo" viewBox="0 0 300 135" role="img" aria-label="${name}">
     <polygon points="${points}" class="tri"/>
     <path d="M95 24 V106 M95 96 H105 V106" class="seg" style="stroke-width:1.5"/>
-    ${glabel(125, 125, v.base + unit, 'given')}${glabel(133, 75, v.height + unit, 'given')}
+    ${glabel(125, 125, v.base + unit, 'given')}${glabel(133, 75, v.height === null ? '?' : v.height + unit, v.height === null ? 'ask' : 'given')}
+    ${v.trapezium ? glabel(145, 17, v.top + unit, 'given') : ''}
   </svg>`;
 }
 

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
-import { paperView } from '../js/assessment-view.js';
+import { examStartView, paperView, writtenPaperView } from '../js/assessment-view.js';
 import { setLang } from '../js/i18n.js';
 import { evidenceCard, subjectProgressCard } from '../js/parent-view.js';
 import { recordAnswer } from '../js/engine.js';
+import { WRITTEN_PAPERS, writtenPaperTotal } from '../js/written-papers.js';
 import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
 for (const subject of Object.keys(SUBJECTS)) {
@@ -84,3 +85,35 @@ assert.match(overview, /data-subject="maths"[\s\S]*?2\/\d+ skills tried[\s\S]*?<
 assert.match(overview, /data-subject="chinese"[\s\S]*?1\/\d+ skills tried[\s\S]*?<strong>0%/);
 assert.match(overview, /data-subject="english"[\s\S]*?Unassessed[\s\S]*?<strong>0%/);
 console.log('Year assessments and practice evidence passed');
+
+setLang('en');
+for (const grade of [-2, -1, 0]) {
+  assert.equal(assessmentLength(grade).minutes, null);
+  const intro = examStartView({ subject: 'english', grade, now: 100 });
+  assert.match(intro, /Adult-guided activities/);
+  assert.match(intro, /no timer or score/);
+  assert.doesNotMatch(intro, /minutes|Start assessment/);
+}
+const oldDraft = examStartView({ subject: 'chinese', grade: 0, draft: { subject: 'chinese', grade: 0, deadline: 0 }, now: 100 });
+assert.match(oldDraft, /Resume activity/);
+assert.doesNotMatch(oldDraft, /View assessment results/);
+for (const [id, paper] of Object.entries(WRITTEN_PAPERS)) {
+  const hasAudio = id === 'english' || id === 'chinese';
+  const audio = paper.sections.find((section) => section.audio)?.audio;
+  const total = { maths: 25, english: 29, chinese: 29, senior: 40 }[id];
+  assert.equal(writtenPaperTotal(paper), total);
+  for (const lang of ['en', 'zh']) {
+    setLang(lang);
+    const visible = writtenPaperView({ id, hasKey: false, rich: (value) => value, canRead: true });
+    const withKey = writtenPaperView({ id, hasKey: true, rich: (value) => value, canRead: true });
+    assert.doesNotMatch(visible, /NaN|>undefined</);
+    assert.equal(visible.includes('data-act="read-written"'), hasAudio);
+    assert.equal(visible.includes('class="writtenGrid"'), id === 'maths');
+    assert(!visible.includes('class="paperAnswers"'));
+    assert(withKey.includes('class="paperAnswers"'));
+    if (hasAudio) {
+      assert(!visible.includes(audio.text));
+      assert(withKey.includes(audio.text));
+    }
+  }
+}

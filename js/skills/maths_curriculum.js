@@ -173,4 +173,59 @@ const charts = {
   },
 };
 
-export const CURRICULUM_MATHS = [calendar, minutes, place, division, area, compoundBars, symmetry, charts];
+
+const compassDirections = [
+  bi('北', 'North'), bi('東', 'East'), bi('南', 'South'), bi('西', 'West'),
+];
+const mapPlaces = [
+  bi('碼頭', 'Pier'), bi('圖書館', 'Library'), bi('公園', 'Park'), bi('街市', 'Market'),
+  bi('泳池', 'Swimming pool'), bi('學校', 'School'), bi('球場', 'Sports ground'), bi('郵局', 'Post office'),
+];
+
+const compass = {
+  id: 'p3-compass', grade: 3, strand: 'shape', name: bi('地圖上的四個方向', 'Four compass directions on a map'),
+  gen(r, level) {
+    const [centre, ...surrounding] = r.shuffle(mapPlaces).slice(0, 5);
+    const [north, east, south, west] = surrounding;
+    const target = r.int(0, 3), reverse = level === 3, direction = compassDirections[(target + (reverse ? 2 : 0)) % 4];
+    const from = reverse ? surrounding[target] : centre;
+    const to = reverse ? centre : surrounding[target];
+    const findPlace = level === 2;
+    const answer = findPlace ? to : direction;
+    const options = findPlace ? surrounding : compassDirections;
+    return {
+      kind: 'choice',
+      text: findPlace
+        ? bi(from.zh + '的正' + direction.zh + '面是哪裏？', 'Which place is due ' + direction.en.toLowerCase() + ' of ' + from.en + '?')
+        : bi('從' + from.zh + '到' + to.zh + '，要向哪個方向走？', 'Which direction do you go from ' + from.en + ' to ' + to.en + '?'),
+      visual: { type: 'table', head: ['', bi('↑ 北', '↑ North'), ''], rows: [['', north, ''], [west, centre, east], ['', south, '']] },
+      choices: makeChoices(r, { label: answer }, options.filter((option) => option !== answer).map((label) => ({ label }))),
+      hint: bi('按圖中的北箭頭判斷。上北、下南、左西、右東。', 'Use the north arrow. North is up, south is down, west is left and east is right.'),
+      explain: bi(to.zh + '在' + from.zh + '的正' + direction.zh + '面。', to.en + ' is due ' + direction.en.toLowerCase() + ' of ' + from.en + '.'),
+    };
+  },
+};
+
+const trapezium = {
+  id: 'p5-trapezium', grade: 5, strand: 'measures', name: bi('梯形面積', 'Area of a trapezium'),
+  gen(r, level) {
+    const top = 2 * r.int(2, 8), bottom = top + 2 * r.int(1, 6);
+    const h = r.int(3, 16), area = (top + bottom) * h / 2, findHeight = level === 3;
+    const context = level === 1
+      ? bi('一個梯形的兩條平行邊長 ' + top + ' 米和 ' + bottom + ' 米。', 'A trapezium has parallel sides of ' + top + ' m and ' + bottom + ' m.')
+      : bi('一塊梯形花圃的兩條平行邊長 ' + top + ' 米和 ' + bottom + ' 米。', 'A trapezium-shaped garden bed has parallel sides of ' + top + ' m and ' + bottom + ' m.');
+    return {
+      kind: 'number', answer: findHeight ? h : area, unit: findHeight ? bi('米', 'm') : bi('平方米', 'm²'),
+      text: findHeight
+        ? bi(context.zh + '面積為 ' + area + ' 平方米。垂直高度是多少？', context.en + ' Its area is ' + area + ' m². What is its perpendicular height?')
+        : bi(context.zh + '垂直高度為 ' + h + ' 米。面積是多少？', context.en + ' Its perpendicular height is ' + h + ' m. What is its area?'),
+      visual: { type: 'area-diagram', trapezium: true, base: bottom, top, height: findHeight ? null : h },
+      hint: bi('梯形面積 =（上底 + 下底）× 垂直高度 ÷ 2。', 'Area = (sum of parallel sides) × perpendicular height ÷ 2.'),
+      explain: findHeight
+        ? bi(area + ' × 2 ÷ (' + top + ' + ' + bottom + ') = ' + h, area + ' × 2 ÷ (' + top + ' + ' + bottom + ') = ' + h)
+        : bi('(' + top + ' + ' + bottom + ') × ' + h + ' ÷ 2 = ' + area, '(' + top + ' + ' + bottom + ') × ' + h + ' ÷ 2 = ' + area),
+    };
+  },
+};
+
+export const CURRICULUM_MATHS = [calendar, minutes, place, compass, division, area, trapezium, compoundBars, symmetry, charts];

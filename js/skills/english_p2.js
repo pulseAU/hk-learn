@@ -12,12 +12,12 @@ import { C, fill } from './en_util.js';
 const PAST = [
   ['Yesterday I ___ to the park.', 'went', 'go|going|goed', 1], ['Last week we ___ a movie.', 'saw', 'see|seen|seed', 1], ['She ___ a new bag last Sunday.', 'bought', 'buy|buyed|buying', 1],
   ['They ___ football after school yesterday.', 'played', 'play|plays|playing', 1], ['He ___ his homework last night.', 'did', 'do|does|doed', 1], ['I ___ breakfast at seven this morning.', 'had', 'have|haves|haved', 1],
-  ['We ___ to the museum by bus.', 'went', 'go|goes|gone', 1], ['My mother ___ a cake yesterday.', 'made', 'make|maked|makes', 1], ['The boy ___ a letter to his friend.', 'wrote', 'write|writed|written', 2],
-  ['Tom ___ his bike to school last year.', 'rode', 'ride|rided|ridden', 2], ['The children ___ a song in the hall.', 'sang', 'sing|singed|sung', 2], ['Amy ___ her keys on the train.', 'lost', 'lose|losed|loses', 2],
-  ['We ___ a lot of fish at the market.', 'ate', 'eat|eated|eaten', 2], ['The teacher ___ us a story last week.', 'told', 'tell|telled|tells', 2], ['It ___ heavily all day yesterday.', 'rained', 'rain|rains|raining', 1],
-  ['He ___ the ball very hard.', 'kicked', 'kick|kicks|kicking', 1], ['She ___ the door slowly.', 'opened', 'open|opens|opening', 1], ['I ___ hard for the test last week.', 'studied', 'study|studyed|studies', 2],
-  ['The bus ___ at the corner.', 'stopped', 'stop|stoped|stops', 2], ['My uncle ___ me a present on my birthday.', 'gave', 'give|gived|given', 2], ['The bird ___ away when we came near.', 'flew', 'fly|flyed|flown', 3],
-  ['I ___ my wallet in the shop.', 'left', 'leave|leaved|leaves', 3], ['We ___ our grandparents last Sunday.', 'visited', 'visit|visits|visiting', 1], ['He ___ his friend at the station.', 'met', 'meet|meeted|meets', 2],
+  ['We ___ to the museum by bus.', 'went', 'go|goes|gone', 1], ['My mother ___ a cake yesterday.', 'made', 'make|maked|makes', 1], ['Last week the boy ___ a letter to his friend.', 'wrote', 'write|writed|written', 2],
+  ['Tom ___ his bike to school last year.', 'rode', 'ride|rided|ridden', 2], ['Yesterday the children ___ a song in the hall.', 'sang', 'sing|singed|sung', 2], ['Amy ___ her keys on the train yesterday.', 'lost', 'lose|losed|loses', 2],
+  ['We ___ a lot of fish at the market last Saturday.', 'ate', 'eat|eated|eaten', 2], ['The teacher ___ us a story last week.', 'told', 'tell|telled|tells', 2], ['It ___ heavily all day yesterday.', 'rained', 'rain|rains|raining', 1],
+  ['During yesterday’s match, he ___ the ball very hard.', 'kicked', 'kick|kicks|kicking', 1], ['Yesterday she ___ the door slowly.', 'opened', 'open|opens|opening', 1], ['I ___ hard for the test last week.', 'studied', 'study|studyed|studies', 2],
+  ['On its last trip, the bus ___ at the corner.', 'stopped', 'stop|stoped|stops', 2], ['My uncle ___ me a present on my birthday.', 'gave', 'give|gived|given', 2], ['The bird ___ away when we came near.', 'flew', 'fly|flyed|flown', 3],
+  ['Yesterday I ___ my wallet in the shop.', 'left', 'leave|leaved|leaves', 3], ['We ___ our grandparents last Sunday.', 'visited', 'visit|visits|visiting', 1], ['Last night he ___ his friend at the station.', 'met', 'meet|meeted|meets', 2],
   ['Did you ___ the film yesterday?', 'enjoy', 'enjoyed|enjoys|enjoying', 3], ['She did not ___ the answer.', 'know', 'knew|knows|known', 3], ['___ he go to school by bus last week?', 'Did', 'Do|Does|Was', 3],
   ['We ___ in the sea last summer.', 'swam', 'swim|swimmed|swum', 3], ['The tall man ___ over the fence.', 'jumped', 'jump|jumps|jumping', 1], ['The dog ___ its bone under the tree.', 'buried', 'bury|burys|burying', 3],
 ];

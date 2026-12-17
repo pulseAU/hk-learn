@@ -2,7 +2,7 @@ import { generate, skillsOfGrade, SKILL_BY_ID } from './skills/index.js';
 import { makeRng } from './util.js';
 
 export const assessmentLength = (grade) => grade <= 0
-  ? { count: 15, minutes: 20 }
+  ? { count: 15, minutes: null }
   : { count: 36, minutes: 60 };
 
 export function assessmentQuestions(subject, grade, count, seed) {

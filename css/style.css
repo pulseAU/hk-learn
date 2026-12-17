@@ -1317,3 +1317,16 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .quiz .v-hkScene { grid-template-columns: 64px minmax(0, 1fr); padding: 4px; gap: 6px; }
   .quiz .v-hkScene figcaption { font-size: .78rem; }
 }
+
+
+.writtenSection { margin-block: 1.4rem; }
+.writtenSection h3 { break-after: avoid-page; }
+.writtenSheet .paperQuestions { margin-top: .5rem; }
+.writtenSheet .paperAnswers ol { columns: 1; }
+.writtenMarks { font-size: .85em; font-weight: 700; white-space: nowrap; }
+.writtenLine { border-bottom: 1px solid var(--line); min-height: 1.65rem; }
+.writtenGrid { display: block; width: min(100%, 22rem); height: auto; margin-block: .75rem; }
+@media print {
+  .writtenLine { border-color: #9c9c9c; }
+  .writtenSheet .paperQuestions > li:has(> .writtenLine:nth-child(9)) { break-inside: auto; }
+}

@@ -23,7 +23,8 @@ import { mountBuddyFeeding } from './buddy-feeding.js';
 
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
 import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
-import { assessmentNav, examStartView, paperView, pastPapersView } from './assessment-view.js';
+import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
+import { WRITTEN_PAPERS } from './written-papers.js';
 
 const app = document.getElementById('app');
 let S = load();
@@ -305,6 +306,10 @@ const readLabel = () => questionReading ? t('stopReading') : t('readAloud');
 
 function paintSpeechButton() {
   const button = app.querySelector('[data-act="read-question"]');
+  const listening = app.querySelector('[data-act="read-written"]');
+  if (listening) {
+    listening.textContent = questionReading ? L(bi('停止播放', 'Stop listening')) : L(bi('播放聆聽材料', 'Play listening passage'));
+  }
   if (!button) return;
   button.innerHTML = questionReading ? stopIcon : readIcon;
   button.setAttribute('aria-label', readLabel());
@@ -324,7 +329,10 @@ function readQuestion() {
   const draft = S.assessmentDraft;
   const question = location.hash === '#assessments/exam'
     ? draft?.questions[draft.index] : ui.q?.phase === 'answer' ? ui.q.q : null;
-  if (!question) return;
+  if (question) speakQuestion(question);
+}
+
+function speakQuestion(question) {
   const status = app.querySelector('.quizSpeechStatus');
   if (status) status.textContent = '';
   const text = question.readAloud?.text || L(question.text);
@@ -628,7 +636,7 @@ function startSession(mode, only = null) {
 function renderQuestion() {
   const q = session.engine.next();
   if (!q) return finishSession();
-  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: true, ms: 0, target: targetSecs(q), fresh: true, taps: [], fx: null };
+  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: q.grade > 0, ms: 0, target: targetSecs(q), fresh: true, taps: [], fx: null };
   drawQuestion();
 }
 
@@ -1209,7 +1217,17 @@ function assessmentSettings() {
   return ui.assessmentSettings ||= { subject: S.subject, grade: S.profile.grade, seed: Date.now(), hasKey: true };
 }
 
+function writtenPaperId() {
+  const id = location.hash.split('/')[2];
+  return Object.hasOwn(WRITTEN_PAPERS, id) ? id : 'maths';
+}
+
 function renderAssessments(keepScroll = false) {
+  if (location.hash === '#assessments/written' || location.hash.startsWith('#assessments/written/')) {
+    return shell(assessmentNav('written') + writtenPaperView({
+      id: writtenPaperId(), hasKey: !!ui.writtenKey, rich, canRead,
+    }), 'assessmentPage paperPage', keepScroll);
+  }
   switch (location.hash) {
     case '#assessments/exam': return S.assessmentDraft ? renderExam() : go('#assessments');
     case '#assessments/results': return renderExamResult();
@@ -1223,25 +1241,27 @@ function renderAssessments(keepScroll = false) {
     default: {
       const settings = assessmentSettings();
       const latest = S.assessments[`${settings.subject}:${settings.grade}`];
-      const summary = latest ? assessmentSummary(latest) : '';
-      return shell(assessmentNav('exams') + examStartView({ ...settings, draft: S.assessmentDraft, now: Date.now() }) + summary, 'assessmentPage', keepScroll);
+      const summary = latest && settings.grade > 0 ? assessmentSummary(latest) : '';
+      return shell(assessmentNav('exams') + examStartView({ ...settings, draft: S.assessmentDraft, now: Date.now(), guidedComplete: ui.guidedComplete }) + summary, 'assessmentPage', keepScroll);
     }
   }
 }
 
 function startExam() {
+  ui.guidedComplete = false;
   if (!S.assessmentDraft) {
     const { subject, grade } = assessmentSettings();
     const { count, minutes } = assessmentLength(grade);
     const now = Date.now();
     const questions = assessmentQuestions(subject, grade, count, now);
-    S.assessmentDraft = { subject, grade, questions, answers: Array(questions.length).fill(''), index: 0, deadline: now + minutes * 60000 };
+    S.assessmentDraft = { subject, grade, questions, answers: Array(questions.length).fill(''), index: 0, deadline: minutes === null ? null : now + minutes * 60000 };
     persist();
   }
   go('#assessments/exam');
 }
 
 function paintExamTimer() {
+  if (S.assessmentDraft.grade <= 0) return;
   const seconds = Math.max(0, Math.ceil((S.assessmentDraft.deadline - Date.now()) / 1000));
   const el = document.getElementById('examTimer');
   if (el) el.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -1250,15 +1270,16 @@ function paintExamTimer() {
 
 function renderExam() {
   const d = S.assessmentDraft;
-  if (Date.now() >= d.deadline) return finishExam();
+  const guided = d.grade <= 0;
+  if (!guided && Date.now() >= d.deadline) return finishExam();
   const q = d.questions[d.index];
   if (questionReading?.question !== q) stopQuestionReading();
   const answer = d.answers[d.index];
   const done = d.answers.filter((value) => value.trim()).length;
   shell(`
-    <div class="qhead examHead"><div><b>${label('全年級評估', 'Year assessment')}</b><br><span>${esc(gradeName(d.grade))} · ${esc(L(SUBJECTS[d.subject].name))}</span></div>
-      <span class="examTimer" id="examTimer" role="timer" aria-label="${label('剩餘時間', 'Time remaining')}"></span>
-      <small>${d.index + 1} / ${d.questions.length} · ${done} ${label('已答', 'answered')}</small></div>
+    <div class="qhead examHead"><div><b>${guided ? label('成人陪伴活動', 'Adult-guided activity') : label('全年級評估', 'Year assessment')}</b><br><span>${esc(gradeName(d.grade))} · ${esc(L(SUBJECTS[d.subject].name))}</span></div>
+      ${guided ? '' : `<span class="examTimer" id="examTimer" role="timer" aria-label="${label('剩餘時間', 'Time remaining')}"></span>`}
+      <small>${d.index + 1} / ${d.questions.length}${guided ? '' : ' · ' + done + ' ' + label('已答', 'answered')}</small></div>
     <div class="quizContent" tabindex="0" role="region" aria-label="${label('評估題目', 'Assessment question')}">
       <section class="card qcard">
         ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
@@ -1272,16 +1293,17 @@ function renderExam() {
           ? `<label class="examNumber"><span>${label('答案', 'Answer')}</span><input id="examAnswer" type="text" inputmode="decimal" maxlength="24" autocomplete="off" value="${esc(answer)}"> ${q.unit ? esc(L(q.unit)) : ''}</label>`
           : `<div class="choices ${q.readAloud ? 'short' : ''}">${q.choices.map((c) => `<button class="choice ${answer === c.id ? 'sel' : ''}" aria-pressed="${answer === c.id}" data-act="exam-choice" data-id="${c.id}">${rich(L(c.label))}</button>`).join('')}</div>`}
       </section>
-      <details class="card examNavigator" ${ui.examConfirm ? 'open' : ''}><summary>${label('查看所有題目', 'Review all questions')}</summary>
+      ${guided ? '' : `<details class="card examNavigator" ${ui.examConfirm ? 'open' : ''}><summary>${label('查看所有題目', 'Review all questions')}</summary>
         <div class="examQuestionList">${d.questions.map((_, i) => `<button class="btn ${d.answers[i].trim() ? 'soft' : ''}" data-act="exam-jump" data-id="${i}" aria-label="${label(`第 ${i + 1} 題`, `Question ${i + 1}`)} · ${d.answers[i].trim() ? label('已答', 'Answered') : label('未答', 'Unanswered')}" ${i === d.index ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>
       </details>
       ${ui.examConfirm ? `<div class="panel hint" role="status">${label(`已答 ${done} 題，共 ${d.questions.length} 題。交卷後將顯示成績。`, `You answered ${done} of ${d.questions.length} questions. Submitting will show your results.`)}</div>` : ''}
+      `}
     </div>
     <div class="quizFooter examFooter"><div class="actions">
       ${ui.examConfirm ? `<button class="btn ghost" data-act="exam-cancel-submit">${label('返回', 'Back')}</button><button class="btn primary" data-act="exam-submit">${label('確認交卷', 'Submit now')}</button>`
       : `<button class="btn ghost" data-act="exam-prev" ${d.index === 0 ? 'disabled' : ''}>${label('上一題', 'Previous')}</button>
       ${d.index < d.questions.length - 1 ? `<button class="btn primary" data-act="exam-next">${label('下一題', 'Next')}</button>` : ''}
-      <button class="btn soft" data-act="exam-review">${label('交卷', 'Submit')}</button>`}
+      ${guided ? `<button class="btn soft" data-act="exam-submit">${label('完成活動', 'Finish activity')}</button>` : `<button class="btn soft" data-act="exam-review">${label('交卷', 'Submit')}</button>`}`}
     </div><button class="linkbtn" data-act="assessments">${label('離開', 'Leave')}</button></div>`, 'quiz examPage');
   paintExamTimer();
 }
@@ -1289,8 +1311,9 @@ function renderExam() {
 function saveExamAnswer(value) {
   const d = S.assessmentDraft;
   if (!d) return;
-  if (Date.now() >= d.deadline) return finishExam();
+  if (d.grade > 0 && Date.now() >= d.deadline) return finishExam();
   d.answers[d.index] = value;
+  if (d.grade <= 0) return persist();
   const count = document.querySelector('.examHead small');
   const done = d.answers.filter((answer) => answer.trim()).length;
   if (count) count.textContent = `${d.index + 1} / ${d.questions.length} · ${done} ${L(bi('已答', 'answered'))}`;
@@ -1313,6 +1336,14 @@ function moveExam(index) {
 function finishExam() {
   const draft = S.assessmentDraft;
   if (!draft) return;
+  if (draft.grade <= 0) {
+    S.assessmentDraft = null;
+    ui.examConfirm = false;
+    ui.guidedComplete = true;
+    Object.assign(assessmentSettings(), { subject: draft.subject, grade: draft.grade });
+    persist();
+    return go('#assessments');
+  }
   const result = assessmentResult(draft, Date.now());
   const key = `${result.subject}:${result.grade}`;
   S.assessments[key] = result;
@@ -1552,6 +1583,12 @@ app.addEventListener('click', (ev) => {
     case 'key': return editNumber(el.dataset.k);
     case 'check': return evaluate();
     case 'read-question': return readQuestion();
+    case 'read-written': {
+      if (questionReading) return stopQuestionReading();
+      const audio = WRITTEN_PAPERS[writtenPaperId()].sections.find((section) => section.audio)?.audio;
+      if (canRead && audio) speakQuestion({ readAloud: audio });
+      return;
+    }
     case 'unsure': return evaluate(true);
     case 'retry': ui.q.phase = 'answer'; ui.q.typed = ''; ui.q.picked = null; return drawQuestion();
     default:
@@ -1569,6 +1606,13 @@ app.addEventListener('change', (event) => {
     ui.reportGrade = Number(value);
     renderReport();
     document.getElementById(id)?.focus();
+    return;
+  }
+  if (id === 'writtenKey') {
+    stopQuestionReading();
+    ui.writtenKey = checked;
+    renderAssessments(true);
+    document.getElementById(id)?.focus({ preventScroll: true });
     return;
   }
   if (!['paperSubject', 'paperGrade', 'paperKey'].includes(id)) return;

@@ -3,13 +3,15 @@ import { GRADES, SUBJECTS } from './skills/index.js';
 import { fmtNum, bi } from './util.js';
 import { renderVisual } from './visuals.js';
 import { assessmentLength } from './assessment.js';
+import { WRITTEN_PAPERS, writtenPaperName, writtenPaperTotal } from './written-papers.js';
 
 const tr = (zh, en) => L(bi(zh, en));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function assessmentNav(active) {
   const tabs = [
-    ['exams', '#assessments', '限時評估', 'Timed exams'],
+    ['exams', '#assessments', '年級評估', 'Year assessments'],
+    ['written', '#assessments/written', '模擬練習', 'Exam-style papers'],
     ['papers', '#assessments/papers', '練習卷', 'Practice papers'],
     ['past', '#assessments/past-papers', '歷屆試卷', 'Past papers'],
   ];
@@ -49,23 +51,26 @@ function languageActivity(subject, grade) {
     <p class="muted">${esc(tr('這項活動由成人或老師帶領，不計分。', 'An adult or teacher can lead this activity. It is unscored.'))}</p></section>`;
 }
 
-export function examStartView({ subject, grade, draft, now }) {
+export function examStartView({ subject, grade, draft, now, guidedComplete }) {
   const { count, minutes } = assessmentLength(grade);
+  const guided = minutes === null;
+  const draftGuided = draft?.grade <= 0;
   return `<section class="card noprint">
-    <h2>${esc(tr('全年級評估', 'Year assessment'))}</h2>
+    <h2>${esc(guided ? tr('成人陪伴活動', 'Adult-guided activities') : tr('全年級評估', 'Year assessment'))}</h2>
+    ${guidedComplete && guided ? `<p class="panel ok" role="status">${esc(tr('活動完成。可以和孩子聊聊哪道題最有趣。', 'Activity complete. Talk with your child about a question they enjoyed.'))}</p>` : ''}
     ${draft ? `<div class="assessmentResume">
       <strong>${esc(L(SUBJECTS[draft.subject].name))} · ${esc(gradeName(draft.grade))}</strong>
-      <button class="btn primary" data-act="start-exam">${esc(draft.deadline <= now
-        ? tr('查看評估結果', 'View assessment results')
-        : tr('繼續評估', 'Resume assessment'))}</button>
+      <button class="btn primary" data-act="start-exam">${esc(draftGuided ? tr('繼續活動', 'Resume activity') : draft.deadline <= now
+        ? tr('查看評估結果', 'View assessment results') : tr('繼續評估', 'Resume assessment'))}</button>
     </div>` : ''}
     ${assessmentFilters(subject, grade)}
-    ${draft ? '' : `<p>${esc(tr(`${count} 題 · ${minutes} 分鐘`, `${count} questions · ${minutes} minutes`))}</p>
-      <button class="btn primary" data-act="start-exam">${esc(tr('開始評估', 'Start assessment'))}</button>`}
-    <p class="muted">${esc(tr('交卷前可返回修改答案。離開頁面後計時繼續。', 'You can review answers before submitting. The timer keeps running if you leave.'))}</p>
-    <p class="muted">${esc(tr('評估抽樣涵蓋本網站題庫的技能。各校的語文教學進度可能不同。', 'The assessment samples skills from the question bank. Schools may teach language topics in a different order.'))}</p>
-    ${subject !== 'maths' ? `<p class="muted">${esc(grade <= 0 ? adultReads() : tr('語文評估測試理解和語文知識。口語及寫作活動在練習卷內。', 'Language exams assess comprehension and language knowledge. Speaking and writing activities are available in the practice papers.'))}</p>` : ''}
+    ${draft ? '' : `<p>${esc(guided ? tr('不設時限或分數。成人可陪同孩子隨時停下。', 'Take your time together. The activity has no timer or score.') : tr(count + ' 題 · ' + minutes + ' 分鐘', count + ' questions · ' + minutes + ' minutes'))}</p>
+      <button class="btn primary" data-act="start-exam">${esc(guided ? tr('開始活動', 'Start activity') : tr('開始評估', 'Start assessment'))}</button>`}
+    ${guided ? `<p class="muted">${esc(adultReads())}</p>` : `<p class="muted">${esc(tr('交卷前可返回修改答案。離開頁面後計時繼續。', 'You can review answers before submitting. The timer keeps running if you leave.'))}</p>
+    <p class="muted">${esc(tr('這份評估抽樣涵蓋本網站題庫的技能。', 'This assessment samples skills from the question bank.'))}
+    <a href="#assessments/written">${esc(tr('另做設有評分指引的模擬練習', 'Open exam-style papers with marking guides'))}</a></p>`}
   </section>`;
+
 }
 
 export function pastPapersView() {
@@ -106,4 +111,48 @@ export function paperView({ subject, grade, questions, rich, hasKey }) {
         return `<li>${String.fromCharCode(65 + key)}. ${rich(L(q.choices[key].label))}</li>`;
       }).join('')}</ol></section>` : ''}
     </article>`;
+}
+
+export function writtenPaperView({ id, hasKey, rich, canRead }) {
+  const paper = WRITTEN_PAPERS[id];
+  const total = writtenPaperTotal(paper);
+  const labels = Object.keys(WRITTEN_PAPERS);
+  const marks = (points) => tr(points + ' 分', points + (points === 1 ? ' mark' : ' marks'));
+  const box = (number) => Array.from({ length: number }, () => '<div class="writtenLine"></div>').join('');
+  const audio = paper.sections.find((section) => section.audio)?.audio;
+  return `<section class="card paperControls noprint">
+    <h2>${esc(tr('模擬練習', 'Exam-style papers'))}</h2>
+    <nav class="assessmentNav" aria-label="${esc(tr('選擇練習卷', 'Choose a paper'))}">
+      ${labels.map((key) => `<a class="btn soft" href="#assessments/written/${key}" ${key === id ? 'aria-current="page"' : ''}>
+        ${esc((key === 'senior' ? '' : tr('小三 ', 'P3 ')) + L(writtenPaperName(key)))}</a>`).join('')}
+    </nav>
+    <p>${esc(tr('原創練習。寫下答案後，由成人按評分指引評閱。', 'Write your answers, then ask an adult to mark them using the marking guide.'))}</p>
+    <label class="paperKey"><input type="checkbox" id="writtenKey" ${hasKey ? 'checked' : ''}> ${esc(tr('包括評分指引及聆聽講稿', 'Include marking guide and listening script'))}</label>
+    <button class="btn primary" data-act="print">${esc(tr('列印試卷', 'Print paper'))}</button>
+  </section>
+  <article class="card paperSheet writtenSheet">
+    <h2>${esc(L(paper.title))}</h2>
+    <p>${esc(tr('姓名', 'Name'))} ____________________ &nbsp; ${esc(tr('日期', 'Date'))} ____________</p>
+    <p>${esc(tr('建議時間 ' + paper.minutes + ' 分鐘 · 共 ' + total + ' 分', 'Suggested time ' + paper.minutes + ' minutes · ' + total + ' marks'))}</p>
+    ${paper.sections.map((section) => `<section class="writtenSection">
+      <h3>${esc(L(section.title))}</h3>
+      ${section.passage ? `<div class="passage">${rich(L(section.passage))}</div>` : ''}
+      ${section.audio ? `<p>${esc(tr('先讀題目。聆聽兩次，再寫答案。成人可用評分指引的講稿朗讀。', 'Read the questions first. Listen twice, then write your answers. An adult can read the script in the marking guide.'))}</p>
+        ${canRead ? `<p class="noprint"><button type="button" class="btn soft" data-act="read-written">${esc(tr('播放聆聽材料', 'Play listening passage'))}</button></p>` : ''}
+        <p class="quizSpeechStatus tiny noprint" role="status"></p>` : ''}
+      <ol class="paperQuestions">${section.items.map((q) => `<li>
+        <p>${rich(L(q.prompt))}${q.marks ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}</p>
+        ${q.table ? `<div class="vis">${renderVisual(q.table, getLang())}</div>` : ''}
+        ${q.grid ? `<svg class="writtenGrid" viewBox="0 0 320 160" role="img" aria-label="${esc(tr('可繪圖的空白方格', 'Blank grid for the chart'))}"><defs><pattern id="paperGrid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0 H0 V16" fill="none" stroke="#a4aba9" stroke-width="1"/></pattern></defs><rect width="320" height="160" fill="url(#paperGrid)" stroke="#737d79"/></svg>` : ''}
+        ${box(q.lines)}
+      </li>`).join('')}</ol>
+    </section>`).join('')}
+    ${hasKey ? `<section class="paperAnswers">
+      <h2>${esc(tr('評分指引', 'Marking guide'))}</h2>
+      ${audio ? `<h3>${esc(tr('聆聽講稿', 'Listening script'))}</h3><p>${esc(audio.text)}</p>` : ''}
+      ${paper.sections.map((section) => `<h3>${esc(L(section.title))}</h3><ol>
+        ${section.items.map((q) => `<li>${rich(L(q.key))}</li>`).join('')}
+      </ol>`).join('')}
+    </section>` : ''}
+  </article>`;
 }
