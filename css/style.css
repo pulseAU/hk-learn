@@ -1418,3 +1418,16 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .parentRadar text.revision { font-style: italic; fill: var(--muted); }
 .parentTable tr.revision th { font-weight: 600; }
 .parentTable tr.revision th small { color: var(--muted); font-weight: 600; margin-inline-start: 4px; }
+
+/* home progress card: subject tabs and topic bars */
+.subjectProgress .progressTabs { margin: 6px 0 10px; }
+.progressTotal { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.progressTotal strong { font-size: 1.8rem; color: var(--garden); }
+.progressTotal span { color: var(--muted); }
+.topicBars { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 5px; }
+.topicBars li { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 40px; align-items: center; gap: 8px; font-size: .88rem; }
+.topicBars i { display: block; height: 8px; border-radius: 4px; background: #e4e8f1; position: relative; overflow: hidden; }
+.topicBars i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--v); background: #244fb3; border-radius: 4px; }
+.topicBars b { text-align: end; color: var(--garden); }
+.topicBars li.revision span { font-style: italic; color: var(--muted); }
+.topicBars li.outsideGrade { color: var(--muted); }

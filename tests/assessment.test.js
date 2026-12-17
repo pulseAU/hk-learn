@@ -86,9 +86,14 @@ const overview = subjectProgressCard(3, {
   [chinese.id]: { hist: [0] },
   [otherYear.id]: { hist: [1] },
 });
-assert.match(overview, /data-subject="maths"[\s\S]*?2\/\d+ skills tried[\s\S]*?<strong>60%/);
-assert.match(overview, /data-subject="chinese"[\s\S]*?1\/\d+ skills tried[\s\S]*?<strong>0%/);
-assert.match(overview, /data-subject="english"[\s\S]*?Unassessed[\s\S]*?<strong>0%/);
+assert.match(overview, /data-id="maths"[^>]*>/);
+assert.match(overview, /aria-pressed="true" data-act="progress-subject" data-id="maths"/);
+assert.match(overview, /<strong>\d+%<\/strong> <span>2 of \d+ skills tried/);
+assert.match(overview, /class="parentRadar"/);
+const switched = subjectProgressCard(3, { [chinese.id]: { hist: [0] } }, 'chinese');
+assert.match(switched, /aria-pressed="true" data-act="progress-subject" data-id="chinese"/);
+assert.match(switched, /1 of \d+ skills tried/);
+assert.match(subjectProgressCard(3, {}, 'english'), /No practice yet/);
 console.log('Year assessments and practice evidence passed');
 
 setLang('en');

@@ -54,32 +54,29 @@ function radar(rows) {
   </svg>`;
 }
 
-export function subjectProgressCard(grade, stats) {
-  const rows = Object.values(SUBJECTS).map((subject) => {
-    const { skills } = practiceEvidence(subject.id, grade, stats);
-    const tried = skills.filter((skill) => skill.answers > 0);
-    const value = tried.length
-      ? Math.round(100 * tried.reduce((sum, skill) => sum + skill.ratio, 0) / tried.length)
-      : 0;
-    return { id: subject.id, label: L(subject.name), value, tried: tried.length, total: skills.length, previous: null };
-  });
-
+// The card on the home page. It shows the same topic chart as the parent report, one subject at a time.
+export function subjectProgressCard(grade, stats, subjectId = 'maths') {
+  const subject = SUBJECTS[subjectId] || SUBJECTS.maths;
+  const { rows: topicRows, skills } = topicEvidence(subject.id, grade, stats);
+  const rows = topicRows.map((row) => ({ ...row, label: topicName(row.id), value: row.value ?? 0 }));
+  const tried = skills.filter((skill) => skill.answers > 0);
+  const overall = tried.length ? Math.round(100 * tried.reduce((sum, skill) => sum + skill.ratio, 0) / tried.length) : 0;
+  const graphic = radar(rows);
   return `<section class="card subjectProgress" aria-labelledby="subjectProgressTitle">
-    <h2 id="subjectProgressTitle">${esc(tr('各科學習進度', 'Progress by subject'))} · ${esc(gradeName(grade))}</h2>
+    <h2 id="subjectProgressTitle">${esc(tr('學習進度', 'Learning progress'))} · ${esc(gradeName(grade))}</h2>
+    <div class="subjects progressTabs" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === subject.id ? 'on' : ''}" aria-pressed="${x.id === subject.id}" data-act="progress-subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>
     <div class="subjectProgressBody">
-      ${radar(rows)}
+      ${graphic || ''}
       <div>
-        <ul class="subjectProgressList">${rows.map((row) => `<li>
-          <button class="btn" data-act="report" data-subject="${row.id}">
-            <span><b>${esc(row.label)}</b><small>${esc(row.tried
-              ? tr(`已練習 ${row.tried}/${row.total} 項技能`, `${row.tried}/${row.total} skills tried`)
-              : tr('未評估', 'Unassessed'))}</small></span>
-            <strong>${row.value}%</strong>
-          </button>
-        </li>`).join('')}</ul>
-        <p class="tiny muted">${esc(tr('按此年級已練習的技能計算近期正確率。未有作答紀錄的科目顯示為 0%。', 'Scores show recent practice accuracy for this year level. Subjects with no recorded answers start at 0%.'))}</p>
+        <p class="progressTotal"><strong>${overall}%</strong> <span>${esc(tried.length
+          ? tr(`已練習 ${tried.length}/${skills.length} 項技能`, `${tried.length} of ${skills.length} skills tried`)
+          : tr('未開始練習', 'No practice yet'))}</span></p>
+        <ul class="topicBars">${rows.map((row) => `<li class="${row.revision ? 'revision' : row.upcoming ? 'outsideGrade' : ''}">
+          <span>${esc(row.label)}</span><i style="--v:${row.value}%"></i><b>${row.upcoming ? '—' : `${row.value}%`}</b></li>`).join('')}</ul>
+        <button class="btn soft" data-act="report" data-subject="${subject.id}">${esc(tr('查看完整報告', 'Open the full report'))}</button>
       </div>
     </div>
+    <p class="tiny muted">${esc(tr('近期正確率。斜體範疇來自較低年級，用來溫習基礎。', 'Recent accuracy. Italic topics come from earlier years, to keep the basics fresh.'))}</p>
   </section>`;
 }
 

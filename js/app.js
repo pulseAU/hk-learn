@@ -628,7 +628,7 @@ function renderHome() {
       <button class="btn soft" data-act="report">${label(`查看${subj.name.zh}進度`, `View ${subj.name.en} progress`)}</button>
     </section>
 
-    ${subjectProgressCard(p.grade, S.stats)}
+    ${subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject)}
 
     <section class="card">
       <h2>${esc(t('skillMap'))}</h2>
@@ -1584,6 +1584,13 @@ app.addEventListener('click', (ev) => {
       { const w = app.querySelector('.sceneBud'); roomMotion?.hold(1600); react(w, 'grow'); burst(w, 22, 1.7); } return;
     }
     case 'home': return go('#home');
+    case 'progress-subject': {
+      if (!SUBJECTS[el.dataset.id]) return;
+      ui.homeSubject = el.dataset.id;
+      const card = el.closest('.subjectProgress');
+      if (card) card.outerHTML = subjectProgressCard(S.profile.grade, S.stats, ui.homeSubject);
+      return;
+    }
     case 'report':
       if (el.dataset.subject && SUBJECTS[el.dataset.subject]) {
         S.subject = el.dataset.subject;
