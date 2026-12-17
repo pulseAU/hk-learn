@@ -1349,7 +1349,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .sheetNote { margin: 10px 0 0; font-size: .82rem; color: var(--muted); }
 .paperAnswers .sheetHead { margin-top: 0; }
 
-@page { size: A4; margin: 14mm 13mm 16mm;
+@page { size: A4; margin: 20mm 18mm 24mm;
   @bottom-left { content: "學習樂園 Learning Garden · pulseau.github.io/hk-learn"; font: 8pt system-ui, sans-serif; color: #555; }
   @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #555; }
 }
@@ -1362,6 +1362,8 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .paperSheet > .sheetHead + * { margin-top: 0; }
   .paperAnswers { break-before: page; }
   .paperAnswers ol { font-size: 11pt; }
+  .paperQuestions > li { border-top: 0; border-bottom: 1px solid var(--line); }
+  .paperQuestions > li:last-child { border-bottom: 0; }
   .reportPage > .card, .reportPage .card { break-inside: auto; border: 0; padding-inline: 0; }
   .reportPage .report { padding-top: 0; }
   .report .rhead { display: none; }
