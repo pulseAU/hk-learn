@@ -15,6 +15,8 @@ import { CANNON } from '../../vendor/claw-libs.js';
 const { Vec3, Quaternion, Body, Sphere, Box, Plane, Material, ContactMaterial, World, SAPBroadphase } = CANNON;
 
 export const DIM = { xMin: -3.6, xMax: 3.6, zMin: -3.0, zMax: 3.0, top: 8.4, rail: 7.7 };
+// Height of the fence round the prize chute. The claw carries a toy well above it.
+export const FENCE = 3.6;
 export const CHUTE = { x0: -3.6, x1: -1.45, z0: 0.95, z1: 3.0, cx: -2.52, cz: 1.97, binY: -3.2 };
 // The carriage stops short of the glass by roughly the width of the open claw, so the prongs never poke through.
 export const GANTRY = { xMin: -2.6, xMax: 2.6, zMin: -2.0, zMax: 2.0, startX: -2.4, startZ: 1.85 };
@@ -73,7 +75,9 @@ const ang = (a, b, k) => a + (b - a) * k;
 export class ClawSim {
   constructor(seed = 1, opts = {}) {
     this.rand = rng(seed);
-    this.count = opts.count ?? 40;
+    this.stock = opts.stock || null;
+    this.count = this.stock ? this.stock.length - (opts.taken ? opts.taken.length : 0) : opts.count ?? 40;
+    this.taken = new Set(opts.taken || []);
     this.fixed = 1 / 120;
     this.time = 0;
     this.events = [];
@@ -114,6 +118,8 @@ export class ClawSim {
     }
     this.prizes.forEach((p) => { p.body.velocity.setZero(); p.body.angularVelocity.setZero(); });
     this.acc = 0;
+    // The layout comes from the day, but how firmly the claw grips must not repeat on every visit.
+    if (this.stock) this.rand = rng((Date.now() ^ seed) >>> 0);
   }
 
   // ---- the box the toys live in --------------------------------------------------------------
@@ -131,8 +137,8 @@ export class ClawSim {
     // Floor, with a hole where the chute is.
     wall((xMax - c.x1) / 2, 0.5, (zMax - zMin) / 2, (xMax + c.x1) / 2, -0.5, 0);
     wall((c.x1 - xMin) / 2, 0.5, (c.z0 - zMin) / 2, (c.x1 + xMin) / 2, -0.5, (c.z0 + zMin) / 2);
-    // A low lip round the chute, so toys do not just roll in.
-    const lip = 0.62;
+    // A clear fence round the chute, as tall as the pile, so toys can neither roll in nor sit on the edge of it.
+    const lip = FENCE;
     wall(0.09, lip / 2, (c.z1 - c.z0) / 2, c.x1 + 0.09, lip / 2, (c.z0 + c.z1) / 2);
     wall((c.x1 - c.x0) / 2, lip / 2, 0.09, (c.x0 + c.x1) / 2, lip / 2, c.z0 - 0.09);
     // The bin under the chute.
@@ -180,6 +186,17 @@ export class ClawSim {
 
   fill() {
     const out = [];
+    if (this.stock) {
+      // Today's stock, minus whatever has already been won. The same day always lays out the same way.
+      let i = 0;
+      for (const s of this.stock) {
+        if (this.taken.has(s.id)) continue;
+        const p = this.spawn(i++, s.species, s.variant);
+        p.stockId = s.id; p.tier = s.tier; if (s.golden) p.golden = true;
+        out.push(p);
+      }
+      return out;
+    }
     for (let i = 0; i < this.count; i++) out.push(this.spawn(i));
     return out;
   }
@@ -204,9 +221,12 @@ export class ClawSim {
     if (sh.ear) b.addShape(new Sphere(sh.ear * sc), new Vec3(0, (sh.hy + sh.rh + 0.1) * sc, 0));
     // Choose a spot clear of the chute and the walls, higher up the more toys are already in.
     let x, z;
+    // With a daily stock, later toys are dropped closer to the middle, so the heap rises toward a peak
+    // and the rare ones sit near the top of it.
+    const span = this.stock ? 1 - 0.5 * (i / Math.max(1, this.count - 1)) : 1;
     for (let tries = 0; tries < 30; tries++) {
-      x = DIM.xMin + 0.9 + r() * (DIM.xMax - DIM.xMin - 1.8);
-      z = DIM.zMin + 0.9 + r() * (DIM.zMax - DIM.zMin - 1.8);
+      x = this.stock ? 0.8 + (r() - 0.5) * (DIM.xMax - DIM.xMin - 2.4) * span : DIM.xMin + 0.9 + r() * (DIM.xMax - DIM.xMin - 1.8);
+      z = this.stock ? -0.3 + (r() - 0.5) * (DIM.zMax - DIM.zMin - 1.8) * span : DIM.zMin + 0.9 + r() * (DIM.zMax - DIM.zMin - 1.8);
       const inChute = x < CHUTE.x1 + 0.9 && z > CHUTE.z0 - 0.9;
       if (!inChute) break;
     }
@@ -465,6 +485,11 @@ export class ClawSim {
       if (p.collected) continue;
       const b = p.body.position;
       if (!Number.isFinite(b.x + b.y + b.z)) { this.reset(p); continue; }
+      // A toy that ends up resting in the chute area without falling through goes back on the pile.
+      if (b.x < CHUTE.x1 - 0.1 && b.z > CHUTE.z0 + 0.1 && b.y > 0.3 && b.y < 3 && p.body.velocity.length() < 0.35 && this.claw.phase !== 'carry' && this.claw.phase !== 'releasing') {
+        p.stuck = (p.stuck || 0) + this.fixed;
+        if (p.stuck > 1.0) { p.stuck = 0; this.reset(p); continue; }
+      } else p.stuck = 0;
       if (b.y < -0.4 && b.x > CHUTE.x0 && b.x < CHUTE.x1 && b.z > CHUTE.z0 && b.z < CHUTE.z1) {
         p.collected = true;
         this.events.push({ type: 'prize', prize: p });
@@ -475,7 +500,7 @@ export class ClawSim {
   }
   // A toy that somehow left the box goes back on top of the pile.
   reset(p) {
-    p.body.position.set(0, 3.5, -1);
+    p.body.position.set(0.4 + this.rand() * 1.2, 4.2, -1.2 + this.rand() * 1.5);
     p.body.velocity.setZero(); p.body.angularVelocity.setZero();
     p.body.quaternion.set(0, 0, 0, 1);
   }
@@ -486,6 +511,8 @@ export class ClawSim {
   }
   // Keeps the machine stocked. Returns the new toy so the scene can draw it.
   restock() {
+    // With a daily stock there is nothing to top up. What is won stays out until tomorrow.
+    if (this.stock) return null;
     const live = this.prizes.filter((p) => !p.collected).length;
     if (live < this.count) return this.spawn(live);
     return null;

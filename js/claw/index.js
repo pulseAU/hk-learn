@@ -2,7 +2,8 @@
 // and leaves the physics to sim.js and the drawing to scene.js. app.js loads this file only when
 // someone opens the machine, because the 3D libraries are a few hundred KB.
 
-import { ClawSim } from './sim.js';
+import { ClawSim, TUNE } from './sim.js';
+import { TIERS, makeStock, daySeed, remaining, tierOf, tierInfo } from './stock.js';
 import { createOverhead } from './overhead.js';
 import * as B from '../buddy.js';
 import * as Pets from '../pets.js';
@@ -42,11 +43,22 @@ const T = {
   zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
   loading: bi('準備緊機器…', 'Warming up the machine…'),
   goldName: bi('金色', 'Golden'),
+  tier: { legend: bi('傳說', 'Legendary'), rare: bi('稀有', 'Rare'), uncommon: bi('少見', 'Uncommon'), common: bi('普通', 'Common') },
+  pyramid: bi('獎品金字塔', 'Prize pyramid'),
+  pyramidSub: bi('越高越罕有。每日補貨，夾走的公仔要明天先有。', 'The higher, the rarer. The machine is restocked every day, and a plush you win is gone until tomorrow.'),
+  inMachine: (n) => bi(`機內尚餘 ${n}`, `${n} in machine`),
+  triesLeft: (n, m) => bi(`今日尚餘 ${n} / ${m} 次`, `${n} of ${m} tries left today`),
+  resting: bi('機器今日休息，明天再夾，有新貨！', 'The machine is resting for today. Come back tomorrow for fresh stock!'),
+  gotAll: bi('今日的公仔已經夾晒！', 'Every plush is gone for today!'),
 };
 const t = (k, ...a) => L(typeof T[k] === 'function' ? T[k](...a) : T[k]);
 const PLAY_SECONDS = 30;
 
 export async function mountClaw(root, api) {
+  // In the real app the machine has a daily stock and a daily limit. The test lab leaves both off.
+  const daily = !!api.daily;
+  const today = B.dayKey();
+  const stock = daily ? makeStock(daySeed(today)) : null;
   const state = { phase: 'ready', timeLeft: PLAY_SECONDS, won: [], keys: new Set(), pad: new Map(), disposed: false, raf: 0 };
   root.innerHTML = `
     <section class="clawPage">
@@ -81,7 +93,9 @@ export async function mountClaw(root, api) {
   const cv = $('#clawCv'), flat = $('#clawOverhead'), mapCanvas = $('.clawMap'), ov = $('#clawOv'), timeEl = $('#clawTime');
   const padButtons = [...root.querySelectorAll('#clawPad button')];
 
-  const sim = new ClawSim((Date.now() % 100000) + 1);
+  const sim = stock
+    ? new ClawSim(daySeed(today), { stock, taken: B.clawToday(api.getBuddy(), today).taken })
+    : new ClawSim((Date.now() % 100000) + 1);
   markGolden();
   let scene, map, aimCanvas = cv;
   const listeners = new AbortController();
@@ -113,6 +127,7 @@ export async function mountClaw(root, api) {
   }
 
   function markGolden() {
+    if (stock) return;   // today's golden plush is part of the stock
     if (sim.prizes.some((p) => p.golden && !p.collected)) return;
     const pool = sim.prizes.filter((p) => !p.collected && p.body.position.y < 3.5);
     if (pool.length) pool[Math.floor(sim.rand() * pool.length)].golden = true;
@@ -120,18 +135,24 @@ export async function mountClaw(root, api) {
 
   // ---- screens over the canvas -------------------------------------------------------------------------------
   const coinsNow = () => api.getBuddy().coins;
+  const triesLeft = () => (daily ? B.clawTriesLeft(api.getBuddy(), today) : Infinity);
+  const triesNote = () => (daily ? `<p class="tiny muted">${t('triesLeft', triesLeft(), B.CLAW_DAILY)}</p>` : '');
+  const canPlayNow = () => { const b = api.getBuddy(); return triesLeft() > 0 && (b.clawFree > 0 || b.coins >= B.CLAW_COST) && !(stock && sim.prizes.every((p) => p.collected)); };
   const costLabel = () => (api.getBuddy().clawFree > 0 ? t('insertFree') : t('insert', B.CLAW_COST));
   function showReady(extra = '') {
     state.phase = 'ready';
     const b = api.getBuddy();
-    const canPlay = b.clawFree > 0 || b.coins >= B.CLAW_COST;
+    const canPlay = canPlayNow();
+    const resting = daily && triesLeft() <= 0;
     ov.className = 'clawOverlay show';
     ov.innerHTML = `<div class="clawCard">
       ${api.welcome && !state.played ? `<h2>${t('welcomeTitle')}</h2><p>${t('welcomeSub')}</p>` : ''}
       ${extra}
       ${canPlay
-        ? `<button class="btn primary big clawPulse" data-claw="insert">${api.CI} ${costLabel()}</button>${b.clawFree > 0 ? `<p class="tiny">${t('free')}</p>` : ''}`
-        : `<p>${t('needCoins', B.CLAW_COST)}</p><button class="btn primary" data-claw="home">${t('practise')}</button>`}
+        ? `<button class="btn primary big clawPulse" data-claw="insert">${api.CI} ${costLabel()}</button>${b.clawFree > 0 ? `<p class="tiny">${t('free')}</p>` : ''}${triesNote()}`
+        : resting
+          ? `<p>${t('resting')}</p><button class="btn primary" data-claw="home">${t('practise')}</button>`
+          : `<p>${t('needCoins', B.CLAW_COST)}</p><button class="btn primary" data-claw="home">${t('practise')}</button>${triesNote()}`}
       ${api.welcome && !state.played ? `<button class="btn soft sm" data-claw="skip">${t('skip')}</button>` : ''}
     </div>`;
     setPadEnabled(false);
@@ -139,20 +160,25 @@ export async function mountClaw(root, api) {
   function showResult(wins) {
     state.phase = 'result';
     const b = api.getBuddy();
-    const canPlay = b.clawFree > 0 || b.coins >= B.CLAW_COST;
+    const canPlay = canPlayNow();
+    const resting = daily && triesLeft() <= 0;
     let body;
     if (wins.length) {
       const w = wins[0];
       const sp = Pets.speciesName(w.species);
       const nm = L(bi(sp[0], sp[1]));
       const label = w.golden ? `${t('goldName')} ${nm}` : nm;
-      body = `<div class="winToy">${Pets.petSvg(w.species, { state: 'happy', stage: 1 })}</div>
+      const tid = tierOf(w.species, w.golden);
+      body = `<span class="tierTag t-${tid}">${L(T.tier[tid])}</span>
+        <div class="winToy ${w.golden ? 'goldToy' : ''}">${Pets.petSvg(w.species, { state: 'happy', stage: 1 })}</div>
         <h2>${t('win', label)}</h2>
         <p class="winLine">${api.CI} ${t('coins', w.value)}${w.isNew ? ` <span class="newTag">${t('newToy')}</span>` : ''}</p>
         ${w.golden ? `<p class="goldLine">${t('gold')}</p>` : ''}`;
     } else {
       body = `<h2>${t('miss')}</h2>`;
     }
+    if (daily && resting) body += `<p class="tiny">${t('resting')}</p>`;
+    else if (daily && sim.prizes.every((p) => p.collected)) body += `<p class="tiny">${t('gotAll')}</p>`;
     ov.className = 'clawOverlay show win' + (wins.length ? ' yes' : '');
     ov.innerHTML = `<div class="clawCard">
       ${body}
@@ -160,11 +186,16 @@ export async function mountClaw(root, api) {
         ${canPlay ? `<button class="btn primary" data-claw="insert">${api.CI} ${b.clawFree > 0 ? t('againFree') : t('again', B.CLAW_COST)}</button>` : ''}
         ${api.welcome && !state.cameFromBuddy ? `<button class="btn soft" data-claw="buddy">${t('buddy')}</button>` : `<button class="btn soft" data-claw="home">${t('done')}</button>`}
       </div>
+      ${canPlay ? triesNote() : ''}
     </div>`;
     setPadEnabled(false);
     const next = ov.querySelector('button');
     next?.focus({ preventScroll: true });
-    if (wins.length) { Sfx.streak(); confetti(); } else Sfx.oops();
+    if (wins.length) {
+      Sfx.streak(); confetti();
+      const rank = Math.max(0, TIERS.length - 1 - TIERS.findIndex((x) => x.id === tierOf(wins[0].species, wins[0].golden)));
+      Sfx.claw.win(rank);
+    } else Sfx.oops();
     renderCollection();
     updateCoins();
   }
@@ -197,27 +228,38 @@ export async function mountClaw(root, api) {
     }
   }
 
+  // The prize pyramid. The rarest plush is at the top and the commonest at the bottom. Each row shows what the
+  // child has collected from it and, with a daily stock, how many of that tier are still in the machine.
   function renderCollection() {
     const b = api.getBuddy();
-    const tiles = B.SPECIES_IDS.map((sp) => {
-      const have = [0, 1, 2].filter((v) => B.toyCount(b, B.toyKey(sp, v, false)) > 0).length;
-      const gold = B.toyCount(b, B.toyKey(sp, 0, true)) > 0;
-      const total = [0, 1, 2].reduce((n, v) => n + B.toyCount(b, B.toyKey(sp, v, false)), 0) + B.toyCount(b, B.toyKey(sp, 0, true));
+    const left = stock ? remaining(stock, B.clawToday(b, today).taken) : null;
+    const width = { legend: 46, rare: 64, uncommon: 82, common: 100 };
+    const tile = (sp, gold) => {
       const nm = Pets.speciesName(sp);
+      const have = gold ? B.SPECIES_IDS.filter((x) => B.toyCount(b, B.toyKey(x, 0, true)) > 0).length : [0, 1, 2].filter((v) => B.toyCount(b, B.toyKey(sp, v, false)) > 0).length;
+      const total = gold ? B.SPECIES_IDS.reduce((n, x) => n + B.toyCount(b, B.toyKey(x, 0, true)), 0) : [0, 1, 2].reduce((n, v) => n + B.toyCount(b, B.toyKey(sp, v, false)), 0);
+      const of = gold ? B.SPECIES_IDS.length : 3;
       return `<div class="toyTile ${total ? 'has' : ''} ${gold ? 'gold' : ''}">
         <span class="tp">${Pets.petSvg(sp, { stage: 1, state: total ? 'happy' : 'idle' })}</span>
-        <b>${L(bi(nm[0], nm[1]))}</b>
-        <small>${have + (gold ? 1 : 0)}/4${total > 1 ? ` · x${total}` : ''}</small>
+        <b>${gold ? t('goldName') : L(bi(nm[0], nm[1]))}</b>
+        <small>${have}/${of}${total > have ? ` · x${total}` : ''}</small>
+      </div>`;
+    };
+    const rows = TIERS.map((tier) => {
+      const tiles = tier.species ? tier.species.map((sp) => tile(sp, false)).join('') : tile('unicorn', true);
+      return `<div class="pyrRow t-${tier.id}" style="--w:${width[tier.id]}%">
+        <div class="pyrHead"><b>${L(T.tier[tier.id])}</b><span class="pyrVal">${api.CI} +${tier.value}</span>${left ? `<small>${t('inMachine', left[tier.id])}</small>` : ''}</div>
+        <div class="pyrToys n${tier.species ? tier.species.length : 1}">${tiles}</div>
       </div>`;
     }).join('');
-    $('#clawCol').innerHTML = `<h3>${t('collection')}</h3><p class="tiny muted">${t('kinds', B.collectionSize(b), B.COLLECTION_TOTAL)}</p><div class="toyGrid">${tiles}</div>`;
+    $('#clawCol').innerHTML = `<h3>${t('pyramid')}</h3><p class="tiny muted">${t('kinds', B.collectionSize(b), B.COLLECTION_TOTAL)} · ${t('pyramidSub')}</p><div class="pyramid">${rows}</div>`;
   }
 
   // ---- playing --------------------------------------------------------------------------------------------------------
   function insert() {
     if (state.phase !== 'ready' && state.phase !== 'result') return;
-    const r = B.clawTry(api.getBuddy());
-    if (!r.ok) { showReady(`<p>${t('needCoins', B.CLAW_COST)}</p>`); return; }
+    const r = daily ? B.clawTry(api.getBuddy(), today) : B.clawTry(api.getBuddy(), `lab-${Date.now()}-${Math.random()}`);
+    if (!r.ok) { showReady(r.reason === 'limit' ? '' : `<p>${t('needCoins', B.CLAW_COST)}</p>`); return; }
     api.setBuddy(r.b);
     updateCoins();
     state.played = true;
@@ -256,12 +298,13 @@ export async function mountClaw(root, api) {
     for (const e of sim.takeEvents()) {
       if (e.type === 'prize') {
         const pz = e.prize;
-        const w = B.clawWin(api.getBuddy(), pz.species, pz.variant, !!pz.golden);
+        const w = B.clawWin(api.getBuddy(), pz.species, pz.variant, !!pz.golden, pz.stockId, daily ? today : `lab-${Date.now()}`);
+        Sfx.claw.thud();
         api.setBuddy(w.b);
         state.won.push({ species: pz.species, variant: pz.variant, golden: !!pz.golden, value: w.value, isNew: w.isNew });
         updateCoins();
         afterPrize(2600, () => { sim.remove(pz); scene.removePrize?.(pz); });
-        afterPrize(1800, () => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize?.(np); } });
+        if (!stock) afterPrize(1800, () => { const np = sim.restock(); if (np) { if (sim.rand() < B.GOLD_CHANCE) np.golden = true; markGolden(); scene.addPrize?.(np); } });
       } else if (e.type === 'round-end') {
         showResult(state.won);
       }
@@ -313,6 +356,7 @@ export async function mountClaw(root, api) {
   window.addEventListener('keyup', onKey, { signal });
   const clearKeys = () => { state.keys.clear(); state.pad.clear(); };
   window.addEventListener('blur', clearKeys, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Sfx.clawMotorStop(); }, { signal });
   // hold-to-steer buttons
   root.querySelectorAll('.dp').forEach((b) => {
     b.addEventListener('pointerdown', (e) => {
@@ -333,6 +377,7 @@ export async function mountClaw(root, api) {
   ro?.observe(cv.parentElement);
   let last = performance.now();
   let displayedTime = '';
+  let prevPhase = sim.claw.phase;
   function loop(now) {
     if (state.disposed) return;
     state.raf = requestAnimationFrame(loop);
@@ -345,6 +390,14 @@ export async function mountClaw(root, api) {
     }
     sim.advance(dt);
     handleEvents();
+    const phaseNow = sim.claw.phase;
+    if (phaseNow !== prevPhase) {
+      if (phaseNow === 'closing') Sfx.claw.grab();
+      else if (phaseNow === 'releasing') Sfx.claw.open();
+      prevPhase = phaseNow;
+    }
+    // The carriage motor follows how fast the claw is travelling, and the cable winch follows how fast it rises or falls.
+    Sfx.clawMotor(Math.min(1, Math.hypot(sim.claw.vx, sim.claw.vz) / 3.6), Math.min(1, Math.abs(sim.claw.vy) / (3.2 * TUNE.drop)));
     const timeLabel = state.phase === 'playing' ? `${t('time')} ${Math.ceil(state.timeLeft)}` : '';
     if (timeLabel !== displayedTime) timeEl.textContent = displayedTime = timeLabel;
     timeEl.classList.toggle('low', state.phase === 'playing' && state.timeLeft <= 5);
@@ -363,6 +416,7 @@ export async function mountClaw(root, api) {
       state.disposed = true;
       cancelAnimationFrame(state.raf);
       listeners.abort();
+      Sfx.clawMotorStop();
       prizeTimers.forEach((timer) => clearTimeout(timer));
       prizeTimers.clear();
       ro?.disconnect();

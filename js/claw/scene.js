@@ -2,7 +2,7 @@
 
 import * as THREE from '../../vendor/claw-libs.js';
 import { RoomEnvironment } from '../../vendor/claw-libs.js';
-import { DIM, CHUTE, GANTRY, HEAD, PRONG_PTS, PRONG_T, CLAW_K } from './sim.js';
+import { DIM, CHUTE, GANTRY, HEAD, PRONG_PTS, PRONG_T, CLAW_K, FENCE } from './sim.js';
 import { makePlush } from './plush.js';
 
 const RAIL_Y = 7.75;
@@ -130,6 +130,14 @@ export function createScene(canvas, sim, opts = {}) {
   add(box(0.16, 0.62, CHUTE.z1 - CHUTE.z0), lipMat, CHUTE.x1 + 0.09, 0.31, (CHUTE.z0 + CHUTE.z1) / 2);
   add(box(CHUTE.x1 - CHUTE.x0, 0.62, 0.16), lipMat, (CHUTE.x0 + CHUTE.x1) / 2, 0.31, CHUTE.z0 - 0.09);
   add(box(CHUTE.x1 - CHUTE.x0, 0.2, CHUTE.z1 - CHUTE.z0), new THREE.MeshStandardMaterial({ color: '#26203a', roughness: 0.8 }), (CHUTE.x0 + CHUTE.x1) / 2, CHUTE.binY - 0.1, (CHUTE.z0 + CHUTE.z1) / 2);
+  // A clear acrylic fence above the lip, as tall as the heap, so the prize area stays clear.
+  const fenceMat = new THREE.MeshPhysicalMaterial({ color: '#d9fff0', transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false });
+  const fh = FENCE - 0.62;
+  const sideFence = add(box(0.05, fh, CHUTE.z1 - CHUTE.z0), fenceMat, CHUTE.x1 + 0.09, 0.62 + fh / 2, (CHUTE.z0 + CHUTE.z1) / 2, false, false);
+  const backFence = add(box(CHUTE.x1 - CHUTE.x0, fh, 0.05), fenceMat, (CHUTE.x0 + CHUTE.x1) / 2, 0.62 + fh / 2, CHUTE.z0 - 0.09, false, false);
+  sideFence.renderOrder = backFence.renderOrder = 2;
+  add(box(0.16, 0.08, CHUTE.z1 - CHUTE.z0), lipMat, CHUTE.x1 + 0.09, FENCE, (CHUTE.z0 + CHUTE.z1) / 2, false, false);
+  add(box(CHUTE.x1 - CHUTE.x0, 0.08, 0.16), lipMat, (CHUTE.x0 + CHUTE.x1) / 2, FENCE, CHUTE.z0 - 0.09, false, false);
   const chuteGlow = new THREE.PointLight('#2fe6a5', 6, 7, 1.6);
   chuteGlow.position.set(CHUTE.cx, -0.8, CHUTE.cz);
   cab.add(chuteGlow);

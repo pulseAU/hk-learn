@@ -71,4 +71,64 @@ export const sfx = {
   },
 };
 
+
+// ---- the claw machine's own noises: a motor that follows the carriage, a winch for the cable, and clunks
+let motor = null;
+function noiseBuffer(a) {
+  const buf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+function burst(freq, at, dur, vol, type = 'lowpass') {
+  const a = audio();
+  if (!a) return;
+  const src = a.createBufferSource(); src.buffer = noiseBuffer(a);
+  const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = a.createGain(); const t0 = a.currentTime + at;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(a.destination);
+  src.start(t0); src.stop(t0 + dur + 0.03);
+}
+// h is how fast the carriage is moving (0 to 1), v how fast the cable is running (0 to 1). Call it every frame.
+function clawMotor(h = 0, v = 0) {
+  const a = audio();
+  if (!a) { clawMotorStop(); return; }
+  if (!motor) {
+    const mk = (type, freq) => { const o = a.createOscillator(); o.type = type; o.frequency.value = freq; o.start(); return o; };
+    const hum = mk('sawtooth', 60), hum2 = mk('square', 61), whine = mk('triangle', 240), lfo = mk('sine', 9);
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const gain = a.createGain(); gain.gain.value = 0;
+    const wg = a.createGain(); wg.gain.value = 0;
+    const lg = a.createGain(); lg.gain.value = 0;      // how deep the chugging is
+    lfo.connect(lg).connect(gain.gain);
+    hum.connect(lp); hum2.connect(lp); lp.connect(gain).connect(a.destination);
+    whine.connect(wg).connect(a.destination);
+    motor = { hum, hum2, whine, lfo, gain, wg, lg, lp };
+  }
+  const t = a.currentTime, m = motor;
+  m.hum.frequency.setTargetAtTime(52 + h * 70, t, 0.06);
+  m.hum2.frequency.setTargetAtTime(53.5 + h * 71, t, 0.06);
+  m.lfo.frequency.setTargetAtTime(6 + h * 10, t, 0.08);
+  m.lp.frequency.setTargetAtTime(320 + h * 500, t, 0.08);
+  m.gain.gain.setTargetAtTime(h > 0.02 ? 0.035 + h * 0.03 : 0, t, 0.05);
+  m.lg.gain.setTargetAtTime(h > 0.02 ? 0.012 * h : 0, t, 0.05);
+  m.whine.frequency.setTargetAtTime(210 + v * 150, t, 0.08);
+  m.wg.gain.setTargetAtTime(v > 0.02 ? 0.018 + v * 0.018 : 0, t, 0.05);
+}
+function clawMotorStop() {
+  if (!motor) return;
+  const m = motor; motor = null;
+  try { for (const o of [m.hum, m.hum2, m.whine, m.lfo]) o.stop(); } catch { /* already stopped */ }
+}
+// The prongs closing on a toy, springing open, a toy landing in the bin, and the carriage hitting the end of the rail.
+const claw = {
+  grab() { burst(900, 0, 0.12, 0.18, 'bandpass'); tone(150, 0, 0.18, 'square', 0.07, 90); },
+  open() { tone(520, 0, 0.12, 'triangle', 0.05, 760); burst(1800, 0, 0.06, 0.08, 'highpass'); },
+  thud() { tone(120, 0, 0.22, 'sine', 0.2, 55); burst(500, 0, 0.18, 0.2); },
+  bump() { burst(700, 0, 0.05, 0.08); },
+  win(tier = 0) { [0, 4, 7, 12, 16, 19].slice(0, 3 + tier).forEach((k, j) => tone(523.25 * 2 ** (k / 12), 0.15 + j * 0.09, 0.28, 'triangle', 0.09)); },
+};
+
+export { clawMotor, clawMotorStop, claw };
 export const { ok, coin, streak, oops, eat, grow, tap } = sfx;

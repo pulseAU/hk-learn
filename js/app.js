@@ -481,6 +481,7 @@ async function renderClaw() {
     const ctl = await m.mountClaw(root, {
       CI,
       welcome,
+      daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
       onHome: () => go(welcome ? '#home' : '#play'),

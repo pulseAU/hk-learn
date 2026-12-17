@@ -124,5 +124,18 @@ check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 
   check(B.normalise({ coins: 3 }).toys.length === 0 && B.normalise({ coins: 3 }).clawFree === 1, 'older buddies get the claw fields');
 }
 
+// the claw has a daily limit, and a rarity pyramid pays more at the top
+{
+  let b = { ...B.newBuddy(), coins: 500, clawFree: 0 };
+  let tries = 0;
+  for (let i = 0; i < 30; i++) { const r = B.clawTry(b, '2026-12-18'); if (!r.ok) { check(r.reason === 'limit', 'the daily limit is the reason'); break; } b = r.b; tries++; }
+  check(tries === B.CLAW_DAILY, `a child gets ${B.CLAW_DAILY} tries a day, got ${tries}`);
+  check(B.clawTriesLeft(b, '2026-12-18') === 0 && B.clawTriesLeft(b, '2026-12-19') === B.CLAW_DAILY, 'tries come back tomorrow');
+  const w = B.clawWin(b, 'unicorn', 0, false, 12, '2026-12-18');
+  check(B.clawToday(w.b, '2026-12-18').taken.includes(12) && B.clawToday(w.b, '2026-12-19').taken.length === 0, 'a won toy stays out today only');
+  const v = (sp, g) => B.clawWin(b, sp, 0, g, 1, '2026-12-18').value;
+  check(v('panda', false) < v('tiger', false) && v('tiger', false) < v('unicorn', false) && v('unicorn', false) < v('fox', true), 'rarer toys pay more');
+}
+
 console.log(fails ? `${fails} buddy check(s) failed` : 'Buddy checks passed.');
 process.exit(fails ? 1 : 0);

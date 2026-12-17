@@ -1370,3 +1370,27 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
   .reportPage h2, .reportPage h3 { break-after: avoid; }
   .reportPage .skillRow, .reportPage li, .reportPage .bg { break-inside: avoid; }
 }
+
+/* ---------- claw machine prize pyramid */
+.clawPage .tierTag { font-size: 0.78rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; padding: 3px 12px; border-radius: 999px; color: #fff; background: #6b7a90; }
+.clawPage .tierTag.t-uncommon { background: #2f80c8; }
+.clawPage .tierTag.t-rare { background: #8a52d6; }
+.clawPage .tierTag.t-legend { background: linear-gradient(90deg, #e0a100, #ffcf3a); color: #4a3000; }
+.clawPage .goldToy svg { filter: sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08); }
+.clawPage .pyramid { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 10px; }
+.clawPage .pyrRow { width: var(--w); border-radius: 16px; padding: 6px 8px 8px; background: var(--pc-bg, #eef6ee); box-shadow: inset 0 0 0 2px var(--pc, #7bbf86); }
+.clawPage .pyrRow.t-common { --pc: #6fbf7a; --pc-bg: #eef8ef; }
+.clawPage .pyrRow.t-uncommon { --pc: #5aa0e0; --pc-bg: #edf5fd; }
+.clawPage .pyrRow.t-rare { --pc: #9a6be0; --pc-bg: #f4eefd; }
+.clawPage .pyrRow.t-legend { --pc: #e4b020; --pc-bg: #fff7dc; }
+.clawPage .pyrHead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; padding: 0 4px 4px; font-size: 0.82rem; }
+.clawPage .pyrHead b { color: var(--pc); filter: brightness(.75); font-size: 0.9rem; }
+.clawPage .pyrHead small { color: var(--muted); font-weight: 700; }
+.clawPage .pyrVal { font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
+.clawPage .pyrToys { display: grid; gap: 6px; justify-content: center; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.clawPage .pyrToys.n1 { --n: 1; } .clawPage .pyrToys.n2 { --n: 2; } .clawPage .pyrToys.n3 { --n: 3; }
+.clawPage .pyrToys .toyTile { background: rgba(255, 255, 255, 0.7); padding: 6px 2px; }
+.clawPage .pyrToys .toyTile.has { background: #fff; }
+.clawPage .pyrToys .toyTile .tp { width: 54px; height: 54px; }
+.clawPage .pyrToys .toyTile.gold .tp svg { filter: sepia(1) saturate(3.2) hue-rotate(-12deg) brightness(1.08); }
+.clawPage .pyrToys .toyTile.gold { background: transparent; box-shadow: none; }

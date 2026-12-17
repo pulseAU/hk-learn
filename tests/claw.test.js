@@ -1,5 +1,6 @@
 // Plays the claw machine physics thousands of steps at a time and checks it behaves.
 import { ClawSim, DIM, CHUTE, GANTRY, PRONG_PTS } from '../js/claw/sim.js';
+import { makeStock, daySeed, remaining, TIERS, STOCK_SIZE } from '../js/claw/stock.js';
 
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } };
@@ -157,6 +158,40 @@ console.log(`claw plays ${plays}, toys won ${wins} (${Math.round(rate * 100)}%),
 check(longest < 12.5, 'the claw should finish an aimed round within 12.5 simulated seconds');
 check(rate >= 0.2, `a careful player should win sometimes, won ${Math.round(rate * 100)}%`);
 check(rate <= 0.75, `it should not be too easy, won ${Math.round(rate * 100)}%`);
+
+// 4. The daily stock is a pyramid, is the same all day, and what was won stays out.
+{
+  const st = makeStock(daySeed('2026-12-18'));
+  const count = (id) => st.filter((x) => x.tier === id).length;
+  check(st.length === STOCK_SIZE && TIERS.every((t) => count(t.id) === t.stock), 'the stock follows the pyramid');
+  check(count('legend') < count('rare') && count('rare') < count('uncommon') && count('uncommon') < count('common'), 'rarer tiers have fewer toys');
+  check(JSON.stringify(makeStock(daySeed('2026-12-18'))) === JSON.stringify(st), 'the same day gives the same stock');
+  check(JSON.stringify(makeStock(daySeed('2026-12-19'))) !== JSON.stringify(st), 'another day gives different stock');
+  check(st[st.length - 1].golden, 'the golden plush is dropped last, so it lands on top');
+  const s = new ClawSim(daySeed('2026-12-18'), { stock: st, taken: [3, 4, 5] });
+  check(s.prizes.length === STOCK_SIZE - 3 && !s.prizes.some((p) => [3, 4, 5].includes(p.stockId)), 'toys already won today are not in the machine');
+  check(s.restock() === null, 'a won toy is not replaced until tomorrow');
+  const rem = remaining(st, [3, 4, 5]);
+  check(Object.values(rem).reduce((a, b) => a + b, 0) === STOCK_SIZE - 3, 'the remaining count matches');
+  check(s.prizes.filter((p) => p.golden).length === 1 && s.prizes.filter((p) => p.tier === 'rare').length === 4, 'the golden plush and the rare ones are in the machine');
+  const inChute = s.prizes.filter((p) => p.body.position.x < CHUTE.x1 && p.body.position.z > CHUTE.z0);
+  check(inChute.length === 0, 'nothing rests in the prize chute area');
+}
+
+// 5. Plays aimed near the chute never leave toys sitting in the prize area.
+{
+  const s = new ClawSim(21);
+  for (let k = 0; k < 12; k++) {
+    const live = s.prizes.filter((p) => !p.collected).sort((a, b) => Math.hypot(a.body.position.x - CHUTE.cx, a.body.position.z - CHUTE.cz) - Math.hypot(b.body.position.x - CHUTE.cx, b.body.position.z - CHUTE.cz));
+    const t = live[k % 3].body.position;
+    play(s, Math.max(-2.5, Math.min(2.5, t.x)), Math.max(-1.9, Math.min(1.9, t.z)));
+    for (const p of s.prizes.filter((q) => q.collected)) s.remove(p);
+    s.restock();
+  }
+  for (let i = 0; i < 240; i++) s.advance(1 / 60);
+  const stuck = s.prizes.filter((p) => !p.collected && p.body.position.x < CHUTE.x1 - 0.1 && p.body.position.z > CHUTE.z0 + 0.1);
+  check(stuck.length === 0, `no toy should be left in the prize area, found ${stuck.length}`);
+}
 
 console.log(fails ? `${fails} claw check(s) failed` : 'Claw checks passed.');
 process.exit(fails ? 1 : 0);

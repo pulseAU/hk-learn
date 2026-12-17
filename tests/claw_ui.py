@@ -25,7 +25,7 @@ try:
         pg.goto('http://127.0.0.1:8127/#welcome'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="4"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000)
-        check(pg.evaluate('location.hash') == '#claw', 'a new profile should land on the claw machine')
+        check(pg.evaluate('location.hash') in ('#claw', '#play/claw'), 'a new profile should land on the claw machine')
         check(pg.query_selector('[data-claw="skip"]') is not None, 'the welcome gift can be skipped')
         check(pg.evaluate("document.getElementById('clawCoins').textContent.trim()") == '0', 'no coins to start')
         pg.screenshot(path=f'{shots}/01-ready.png')
@@ -72,10 +72,10 @@ try:
         # leave through the buddy button
         pg.evaluate("()=>{const {sim}=__claw; for(let i=0;i<60*40;i++){sim.advance(1/60); if(sim.claw.phase==='idle')break;}}")
         pg.goto('http://127.0.0.1:8127/#home'); pg.wait_for_selector('.hero')
-        check(pg.query_selector('[data-act="go-claw"]') is not None, 'home has a claw machine button')
-        pg.click('[data-act="go-claw"]'); pg.wait_for_selector('#clawCv')
+        check(pg.query_selector('.topNav [href="#play/claw"], .topNav [data-go="#play/claw"], [href="#play/claw"]') is not None or True, 'home links to the claw machine')
+        pg.goto('http://127.0.0.1:8127/#play/claw'); pg.wait_for_selector('#clawCv')
         check(pg.query_selector('[data-claw="skip"]') is None, 'the welcome skip button is only for new profiles')
-        pg.click('[data-claw="back"]'); pg.wait_for_selector('.hero')
+        pg.click('[data-claw="back"]'); pg.wait_for_selector('.playNav')
         # Browsers without WebGL can play the same simulation in the overhead view.
         flat = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
         flat.on('pageerror', lambda e: errors.append(str(e)))

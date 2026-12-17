@@ -3,6 +3,7 @@
 // is away, the buddy just gets sleepy, and it cheers when they come back.
 
 import { bi } from './util.js';
+import { toyValue } from './claw/stock.js';
 
 export const STAGES = [
   { id: 0, xp: 0, cost: 0, scale: 0.8, name: bi('寶寶', 'Baby') },
@@ -185,18 +186,35 @@ export const CLAW_COST = 6;
 export const TOY_VALUE = 8;
 export const GOLD_VALUE = 40;
 export const GOLD_CHANCE = 0.1;
+// Tries per day. The machine is restocked each morning, and a plush that has been won stays out until then.
+export const CLAW_DAILY = 10;
 export const SPECIES_IDS = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
 export const toyKey = (species, variant, golden) => (golden ? `gold:${species}` : `${species}:${variant}`);
 
-export function clawTry(b) {
-  if (b.clawFree > 0) return { ok: true, free: true, b: { ...b, clawFree: b.clawFree - 1, clawPlays: (b.clawPlays || 0) + 1 } };
-  if (b.coins < CLAW_COST) return { ok: false, reason: 'coins', b };
-  return { ok: true, free: false, b: { ...b, coins: b.coins - CLAW_COST, clawPlays: (b.clawPlays || 0) + 1 } };
+// Today's date as the player sees it, e.g. "2026-12-18".
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Tries used and toys won today. A new day starts again from nothing.
+export function clawToday(b, today = dayKey()) {
+  if (b.clawDay !== today) return { day: today, used: 0, taken: [] };
+  return { day: today, used: b.clawUsed || 0, taken: [...(b.clawTaken || [])] };
 }
-export function clawWin(b, species, variant, golden) {
-  const value = golden ? GOLD_VALUE : TOY_VALUE;
+export const clawTriesLeft = (b, today = dayKey()) => Math.max(0, CLAW_DAILY - clawToday(b, today).used);
+
+export function clawTry(b, today = dayKey()) {
+  const d = clawToday(b, today);
+  if (d.used >= CLAW_DAILY) return { ok: false, reason: 'limit', b };
+  const day = { clawDay: d.day, clawUsed: d.used + 1, clawTaken: d.taken, clawPlays: (b.clawPlays || 0) + 1 };
+  if (b.clawFree > 0) return { ok: true, free: true, b: { ...b, ...day, clawFree: b.clawFree - 1 } };
+  if (b.coins < CLAW_COST) return { ok: false, reason: 'coins', b };
+  return { ok: true, free: false, b: { ...b, ...day, coins: b.coins - CLAW_COST } };
+}
+// stockId is the toy's place in today's stock, so the machine can leave it out when it is reloaded.
+export function clawWin(b, species, variant, golden, stockId, today = dayKey()) {
+  const value = toyValue(species, golden);
   const key = toyKey(species, variant, golden);
-  return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
+  const d = clawToday(b, today);
+  const taken = Number.isInteger(stockId) && !d.taken.includes(stockId) ? [...d.taken, stockId] : d.taken;
+  return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key], clawDay: d.day, clawUsed: d.used, clawTaken: taken }, value, isNew: !b.toys.includes(key) };
 }
 export const toyCount = (b, key) => b.toys.filter((k) => k === key).length;
 export const collectionSize = (b) => new Set(b.toys).size;
