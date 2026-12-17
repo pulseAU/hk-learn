@@ -1349,11 +1349,13 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .sheetNote { margin: 10px 0 0; font-size: .82rem; color: var(--muted); }
 .paperAnswers .sheetHead { margin-top: 0; }
 
-@page { size: A4; margin: 20mm 18mm 24mm;
-  @bottom-left { content: "學習樂園 Learning Garden · pulseau.github.io/hk-learn"; font: 8pt system-ui, sans-serif; color: #555; }
-  @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #555; }
+@page { size: A4; margin: 12mm 8mm 20mm;
+  @bottom-left { content: "學習樂園 Learning Garden · pulseau.github.io/hk-learn"; padding-left: 10mm; font: 8pt system-ui, sans-serif; color: #555; }
+  @bottom-right { padding-right: 10mm; content: "Page " counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #555; }
 }
 @media print {
+  /* Chrome's Margins menu (Minimum, None) overrides @page margins, so the sheet carries a safe margin of its own as well. */
+  main.screen { padding: 8mm 10mm 6mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { line-height: 1.45; }
   .printOnly { display: block; }
