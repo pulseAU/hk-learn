@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
+import { paperView } from '../js/assessment-view.js';
 import { setLang } from '../js/i18n.js';
 import { evidenceCard, subjectProgressCard } from '../js/parent-view.js';
 import { recordAnswer } from '../js/engine.js';
@@ -11,18 +12,34 @@ for (const subject of Object.keys(SUBJECTS)) {
       setLang(lang);
       const report = evidenceCard(subject, grade, {});
       const radar = report.match(/<svg class="parentRadar"[\s\S]*?<\/svg>/)?.[0];
-      const topicCount = subject === 'chinese' ? 5 : 4;
+      const topicCount = subject === 'chinese' ? 6 : subject === 'english' ? 5 : 4;
       assert(radar, `${subject} ${grade} report should contain a radar in ${lang}`);
       assert.equal((radar.match(/<text /g) || []).length, topicCount);
       assert.equal((radar.match(/<circle cx="180" cy="144" r="4"\/>/g) || []).length, topicCount);
       assert.equal((radar.match(/<circle /g) || []).length, topicCount, 'Only recent practice plots the zero defaults');
       assert.equal((report.match(/<td>0% /g) || []).length, topicCount);
     }
+    const paperCount = grade <= 0 ? 10 : 18;
+    const printable = assessmentQuestions(subject, grade, paperCount, 50);
+    assert.equal(printable.length, paperCount, `${subject} ${grade} printable paper length`);
+    assert.deepEqual(new Set(printable.map((q) => q.skillId)), new Set(skillsOfGrade(subject, grade).map((skill) => skill.id)));
+    for (const lang of ['zh', 'en']) {
+      setLang(lang);
+      const html = paperView({ subject, grade, questions: printable, rich: (value) => value, hasKey: true });
+      assert.match(html, /class="paperAnswers"/);
+      assert.doesNotMatch(html, /NaN|>undefined</);
+      assert.equal(html.includes('class="paperActivity"'), subject !== 'maths');
+    }
     for (const seed of [10, 177]) {
       const { count } = assessmentLength(grade);
       const questions = assessmentQuestions(subject, grade, count, seed);
       assert.equal(questions.length, count, `${subject} ${grade} paper length`);
       assert.deepEqual(new Set(questions.map((q) => q.skillId)), new Set(skillsOfGrade(subject, grade).map((skill) => skill.id)));
+      if (grade <= 0 && subject !== 'maths') {
+        const listening = questions.filter((q) => q.readAloud);
+        assert(listening.length > 0, `${subject} ${grade} has listening questions`);
+        assert(listening.every((q) => q.readAloud.lang === (subject === 'chinese' ? 'zh' : 'en')));
+      }
       const answers = questions.map((q) => q.kind === 'number' ? String(q.answer) : q.choices.find((c) => c.correct).id);
       answers[count - 1] = ' ';
       const result = assessmentResult({ subject, grade, questions, answers }, 100);

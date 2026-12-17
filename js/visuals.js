@@ -147,7 +147,9 @@ function shape(v) {
     circle: `<circle cx="60" cy="60" r="46" ${f}/>`,
     square: `<rect x="16" y="16" width="88" height="88" ${f}/>`,
     rectangle: `<rect x="6" y="28" width="108" height="64" ${f}/>`,
-    triangle: `<polygon points="60,12 108,98 12,98" ${f}/>`,
+    triangle: `<polygon points="${regularPolygon(3, 60, 65, 51)}" ${f}/>`,
+    isosceles: `<polygon points="60,12 99,102 21,102" ${f}/>`,
+    scalene: `<polygon points="39,16 111,98 13,98" ${f}/>`,
     pentagon: `<polygon points="${regularPolygon(5, 60, 62, 48)}" ${f}/>`,
     hexagon: `<polygon points="${regularPolygon(6, 60, 60, 48, 0)}" ${f}/>`,
   }[v.shape];
@@ -378,10 +380,58 @@ function table(v, lang) {
   return `<table class="v-table">${row(v.head, 'th')}${v.rows.map((r) => row(r, 'td')).join('')}</table>`;
 }
 
+function areaDiagram(v, lang) {
+  const unit = lang === 'zh' ? ' 米' : ' m';
+  const name = v.triangle ? (lang === 'zh' ? '三角形' : 'Triangle') : (lang === 'zh' ? '平行四邊形' : 'Parallelogram');
+  const points = v.triangle ? '30,106 210,106 95,24' : '30,106 210,106 275,24 95,24';
+  return `<svg class="v-geo" viewBox="0 0 300 135" role="img" aria-label="${name}">
+    <polygon points="${points}" class="tri"/>
+    <path d="M95 24 V106 M95 96 H105 V106" class="seg" style="stroke-width:1.5"/>
+    ${glabel(125, 125, v.base + unit, 'given')}${glabel(133, 75, v.height + unit, 'given')}
+  </svg>`;
+}
+
+function lineStudy(v, lang) {
+  const x = (i) => 42 + i * 50;
+  const y = (value) => 138 - value * 9;
+  const grid = Array.from({ length: 7 }, (_, i) => `<line x1="36" x2="252" y1="${y(i * 2)}" y2="${y(i * 2)}" class="grid"/><text x="29" y="${y(i * 2) + 3}" text-anchor="end" class="tk">${i * 2}</text>`).join('');
+  return `<svg class="v-geo" viewBox="0 0 260 168" role="img" aria-label="${lang === 'zh' ? '到訪人數折線圖' : 'Line graph of visits'}">
+    ${grid}<path d="M36 30 V138 H252" fill="none" class="axis"/>
+    <polyline points="${v.values.map((n, i) => `${x(i)},${y(n)}`).join(' ')}" class="gline" fill="none"/>
+    ${v.values.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="4" class="gpt"/><text x="${x(i)}" y="157" text-anchor="middle" class="plbl">${esc2(lab(v.labels[i], lang))}</text>`).join('')}
+  </svg>`;
+}
+
+function compoundBars(v, lang) {
+  const x = (i) => 74 + i * 81;
+  const y = (n) => 151 - n * 18;
+  const grid = Array.from({ length: 7 }, (_, i) => `<line x1="43" x2="285" y1="${y(i)}" y2="${y(i)}" class="grid"/><text x="37" y="${y(i) + 4}" text-anchor="end" class="tk">${i * 1000}</text>`).join('');
+  const bars = v.series.map(([a, b], i) => `<rect x="${x(i) - 18}" y="${y(a)}" width="16" height="${18 * a}" rx="2" fill="#3779b4"/><rect x="${x(i) + 2}" y="${y(b)}" width="16" height="${18 * b}" rx="2" fill="#d3823f"/><text x="${x(i)}" y="170" text-anchor="middle" class="plbl">${esc2(lab(v.sites[i], lang))}</text>`).join('');
+  const key = v.months.map((m, i) => `<rect x="${86 + 92 * i}" y="16" width="12" height="12" rx="2" fill="${i === 0 ? '#3779b4' : '#d3823f'}"/><text x="${104 + 92 * i}" y="26" class="plbl">${esc2(lab(m, lang))}</text>`).join('');
+  return `<svg class="v-geo" viewBox="0 0 300 180" role="img" aria-label="${lang === 'zh' ? '圖書館到訪人次複合棒形圖' : 'Compound bar chart of library visits'}">${grid}<path d="M43 43 V151 H285" fill="none" class="axis"/>${bars}${key}</svg>`;
+}
+
+function pieStudy(v, lang) {
+  let angle = 90;
+  const end = (deg) => pt(71, 73, 61, deg).map(f1).join(' ');
+  const wedges = v.parts.map((part, i) => {
+    const from = end(angle);
+    // pt uses a y-up angle, so the SVG arc uses the counterclockwise sweep.
+    angle += part * 3.6;
+    return `<path d="M71 73 L${from} A61 61 0 0 0 ${end(angle)} Z" fill="${COLS[i]}" stroke="#fff" stroke-width="2"/>`;
+  }).join('');
+  const legend = v.parts.map((part, i) => `<rect x="144" y="${26 + i * 27}" width="14" height="14" rx="2" fill="${COLS[i]}"/><text x="165" y="${38 + i * 27}" class="plbl">${esc2(lab(v.labels[i], lang))} ${part}%</text>`).join('');
+  return `<svg class="v-geo" viewBox="0 0 275 146" role="img" aria-label="${lang === 'zh' ? '上學交通圓形圖' : 'Pie chart of school travel'}">${wedges}${legend}</svg>`;
+}
+
 export function renderVisual(v, lang) {
   if (!v) return '';
   switch (v.type) {
     case 'emoji': return emoji(v);
+    case 'area-diagram': return areaDiagram(v, lang);
+    case 'line-study': return lineStudy(v, lang);
+    case 'compound-bars': return compoundBars(v, lang);
+    case 'pie-study': return pieStudy(v, lang);
     case 'clock': return clock(v);
     case 'hk-scene': return hongKongScene(v, lang);
     case 'coins': return coinsHtml(v.coins, lang);

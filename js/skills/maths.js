@@ -854,34 +854,17 @@ const p6Change = {
   id: 'p6-change', grade: 6, strand: 'number',
   name: bi('百分數的增減', 'Percentage change'),
   gen(r, l) {
-    if (l === 1) {
-      const price = r.pick([50, 80, 120, 200, 250]), p = r.pick([10, 20, 25, 50]);
-      const up = (price * p) / 100;
-      return {
-        kind: 'number', visual: { type: 'cash', amount: price }, text: bi(`一杯奶茶原價 $${price}，加價 ${p}%。新價錢是多少元？`, `A drink costs $${price} and the price goes up by ${p}%. What is the new price?`), answer: price + up, unit: bi('元', 'dollars'),
-        tags: { [fmtNum(up)]: 'discount-vs-price' },
-        hint: bi(`先算加了多少（${p}% of ${price} = ${up}），再加到原價上。`, `Find the increase first (${p}% of ${price} = ${up}), then add it to the original price.`),
-        explain: bi(`${price} + ${up} = ${price + up}`, `${price} + ${up} = ${price + up}`),
-      };
-    }
-    if (l === 2) {
-      const base = r.pick([40, 50, 80, 100, 200]), p = r.pick([10, 20, 25, 30, 50]);
-      const nw = base + (base * p) / 100;
-      return {
-        kind: 'number', visual: { type: 'cash', groups: [{ amount: base, label: bi('原價', 'Before') }, { amount: nw, label: bi('新價', 'After') }] }, text: bi(`書本由 $${base} 加到 $${nw}。價錢增加了百分之幾？`, `A book goes from $${base} to $${nw}. By what percentage did the price increase?`), answer: p, unit: bi('%', '%'),
-        tags: { [fmtNum((nw - base) / nw * 100)]: 'percent-of-wrong-base' },
-        hint: bi(`增加的百分數 = 增加了多少 ÷ 原來的數 × 100%。增加了 ${nw - base}。`, `Percentage increase = increase ÷ original × 100%. The increase is ${nw - base}.`),
-        explain: bi(`${nw - base} ÷ ${base} × 100 = ${p}`, `${nw - base} ÷ ${base} × 100 = ${p}`),
-      };
-    }
-    const orig = r.pick([50, 75, 90, 120, 150, 200, 250]), p = r.pick([20, 25, 40]);
-    const sale = orig - (orig * p) / 100;
-    if (!Number.isInteger(sale)) return this.gen(r, l);
+    const start = r.int(4, 40) * 10, percent = r.pick([10, 20, 30, 40, 50]);
+    const difference = start * percent / 100;
+    const up = l === 1 || (l === 3 && r.chance(0.5));
+    const next = start + (up ? difference : -difference);
+    const action = up ? bi('增加', 'increases') : bi('減少', 'decreases');
     return {
-      kind: 'number', visual: { type: 'cash', amount: sale }, text: bi(`一件運動衫的價錢下降了 ${p}%，現在是 $${sale}。原來的價錢是多少元？`, `The price of a sports shirt dropped by ${p}% and is now $${sale}. What was the original price?`), answer: orig, unit: bi('元', 'dollars'),
-      tags: { [fmtNum(Math.round(sale * (1 + p / 100) * 100) / 100)]: 'reverse-percent' },
-      hint: bi(`現價是原價的 ${100 - p}%。所以原價 = ${sale} ÷ ${100 - p} × 100。`, `The new price is ${100 - p}% of the original, so original = ${sale} ÷ ${100 - p} × 100.`),
-      explain: bi(`${sale} ÷ ${100 - p} × 100 = ${orig}`, `${sale} ÷ ${100 - p} × 100 = ${orig}`),
+      kind: 'number', answer: next, unit: bi('人', 'visitors'),
+      text: bi(`圖書館的閱讀角上星期有 ${start} 人到訪。這星期的到訪人數${action.zh}了 ${percent}%。這星期有多少人到訪？`,
+        `Last week, ${start} people visited the library reading corner. This week that number ${action.en} by ${percent}%. How many visited this week?`),
+      hint: bi('先求出增加或減少的人數，再算新的人數。', 'Find the number gained or lost, then calculate the new total.'),
+      explain: bi(`${start} ${up ? '+' : '−'} ${difference} = ${next}`, `${start} ${up ? '+' : '−'} ${difference} = ${next}`),
     };
   },
 };

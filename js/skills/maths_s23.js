@@ -743,12 +743,13 @@ const s3Data = {
     const n = r.pick([8, 10, 12]);
     const xs = Array.from({ length: n }, () => r.int(2, 40)).sort((a, b) => a - b);
     const med = (a) => (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2);
-    const q1 = med(xs.slice(0, n / 2)), q3 = med(xs.slice(n / 2)), iqr = q3 - q1;
+    const upper = r.chance(0.5);
+    const answer = med(upper ? xs.slice(n / 2) : xs.slice(0, n / 2));
     const shown = r.shuffle(xs);
     return {
-      kind: 'number', text: bi(`求這組數據的四分位數間距（IQR）：${shown.join('，')}。`, `Find the interquartile range (IQR) of this data set: ${shown.join(', ')}.`), answer: iqr, quart: { xs },
-      tags: { [xs[n - 1] - xs[0]]: 'iqr-range-mixup', [q3]: 'iqr-q3-only' },
-      hint: bi('先排好次序，把數據分成上、下兩半，分別求中位數 Q₁ 和 Q₃。', 'Sort the data, split it into a lower half and an upper half, and find the median of each for Q₁ and Q₃.'), explain: bi(`Q₁ = ${fmtNum(q1)}，Q₃ = ${fmtNum(q3)}，IQR = ${fmtNum(iqr)}。`, `Q₁ = ${fmtNum(q1)}, Q₃ = ${fmtNum(q3)}, so the IQR = ${fmtNum(iqr)}.`),
+      kind: 'number', text: bi(`找出這組數據的${upper ? '上' : '下'}四分位數：${shown.join('，')}。`, `Find the ${upper ? 'upper' : 'lower'} quartile of this data set: ${shown.join(', ')}.`), answer,
+      hint: bi(`先排序，再找${upper ? '上半組' : '下半組'}數據的中位數。`, `Sort the data and find the median of the ${upper ? 'upper' : 'lower'} half.`),
+      explain: bi(`所求的四分位數是 ${fmtNum(answer)}。`, `The requested quartile is ${fmtNum(answer)}.`),
     };
   },
 };

@@ -320,16 +320,20 @@ function stopQuestionReading() {
 
 function readQuestion() {
   if (questionReading) return stopQuestionReading();
-  if (!canRead || ui.q?.phase !== 'answer') return;
+  if (!canRead) return;
+  const draft = S.assessmentDraft;
+  const question = location.hash === '#assessments/exam'
+    ? draft?.questions[draft.index] : ui.q?.phase === 'answer' ? ui.q.q : null;
+  if (!question) return;
   const status = app.querySelector('.quizSpeechStatus');
   if (status) status.textContent = '';
-  const text = L(ui.q.q.text);
-  const { chinese, lang, voice } = questionVoice(text, getLang(), speech.getVoices());
+  const text = question.readAloud?.text || L(question.text);
+  const { chinese, lang, voice } = questionVoice(text, getLang(), speech.getVoices(), question.readAloud?.lang);
   const utterance = new SpeechSynthesisUtterance(speechText(text, chinese));
   utterance.lang = lang;
   if (voice) utterance.voice = voice;
   utterance.rate = 0.9;
-  const request = { question: ui.q.q, utterance, started: false };
+  const request = { question, utterance, started: false };
   questionReading = request;
   utterance.onstart = () => { if (questionReading === request) request.started = true; };
   const finish = (error) => {
@@ -1248,6 +1252,7 @@ function renderExam() {
   const d = S.assessmentDraft;
   if (Date.now() >= d.deadline) return finishExam();
   const q = d.questions[d.index];
+  if (questionReading?.question !== q) stopQuestionReading();
   const answer = d.answers[d.index];
   const done = d.answers.filter((value) => value.trim()).length;
   shell(`
@@ -1257,11 +1262,15 @@ function renderExam() {
     <div class="quizContent" tabindex="0" role="region" aria-label="${label('評估題目', 'Assessment question')}">
       <section class="card qcard">
         ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-        <h1 class="qtext">${rich(L(q.text))}</h1>
+        <div class="quizPrompt">
+          <h1 class="qtext">${rich(L(q.text))}</h1>
+          ${canRead && q.readAloud ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
+        </div>
+        ${q.readAloud ? '<p class="quizSpeechStatus tiny" role="status"></p>' : ''}
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
         ${q.kind === 'number'
           ? `<label class="examNumber"><span>${label('答案', 'Answer')}</span><input id="examAnswer" type="text" inputmode="decimal" maxlength="24" autocomplete="off" value="${esc(answer)}"> ${q.unit ? esc(L(q.unit)) : ''}</label>`
-          : `<div class="choices">${q.choices.map((c) => `<button class="choice ${answer === c.id ? 'sel' : ''}" aria-pressed="${answer === c.id}" data-act="exam-choice" data-id="${c.id}">${rich(L(c.label))}</button>`).join('')}</div>`}
+          : `<div class="choices ${q.readAloud ? 'short' : ''}">${q.choices.map((c) => `<button class="choice ${answer === c.id ? 'sel' : ''}" aria-pressed="${answer === c.id}" data-act="exam-choice" data-id="${c.id}">${rich(L(c.label))}</button>`).join('')}</div>`}
       </section>
       <details class="card examNavigator" ${ui.examConfirm ? 'open' : ''}><summary>${label('查看所有題目', 'Review all questions')}</summary>
         <div class="examQuestionList">${d.questions.map((_, i) => `<button class="btn ${d.answers[i].trim() ? 'soft' : ''}" data-act="exam-jump" data-id="${i}" aria-label="${label(`第 ${i + 1} 題`, `Question ${i + 1}`)} · ${d.answers[i].trim() ? label('已答', 'Answered') : label('未答', 'Unanswered')}" ${i === d.index ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>

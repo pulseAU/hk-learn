@@ -3,6 +3,7 @@
 import { bi } from './util.js';
 
 export const LANG_TAGS = {
+  'listening-context': bi('未能把聽到的詞語或故事線索和圖畫配對。', 'does not yet match spoken words or story clues to the picture.'),
   'picture-char-mix': bi('看圖認字時，把相近的圖畫或詞語混淆了。', 'mixes up pictures or words that look or sound alike.'),
   'numeral-mix': bi('漢字數字（一至十）和阿拉伯數字對不上。', 'does not match the Chinese numerals to the numbers yet.'),
   'antonym-mix': bi('選了意思有關但不相反的字。', 'picks a word that is related but not the opposite.'),

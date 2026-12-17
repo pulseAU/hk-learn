@@ -1,8 +1,8 @@
 // Use the voice that matches the displayed question, even when the menus use another language.
-export function questionVoice(text, uiLang, voices) {
+export function questionVoice(text, uiLang, voices, contentLang) {
   const han = (text.match(/\p{Script=Han}/gu) || []).length;
   const latin = (text.match(/\p{Script=Latin}/gu) || []).length;
-  const chinese = han || latin ? han * 2 > latin : uiLang === 'zh';
+  const chinese = contentLang ? contentLang === 'zh' : han || latin ? han * 2 > latin : uiLang === 'zh';
   const preferred = chinese ? ['yue-hk', 'zh-hk', 'zh-hant-hk'] : ['en-hk', 'en-gb', 'en-au'];
   const prefix = chinese ? /^yue(?:-|$)/i : /^en(?:-|$)/i;
   const voice = preferred.map((lang) => voices.find((v) => v.lang.replaceAll('_', '-').toLowerCase() === lang))

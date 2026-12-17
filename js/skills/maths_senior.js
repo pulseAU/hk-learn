@@ -530,7 +530,7 @@ const s6Prob = {
 
 const s6Disp = {
   id: 's6-dispersion', grade: 12, strand: 'data',
-  name: bi('標準差、標準分與正態分佈', 'Standard deviation, standard scores and the normal distribution'),
+  name: bi('標準差、標準分與四分位數間距', 'Standard deviation, standard scores and interquartile range'),
   gen(r, l) {
     if (l === 1) {
       const [devs, sd] = r.pick([[[-1, -1, 1, 1], 1], [[-2, -2, 2, 2], 2], [[-3, 3], 3], [[-3, -1, -1, -1, 0, 0, 2, 4], 2], [[-6, -2, -2, -2, 0, 0, 4, 8], 4]]);
@@ -555,11 +555,13 @@ const s6Disp = {
         hint: bi('標準分 z = (x − 平均數) ÷ 標準差。', 'Standard score z = (x − mean) ÷ SD.'), explain: bi(`(${x} − ${mu}) ÷ ${sd} = ${sgn(z)}`, `(${x} − ${mu}) ÷ ${sd} = ${sgn(z)}`),
       };
     }
-    const k = r.pick([1, 2, 3]), pct = { 1: 68, 2: 95, 3: 99.7 }[k], mu = r.int(40, 80), sd = r.int(4, 10);
+    const xs = Array.from({ length: 10 }, () => r.int(2, 40)).sort((a, b) => a - b);
+    const q1 = xs[2], q3 = xs[7], shown = r.shuffle(xs);
     return {
-      kind: 'choice', text: bi(`某正態分佈的平均數是 ${mu}，標準差是 ${sd}。大約有多少百分比的數據介乎 ${mu - k * sd} 和 ${mu + k * sd} 之間？`, `A normal distribution has mean ${mu} and SD ${sd}. About what percentage of the data lies between ${mu - k * sd} and ${mu + k * sd}?`),
-      choices: makeChoices(r, { label: `${pct}%` }, [68, 95, 99.7, 50].filter((x) => x !== pct).map((x) => ({ label: `${x}%`, tag: 'normal-percentage-mixup' }))),
-      hint: bi(`${mu - k * sd} 至 ${mu + k * sd} 是平均數兩旁各 ${k} 個標準差。`, `This range is ${k} standard deviation${k > 1 ? 's' : ''} either side of the mean.`), explain: bi(`平均數 ± ${k} 個標準差約包含 ${pct}% 的數據。`, `About ${pct}% of the data lies within ${k} standard deviation${k > 1 ? 's' : ''} of the mean.`),
+      kind: 'number', text: bi(`求這組數據的四分位數間距：${shown.join('，')}。`, `Find the interquartile range of this data set: ${shown.join(', ')}.`),
+      answer: q3 - q1, quart: { xs }, tags: { [xs[9] - xs[0]]: 'iqr-range-mixup', [q3]: 'iqr-q3-only' },
+      hint: bi('先求上四分位數和下四分位數，再相減。', 'Find the upper and lower quartiles, then subtract.'),
+      explain: bi(`Q₃ − Q₁ = ${q3} − ${q1} = ${q3 - q1}。`, `Q₃ − Q₁ = ${q3} − ${q1} = ${q3 - q1}.`),
     };
   },
 };

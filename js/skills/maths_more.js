@@ -145,7 +145,7 @@ const p1Money = {
     const target = r.int(6, 9), n = nm(r);
     const fewest = { 6: 2, 7: 2, 8: 3, 9: 3 }[target];
     return {
-      kind: 'number', visual: { type: 'coins', coins: [{ v: 5, n: 1 }, { v: 2, n: 1 }, { v: 1, n: 1 }] }, text: bi(`${n.zh}想用 $1、$2 和 $5 的硬幣剛好付 $${target}。最少要用多少個硬幣？`, `${n.en} wants to pay exactly $${target} using $1, $2 and $5 coins. What is the fewest number of coins?`), answer: fewest,
+      kind: 'number', visual: { type: 'coins', coins: [{ v: 5, n: 1 }, { v: 2, n: 1 }, { v: 1, n: 1 }] }, text: bi(`${n.zh}想用 $1、$2 和 $5 的硬幣（每款可用多個）剛好付 $${target}。最少要用多少個硬幣？`, `${n.en} wants to pay exactly $${target} using $1, $2 and $5 coins. They have several of each coin. What is the fewest number of coins?`), answer: fewest,
       tags: { [target]: 'count-by-ones' },
       hint: bi('先用面值最大的硬幣，再補上不夠的。', 'Use the biggest coin you can first, then fill in the rest.'),
       explain: bi(`$${target} 最少要 ${fewest} 個硬幣。`, `The fewest coins for $${target} is ${fewest}.`),

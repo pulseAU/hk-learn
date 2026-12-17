@@ -39,7 +39,7 @@ const k1Pic = itemSkill({
   name: bi('看圖認詞', 'Picture and word'),
   tag: 'picture-word-mix', auto: true,
   hint: bi('先看圖畫，在心裏說出它的英文，再找出聽起來一樣的詞。', 'Say the name of the picture in your head, then find the word.'),
-  items: WORDS1.map(([e, w, d]) => Q(bi('這幅圖是哪一個詞？', 'Which word goes with this picture?'), w, [], d, { v: pic(e), g: 'f', e: bi(`這是 ${w}。`, `This is a ${w}.`) })),
+  items: WORDS1.map(([e, w, d]) => Q(bi('這幅圖是哪一個詞？', 'Which word goes with this picture?'), w, [], d, { v: pic(e), g: 'f', e: bi(`這是 ${w}。`, `The word is “${w}”.`) })),
 });
 
 // ---------------------------------------------------------------- K2

@@ -1267,6 +1267,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .paperQuestions .vis > svg { max-width: min(100%, 320px); }
 .paperChoices { margin-bottom: 6px; padding-left: 25px; }
 .paperChoices li { break-inside: avoid; overflow-wrap: anywhere; }
+.paperActivity { break-inside: avoid-page; border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
 .paperAnswers ol { columns: 2; column-gap: 24px; }
 .examHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 8px 12px; }
 .examHead span, .examHead small { color: var(--muted); }
