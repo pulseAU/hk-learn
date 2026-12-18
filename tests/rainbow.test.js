@@ -29,6 +29,8 @@ assert(START.y > BOARD.h + 15, 'you stand well back from the board');
 const mk = (v, elev = ELEV_DEFAULT, yaw = 0) => simulate({ yaw, elev, v });
 assert(mk(150).land.y > mk(200).land.y, 'a harder throw lands further away');
 assert(mk(200).final.y < mk(200).land.y, 'the token slides on after it lands');
+assert(mk(130).land.y - mk(130).final.y > 10, 'the acrylic is slippery, so the token glides a good way');
+assert(mk(130).time > mk(130).land.t + 0.15, 'the slide takes a visible moment');
 assert.deepEqual(mk(180).final, mk(180).final, 'no randomness without a random function');
 assert(simulate({ yaw: 0.1, elev: ELEV_DEFAULT, v: 180 }).final.x > START.x, 'a positive yaw sends it to the right');
 assert(mk(180, ELEV_MAX).time > mk(180, ELEV_MIN).time, 'a high lob stays in the air longer');

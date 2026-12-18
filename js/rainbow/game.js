@@ -81,20 +81,20 @@ export const G = 817;              // gravity, in token radii per second squared
 export const HAND_H = 9;           // height of the hand above the glass
 export const THROW_DIST = 24;      // how far in front of the board you stand
 export const START = { x: BOARD.w / 2, y: BOARD.h + THROW_DIST };
-export const V_MIN = 80, V_MAX = 240;
+export const V_MIN = 70, V_MAX = 210;
 export const ELEV_MIN = (12 * Math.PI) / 180, ELEV_MAX = (62 * Math.PI) / 180, ELEV_DEFAULT = (35 * Math.PI) / 180;
 export const YAW_MAX = (16 * Math.PI) / 180;
 export const powerOf = (v) => Math.max(0, Math.min(1, (v - V_MIN) / (V_MAX - V_MIN)));
 export const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * Math.max(0, Math.min(1, p));
 
 const REST = 0.2;                  // how much of its drop speed the token keeps when it bounces
-const MU = 0.7;                    // friction of the glass
+const MU = 0.2;                    // friction of the acrylic board. Low, so the token glides
 const STRIP = { y0: BOARD.h + 0.4, y1: BOARD.h + 1.9 }; // the rubber strip along the front stops a sliding token
 const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
 
 // The unsteadiness of your hand. It grows a little the harder you throw.
 export function handNoise(p) {
-  return { yaw: 0.0020 + 0.0022 * p, speed: 0.0025 + 0.0035 * p, elev: 0.0030 };
+  return { yaw: 0.0014 + 0.0016 * p, speed: 0.0016 + 0.0020 * p, elev: 0.0020 };
 }
 export function release(shot, rand = Math.random) {
   const n = handNoise(powerOf(shot.v));
@@ -122,15 +122,15 @@ export function simulate(shot, rand = null) {
       const drop = -vh;
       bounces++;
       if (!land) land = { x, y, t, drop };
-      let a = Math.atan2(vy, vx), sp = Math.hypot(vx, vy) * 0.62;
-      if (rand) { a += gauss(rand) * 0.05; sp *= 1 + gauss(rand) * 0.035; }
+      let a = Math.atan2(vy, vx), sp = Math.hypot(vx, vy) * 0.82;
+      if (rand) { a += gauss(rand) * 0.03; sp *= 1 + gauss(rand) * 0.02; }
       vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
-      vh = drop * REST * (rand ? 1 + gauss(rand) * 0.15 : 1);
+      vh = drop * REST * (rand ? 1 + gauss(rand) * 0.1 : 1);
       if (vh < 16 || bounces > 5) { vh = 0; sliding = true; }
     }
     if (sliding) {
       let sp = Math.hypot(vx, vy);
-      const drag = MU * G * (y > STRIP.y0 && y < STRIP.y1 ? 3 : 1);
+      const drag = MU * G * (y > STRIP.y0 && y < STRIP.y1 ? 30 : 1);
       sp -= drag * dt;
       if (sp <= 2) { rest = true; sp = 0; }
       const k = sp / (Math.hypot(vx, vy) || 1);

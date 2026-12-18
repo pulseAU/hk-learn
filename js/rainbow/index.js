@@ -282,7 +282,9 @@ export async function mountRainbow(root, api) {
     if (Math.hypot(vx, vz) > 1e-4) f.dirAng = Math.atan2(vz, vx);
     const landT = f.sim.land.t;
     const turn = tt < landT ? (tt / landT) * Math.PI * 2 * f.turns : 0;
-    scene.setFlyer({ x, y, h, turn, dir: (f.dirAng ?? -1.5) + Math.PI / 2, spin: f.spin + tt * 0.5 });
+    const glide = Math.hypot(vx, vz) / Math.max(1e-4, b[0] - a[0]); // speed along the glass, for a slow spin as it skates
+    f.spinNow = (f.spinNow ?? f.spin) + (tt >= landT ? glide * 0.012 * dt : 0.4 * dt);
+    scene.setFlyer({ x, y, h, turn, dir: (f.dirAng ?? -1.5) + Math.PI / 2, spin: f.spinNow });
     if (!f.landed && tt >= landT) { f.landed = true; Sfx.rainbow.land(clamp(f.sim.land.drop / 150, 0.3, 1)); scene.bump(); scene.cameraFollow(x, y); }
     if (f.landed && !f.slid && tt >= landT + 0.12) { f.slid = true; Sfx.rainbow.slide(); }
     if (f.landed) scene.cameraFollow(x, y);
