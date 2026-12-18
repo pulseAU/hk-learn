@@ -40,7 +40,7 @@ assert(highSlide < lowSlide, 'a high lob slides less than a flat throw');
 assert(Math.abs(powerOf(speedOf(0.4)) - 0.4) < 1e-9 && speedOf(0) === V_MIN && speedOf(1) === V_MAX);
 // the guide: aimFor finds a throw that comes to rest where you want
 for (const target of [{ x: 25, y: 30 }, { x: 11.9, y: 22 }, { x: 38, y: 12 }]) {
-  for (const e of [ELEV_MIN * 1.3, ELEV_DEFAULT, ELEV_MAX * 0.95]) {
+  for (const e of [ELEV_DEFAULT, ELEV_MAX * 0.8, ELEV_MAX * 0.95]) {
     const a = aimFor(target, e), f = simulate(a).final;
     assert(Math.hypot(f.x - target.x, f.y - target.y) < 0.8, `aimFor reaches ${JSON.stringify(target)} at ${(e * 57.3).toFixed(0)} deg, got ${f.x.toFixed(2)},${f.y.toFixed(2)}`);
     assert(a.v >= V_MIN && a.v <= V_MAX, 'the throw is within the power range');

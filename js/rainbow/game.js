@@ -88,7 +88,7 @@ export const powerOf = (v) => Math.max(0, Math.min(1, (v - V_MIN) / (V_MAX - V_M
 export const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * Math.max(0, Math.min(1, p));
 
 const REST = 0.2;                  // how much of its drop speed the token keeps when it bounces
-const MU = 0.2;                    // friction of the acrylic board. Low, so the token glides
+const MU = 0.14;                   // friction of the acrylic board. Low, so the token glides
 const STRIP = { y0: BOARD.h + 0.4, y1: BOARD.h + 1.9 }; // the rubber strip along the front stops a sliding token
 const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
 
@@ -149,10 +149,11 @@ export function simulate(shot, rand = null) {
 export function scatterOf(shot) {
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-  const xs = [], ys = [];
-  for (let i = 0; i < 16; i++) { const r = simulate(release(shot, rnd), rnd).final; xs.push(r.x); ys.push(r.y); }
+  const xs = [], ys = [], lx = [], ly = [];
+  for (let i = 0; i < 16; i++) { const r = simulate(release(shot, rnd), rnd); xs.push(r.final.x); ys.push(r.final.y); lx.push(r.land.x); ly.push(r.land.y); }
   const sd = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
-  return { sx: sd(xs), sy: sd(ys), r: Math.max(0.7, Math.hypot(sd(xs), sd(ys)) * 1.1) };
+  // r is how far the token may wander from where it comes to rest. rLand is the same for the first touch.
+  return { sx: sd(xs), sy: sd(ys), r: Math.max(0.7, Math.hypot(sd(xs), sd(ys)) * 1.1), rLand: Math.max(0.6, Math.hypot(sd(lx), sd(ly)) * 1.3) };
 }
 
 // Works out the throw that rests exactly on a target, for a chosen lob. Used by the tests, and handy for demos.

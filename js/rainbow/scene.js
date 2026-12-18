@@ -165,12 +165,11 @@ export function createScene(canvas) {
 
   // ---- the aiming guide ----
   const dotGeo = new THREE.SphereGeometry(0.32, 10, 8);
-  const ARC_N = 46, SLIDE_N = 16;
+  const ARC_N = 46;
   const arc = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }), ARC_N);
-  const skid = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.95 }), SLIDE_N);
-  arc.frustumCulled = skid.frustumCulled = false;
-  arc.count = skid.count = 0;
-  scene.add(arc, skid);
+  arc.frustumCulled = false;
+  arc.count = 0;
+  scene.add(arc);
   const guideRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 56), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
   guideRing.rotation.x = -Math.PI / 2; guideRing.visible = false;
   const guideFill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3, depthWrite: false }));
@@ -197,19 +196,19 @@ export function createScene(canvas) {
     return out;
   }
 
-  // The preview shows where the throw will fly (white dots), where it slides (yellow dots), and where it
-  // will probably come to rest (the ring, which is as wide as your hand's wobble).
+  // The preview shows the flight (white dots) and the spot where the token will touch down (the ring, which is as
+  // wide as your hand's wobble). It does not say where the token ends up. That depends on the slide, which you
+  // learn by playing.
   function setGuide(sim, ringR, tone) {
-    if (!sim) { arc.count = skid.count = 0; guideRing.visible = guideFill.visible = guideDot.visible = guidePin.visible = guideBall.visible = false; return; }
+    if (!sim) { arc.count = 0; guideRing.visible = guideFill.visible = guideDot.visible = guidePin.visible = guideBall.visible = false; return; }
     const landT = sim.land.t;
     const air = sim.path.filter((p) => p[0] <= landT + 1e-6);
-    const slide = sim.path.filter((p) => p[0] >= landT);
     placeDots(arc, sample(air, ARC_N), ARC_N);
-    placeDots(skid, sample(slide, SLIDE_N), SLIDE_N);
-    guideRing.position.set(sim.final.x, GLASS_Y + 0.05, sim.final.y);
-    guideFill.position.set(sim.final.x, GLASS_Y + 0.04, sim.final.y);
-    guideDot.position.set(sim.final.x, GLASS_Y + 0.06, sim.final.y);
-    guidePin.position.set(sim.final.x, GLASS_Y + 2.5, sim.final.y); guideBall.position.set(sim.final.x, GLASS_Y + 5.2, sim.final.y);
+    const { x, y } = sim.land;
+    guideRing.position.set(x, GLASS_Y + 0.05, y);
+    guideFill.position.set(x, GLASS_Y + 0.04, y);
+    guideDot.position.set(x, GLASS_Y + 0.06, y);
+    guidePin.position.set(x, GLASS_Y + 2.5, y); guideBall.position.set(x, GLASS_Y + 5.2, y);
     guidePin.material.color.set(tone); guideBall.material.color.set(tone);
     guideRing.scale.setScalar(ringR); guideFill.scale.setScalar(ringR);
     guideRing.material.color.set(tone); guideFill.material.color.set(tone);

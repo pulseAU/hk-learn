@@ -127,8 +127,8 @@ export async function mountRainbow(root, api) {
     const shot = shotNow();
     const sim = simulate(shot);
     const sc = scatterOf(shot);
-    S.guide = { sim, ring: sc.r };
-    scene.setGuide(sim, sc.r, sc.r < 1.15 ? '#4ade80' : sc.r < 1.8 ? '#fbbf24' : '#fb7185');
+    S.guide = { sim, ring: sc.rLand };
+    scene.setGuide(sim, sc.rLand, sc.r < 1.4 ? '#4ade80' : sc.r < 2.4 ? '#fbbf24' : '#fb7185');
     refreshGauges();
   }
 
