@@ -7,6 +7,7 @@
 import * as THREE from '../../vendor/claw-libs.js';
 import { RoomEnvironment } from '../../vendor/claw-libs.js';
 import { BOARD, CIRCLES, CIRCLE_R, COIN_R, LINE, RAINBOWS, ZONES, START, HAND_H } from './game.js';
+import { makePlush } from '../claw/plush.js';
 import { L } from '../i18n.js';
 import { bi } from '../util.js';
 
@@ -19,7 +20,8 @@ const COIN_T = 0.32;        // thickness of the token
 const RULE = bi('掂到黑線即輸', 'Touching the black line loses');
 
 // How far the camera sits behind the player's hand, and where it looks.
-const HOME = { pos: new THREE.Vector3(BOARD.w / 2, 30, START.y + 14), look: new THREE.Vector3(BOARD.w / 2, 0, 36) };
+const HOME = { pos: new THREE.Vector3(BOARD.w / 2, 30, START.y + 14), look: new THREE.Vector3(BOARD.w / 2, 1, 31) };
+const COUNTER_Z = START.y - 7;   // the throwing counter, where you stand behind
 const ease = (x) => x * x * (3 - 2 * x);
 
 function canvasTex(w, h, draw, aniso = 8) {
@@ -84,14 +86,14 @@ export function createScene(canvas) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#4a3a78');
-  scene.fog = new THREE.Fog('#4a3a78', 140, 300);
+  scene.background = new THREE.Color('#7a3f17');
+  scene.fog = new THREE.Fog('#7a3f17', 150, 330);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = envTex;
-  scene.environmentIntensity = 0.75;
-  scene.add(new THREE.HemisphereLight('#fff4ea', '#6a4f86', 1.15));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.5);
+  scene.environmentIntensity = 0.5;
+  scene.add(new THREE.HemisphereLight('#fff0d8', '#b96a2a', 0.85));
+  const sun = new THREE.DirectionalLight('#ffffff', 1.1);
   sun.position.set(20, 60, 90);
   scene.add(sun);
 
@@ -100,16 +102,83 @@ export function createScene(canvas) {
   const lookAt = HOME.look.clone();
   camera.lookAt(lookAt);
 
-  // ---- the table ----
-  const tableMat = new THREE.MeshStandardMaterial({ color: '#ee86b0', roughness: 0.55, metalness: 0.05 });
-  const rubber = new THREE.MeshStandardMaterial({ color: '#8b93a1', roughness: 0.75 });
-  const tx0 = -9, tx1 = BOARD.w + 9, tz0 = -9, tz1 = START.y + 26;
-  const table = new THREE.Mesh(new THREE.BoxGeometry(tx1 - tx0, 6, tz1 - tz0), tableMat);
-  table.position.set((tx0 + tx1) / 2, -3, (tz0 + tz1) / 2);
-  scene.add(table);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: '#2a2044', roughness: 0.9 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -26;
+  // ---- the shop: a wooden table with a glass top, a throwing counter, and shelves of toys behind ----
+  const wood = new THREE.MeshStandardMaterial({ color: '#ec8a2a', roughness: 0.55, metalness: 0.04 });
+  const woodDark = new THREE.MeshStandardMaterial({ color: '#c9691d', roughness: 0.6, metalness: 0.03 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#d8dde4', roughness: 0.5 });
+  const bulb = new THREE.MeshBasicMaterial({ color: '#fff8e2', toneMapped: false });
+  const solid = (mat, x0, x1, y0, y1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); scene.add(m); return m; };
+  const FLOOR_Y = -34;
+  const tx0 = -9, tx1 = BOARD.w + 9, tz0 = -9, tz1 = START.y - 3;
+  solid(wood, tx0, tx1, FLOOR_Y, 0, tz0, tz1);
+  solid(woodDark, tx0 - 0.1, tx1 + 0.1, -9, -7.6, tz0 - 0.1, tz1 + 0.1);   // a trim around the table
+  // the throwing counter along the front, with the line you must not cross
+  solid(woodDark, tx0 - 2, tx1 + 2, -12, 3.6, COUNTER_Z - 2, tz1 + 0.2);
+  solid(wood, tx0 - 2, tx1 + 2, 3.6, 4.1, COUNTER_Z - 2, tz1 + 0.2);
+  solid(new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false }), tx0 - 2, tx1 + 2, 4.1, 4.2, COUNTER_Z - 1.6, COUNTER_Z - 1.0);
+  // the shop floor, tiled
+  const tiles = canvasTex(256, 256, (ctx, w) => {
+    ctx.fillStyle = '#f3c58a'; ctx.fillRect(0, 0, w, w);
+    ctx.fillStyle = '#e8a45a'; ctx.fillRect(0, 0, w / 2, w / 2); ctx.fillRect(w / 2, w / 2, w / 2, w / 2);
+    ctx.strokeStyle = 'rgba(120,60,10,.35)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, w, w);
+  }, maxAniso);
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(14, 14);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ map: tiles, roughness: 0.6 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(BOARD.w / 2, FLOOR_Y, 40);
   scene.add(floor);
+  // the back wall, with three shelves of toys lit from underneath
+  const WALL_Z = -22;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(260, 140), new THREE.MeshStandardMaterial({ color: '#f2a458', roughness: 0.8 }));
+  wall.position.set(BOARD.w / 2, 20, WALL_Z); scene.add(wall);
+  // The shelves of toys never move, so they are drawn once into a picture and hung on the wall. That keeps the
+  // scene light enough for a phone, since forty soft toys are a lot of little shapes.
+  const SHELVES = [3.5, 13, 22.5];
+  const X0 = -40, X1 = 90, Y1 = 34;
+  const bakeShelves = () => {
+    const bs = new THREE.Scene();
+    bs.environment = envTex; bs.environmentIntensity = 0.55;
+    bs.add(new THREE.HemisphereLight('#fff0d8', '#b96a2a', 1.0));
+    const sun2 = new THREE.DirectionalLight('#ffffff', 1.2); sun2.position.set(10, 30, 60); bs.add(sun2);
+    const board = new THREE.MeshStandardMaterial({ color: '#fff3dd', roughness: 0.5 });
+    const box = (mat, x0, x1, y0, y1, z0, z1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); bs.add(m); };
+    const SP = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
+    const base = SP.flatMap((sp) => [0, 1, 2].map((v) => makePlush(sp, v, 4.4)));
+    let n = 0;
+    SHELVES.forEach((y, row) => {
+      box(board, X0, X1, y - 0.8, y, 0, 9);
+      box(bulb, X0, X1, y + 8.2, y + 8.7, 8.2, 8.8);
+      for (let x = X0 + 8 + (row % 2) * 6; x <= X1 - 6; x += 12.5) {
+        const toy = base[(n * 5 + row * 2) % base.length].clone(true);
+        n++;
+        toy.position.set(x + Math.sin(n * 7) * 1.2, y + 2.9, 4.8);
+        toy.rotation.y = Math.sin(n * 3.1) * 0.35;
+        bs.add(toy);
+      }
+    });
+    const cam = new THREE.OrthographicCamera(X0, X1, Y1, 0, 1, 80);
+    cam.position.set(0, 0, 40); cam.lookAt(0, 0, 0); cam.position.x = 0;
+    const PXU = coarse ? 12 : 16;
+    const rt = new THREE.WebGLRenderTarget((X1 - X0) * PXU, Y1 * PXU, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+    const prevClear = renderer.getClearAlpha(), prevColor = renderer.getClearColor(new THREE.Color());
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor('#000000', 0);
+    renderer.clear();
+    renderer.render(bs, cam);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(prevColor, prevClear);
+    bs.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    return rt;
+  };
+  const shelfRT = bakeShelves();
+  const shelfPic = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, Y1), new THREE.MeshBasicMaterial({ map: shelfRT.texture, transparent: true, toneMapped: false }));
+  shelfPic.position.set((X0 + X1) / 2, Y1 / 2, WALL_Z + 0.3);
+  scene.add(shelfPic);
+  // red lanterns hung from the ceiling, as in the arcade
+  const lantern = new THREE.MeshStandardMaterial({ color: '#ff2f1f', emissive: '#ff3b1f', emissiveIntensity: 1.3, roughness: 0.5 });
+  for (let x = -34; x <= 86; x += 9) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 10), lantern);
+    m.scale.y = 1.15; m.position.set(x, 33 + Math.sin(x) * 1.6, WALL_Z + 11 + Math.cos(x * 2) * 2); scene.add(m);
+  }
 
   const boardTex = boardTexture(maxAniso);
   const board = new THREE.Mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false }));
@@ -129,9 +198,12 @@ export function createScene(canvas) {
   const strip = new THREE.Mesh(new THREE.BoxGeometry(BOARD.w + 2.8, 0.55, 1.5), new THREE.MeshStandardMaterial({ color: '#5d6573', roughness: 0.9 }));
   strip.position.set(BOARD.w / 2, 0.27, BOARD.h + 1.15);
   scene.add(strip);
+  // lit edges along the glass, like the real tables
+  for (const x of [-0.7, BOARD.w + 0.7]) solid(bulb, x - 0.25, x + 0.25, 1.1, 1.4, 0, BOARD.h);
+  solid(bulb, 0, BOARD.w, 1.1, 1.4, -0.95, -0.45);
   // the warning that is printed on the real table
   const warn = new THREE.Mesh(new THREE.PlaneGeometry(40, 4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-  warn.rotation.x = -Math.PI / 2; warn.position.set(BOARD.w / 2, 0.03, BOARD.h + 4.2);
+  warn.rotation.x = -Math.PI / 2; warn.position.set(BOARD.w / 2, 0.03, BOARD.h + 5.2);
   const drawWarn = () => {
     const tex = canvasTex(1024, 102, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
@@ -158,7 +230,7 @@ export function createScene(canvas) {
   const ringGeo = new THREE.RingGeometry(COIN_R + 0.18, COIN_R + 0.42, 40);
   const makeRing = (colour) => { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.95, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; };
 
-  const hand = makeCoin(), handShadow = makeShadow();
+  const hand = makeCoin(), handShadow = makeShadow(); handShadow.visible = false;
   const flyer = makeCoin(), flyShadow = makeShadow();
   const parked = Array.from({ length: 6 }, () => ({ coin: makeCoin(), ring: makeRing('#ffffff') }));
   const spot = makeRing('#ffffff');
@@ -218,14 +290,12 @@ export function createScene(canvas) {
   // ---- showing the tokens ----
   let tNow = 0;
   function setHand(on, bob = 1) {
-    hand.visible = handShadow.visible = on;
+    hand.visible = on;
     if (!on) return;
     const y = HAND_H + Math.sin(tNow * 2.2) * 0.35 * bob;
     hand.position.set(START.x, y, START.y);
     hand.rotation.set(-0.5 + Math.sin(tNow * 1.4) * 0.08, tNow * 0.9, 0);
-    handShadow.position.set(START.x, GLASS_Y + 0.02, START.y + 0.5);
-    handShadow.scale.setScalar(2.2 - Math.min(1, y / 14));
-  }
+      }
   const ax = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   // x, z on the glass, h above it, turn = how far it has tumbled, dir = which way it is travelling
   function setFlyer(f) {
@@ -295,6 +365,7 @@ export function createScene(canvas) {
       const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       for (const mt of mats) { mt.map?.dispose?.(); mt.dispose?.(); }
     });
+    shelfRT.dispose();
     envTex.dispose(); pmrem.dispose();
     renderer.dispose();
   }
