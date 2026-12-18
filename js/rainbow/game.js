@@ -71,23 +71,108 @@ export function judge(x, y) {
 
 export const PRIZE_OF = (zone) => (zone === 'circle' ? CIRCLE_PRIZE : ZONE_BY_ID[zone]?.prize || null);
 
-// Aim and throw. The player places a target. The ring around it breathes in and out, and the token lands
-// somewhere inside that ring, so the best moment to throw is when the ring is small.
-export const SIGMA_MIN = 0.42;
-export const SIGMA_MAX = 2.6;
-export const BREATH = 1.7; // seconds for one in-and-out
-export const sigmaAt = (t) => SIGMA_MIN + (SIGMA_MAX - SIGMA_MIN) * (0.5 + 0.5 * Math.sin((t / BREATH) * Math.PI * 2 - Math.PI / 2 + Math.PI));
+// ---- the throw -----------------------------------------------------------------------------------
+// You stand some way back from the board and toss the token. Three things decide where it ends up.
+//   yaw    which way you point, left or right
+//   elev   how high you lob it. A low, flat throw skids a long way on the glass. A high lob lands softly.
+//   power  how hard you throw, set by how far you pull back
+// The board is glass, so after it lands the token bounces a little and slides.
+export const G = 817;              // gravity, in token radii per second squared (about 980 cm/s2)
+export const HAND_H = 9;           // height of the hand above the glass
+export const THROW_DIST = 24;      // how far in front of the board you stand
+export const START = { x: BOARD.w / 2, y: BOARD.h + THROW_DIST };
+export const V_MIN = 80, V_MAX = 240;
+export const ELEV_MIN = (12 * Math.PI) / 180, ELEV_MAX = (62 * Math.PI) / 180, ELEV_DEFAULT = (35 * Math.PI) / 180;
+export const YAW_MAX = (16 * Math.PI) / 180;
+export const powerOf = (v) => Math.max(0, Math.min(1, (v - V_MIN) / (V_MAX - V_MIN)));
+export const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * Math.max(0, Math.min(1, p));
 
+const REST = 0.2;                  // how much of its drop speed the token keeps when it bounces
+const MU = 0.7;                    // friction of the glass
+const STRIP = { y0: BOARD.h + 0.4, y1: BOARD.h + 1.9 }; // the rubber strip along the front stops a sliding token
 const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
-export const START = { x: BOARD.w / 2, y: BOARD.h + 9 }; // where the player stands, below the board
 
-export function throwToken(aim, sigma, rand = Math.random) {
-  const land = { x: aim.x + gauss(rand) * sigma, y: aim.y + gauss(rand) * sigma };
-  // the board is slippery, so the token carries on a little in the direction it was thrown
-  const dx = land.x - START.x, dy = land.y - START.y, len = Math.hypot(dx, dy) || 1;
-  const slide = 0.15 + rand() * 0.75;
-  const final = { x: land.x + (dx / len) * slide + (rand() - 0.5) * 0.5, y: land.y + (dy / len) * slide + (rand() - 0.5) * 0.5 };
-  return { land, final, slide };
+// The unsteadiness of your hand. It grows a little the harder you throw.
+export function handNoise(p) {
+  return { yaw: 0.0020 + 0.0022 * p, speed: 0.0025 + 0.0035 * p, elev: 0.0030 };
+}
+export function release(shot, rand = Math.random) {
+  const n = handNoise(powerOf(shot.v));
+  return { yaw: shot.yaw + gauss(rand) * n.yaw, elev: shot.elev + gauss(rand) * n.elev, v: shot.v * (1 + gauss(rand) * n.speed) };
+}
+
+// Flies the token and returns its path. Without a random function the result is exact, which is what the
+// aiming guide shows. With one, the bounce and the skid vary a little.
+export function simulate(shot, rand = null) {
+  const dirx = Math.sin(shot.yaw), diry = -Math.cos(shot.yaw), c = Math.cos(shot.elev);
+  let x = START.x, y = START.y, h = HAND_H, t = 0;
+  let vx = shot.v * c * dirx, vy = shot.v * c * diry, vh = shot.v * Math.sin(shot.elev);
+  const path = [[0, x, y, h]];
+  let land = null, sliding = false, bounces = 0, rest = false;
+  const dt = 1 / 240;
+  for (let i = 0; i < 240 * 7 && !rest; i++) {
+    t += dt;
+    if (!sliding) {
+      vh -= G * dt;
+      h += vh * dt;
+    }
+    x += vx * dt; y += vy * dt;
+    if (!sliding && h <= 0 && vh < 0) {
+      h = 0;
+      const drop = -vh;
+      bounces++;
+      if (!land) land = { x, y, t, drop };
+      let a = Math.atan2(vy, vx), sp = Math.hypot(vx, vy) * 0.62;
+      if (rand) { a += gauss(rand) * 0.05; sp *= 1 + gauss(rand) * 0.035; }
+      vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      vh = drop * REST * (rand ? 1 + gauss(rand) * 0.15 : 1);
+      if (vh < 16 || bounces > 5) { vh = 0; sliding = true; }
+    }
+    if (sliding) {
+      let sp = Math.hypot(vx, vy);
+      const drag = MU * G * (y > STRIP.y0 && y < STRIP.y1 ? 3 : 1);
+      sp -= drag * dt;
+      if (sp <= 2) { rest = true; sp = 0; }
+      const k = sp / (Math.hypot(vx, vy) || 1);
+      vx *= k; vy *= k;
+    }
+    // the sides and the back of the table
+    if (x < 0.6) { x = 0.6; vx = Math.abs(vx) * 0.15; }
+    if (x > BOARD.w - 0.6) { x = BOARD.w - 0.6; vx = -Math.abs(vx) * 0.15; }
+    if (y < 0.6) { y = 0.6; vy = Math.abs(vy) * 0.15; }
+    if (i % 4 === 3 || rest) path.push([t, x, y, h]);
+  }
+  return { path, land: land || { x, y, t, drop: 0 }, final: { x, y }, time: t, bounces };
+}
+
+// How far the resting token is likely to wander from the guide, so the aiming ring can show it honestly.
+export function scatterOf(shot) {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const xs = [], ys = [];
+  for (let i = 0; i < 16; i++) { const r = simulate(release(shot, rnd), rnd).final; xs.push(r.x); ys.push(r.y); }
+  const sd = (a) => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
+  return { sx: sd(xs), sy: sd(ys), r: Math.max(0.7, Math.hypot(sd(xs), sd(ys)) * 1.1) };
+}
+
+// Works out the throw that rests exactly on a target, for a chosen lob. Used by the tests, and handy for demos.
+export function aimFor(target, elev = ELEV_DEFAULT) {
+  let yaw = Math.atan2(target.x - START.x, START.y - target.y);
+  let v = 200;
+  for (let round = 0; round < 10; round++) {
+    let lo = V_MIN * 0.6, hi = V_MAX;
+    for (let k = 0; k < 28; k++) {
+      v = (lo + hi) / 2;
+      const f = simulate({ yaw, elev, v }).final;
+      const along = (f.x - START.x) * Math.sin(yaw) + (START.y - f.y) * Math.cos(yaw);
+      const want = (target.x - START.x) * Math.sin(yaw) + (START.y - target.y) * Math.cos(yaw);
+      if (along < want) lo = v; else hi = v;
+    }
+    const f = simulate({ yaw, elev, v }).final;
+    const side = (f.x - target.x) * Math.cos(yaw) + (f.y - target.y) * Math.sin(yaw);
+    yaw -= Math.atan2(side, Math.hypot(f.x - START.x, f.y - START.y));
+  }
+  return { yaw, elev, v };
 }
 
 export const ROUND_TOKENS = 5;
