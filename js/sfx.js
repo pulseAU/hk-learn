@@ -138,5 +138,14 @@ const peg = {
   hit() { burst(1000, 0, 0.08, 0.15, 'bandpass'); tone(660, 0.05, 0.12, 'triangle', 0.1); },
   miss() { tone(300, 0, 0.18, 'sawtooth', 0.045, 150); tone(220, 0.16, 0.25, 'sawtooth', 0.045, 110); },
 };
-export { clawMotor, clawMotorStop, claw, peg };
+// the rainbow toss
+const rainbow = {
+  throw() { burst(1800, 0, 0.22, 0.03, 'highpass'); tone(500, 0, 0.3, 'sine', 0.025, 900); },
+  land(force = 1) { const f = Math.min(1.4, force); tone(2600, 0, 0.09, 'triangle', 0.05 * f, 2100); tone(3900, 0.015, 0.06, 'triangle', 0.03 * f, 3300); },
+  slide() { burst(3200, 0, 0.28, 0.018, 'highpass'); },
+  zoom() { tone(300, 0, 0.35, 'sine', 0.02, 760); },
+  line() { tone(420, 0, 0.18, 'triangle', 0.05, 330); tone(330, 0.16, 0.3, 'triangle', 0.05, 220); },
+  miss() { tone(170, 0, 0.3, 'sine', 0.05, 110); },
+};
+export { clawMotor, clawMotorStop, claw, peg, rainbow };
 export const { ok, coin, streak, oops, eat, grow, tap } = sfx;

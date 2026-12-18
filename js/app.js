@@ -59,6 +59,7 @@ const BT = {
   back: bi('返回', 'Back'),
   claw: bi('夾公仔機', 'Claw machine'),
   peg: bi('轉盤抓寶', 'Spin & Grab'),
+  rainbow: bi('掟彩虹', 'Rainbow toss'),
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
@@ -383,6 +384,7 @@ function playNav(active) {
     <a class="btn soft" href="#play" ${active === 'pets' ? 'aria-current="page"' : ''}>${esc(bt('title'))}</a>
     <a class="btn soft" href="#play/claw" ${active === 'claw' ? 'aria-current="page"' : ''}>${esc(bt('claw'))}</a>
     <a class="btn soft" href="#play/peg" ${active === 'peg' ? 'aria-current="page"' : ''}>${esc(bt('peg'))}</a>
+    <a class="btn soft" href="#play/rainbow" ${active === 'rainbow' ? 'aria-current="page"' : ''}>${esc(bt('rainbow'))}</a>
   </nav>`;
 }
 
@@ -454,6 +456,7 @@ function route() {
   stopQuestionReading();
   if (clawCtl) { clawCtl.dispose?.(); clawCtl = null; }
   if (pegCtl) { pegCtl.dispose?.(); pegCtl = null; }
+  if (rainbowCtl) { rainbowCtl.dispose?.(); rainbowCtl = null; }
   ui.enter = true;
   floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
@@ -464,7 +467,7 @@ function route() {
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
     case 'assessments': return renderAssessments();
-    case 'play': return location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : renderBuddy();
+    case 'play': return location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderBuddy();
     default: return renderHome();
   }
 }
@@ -520,6 +523,31 @@ async function renderPeg() {
   } catch (e) {
     console.error(e);
     root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
+  }
+}
+
+// The rainbow toss loads the same way.
+let rainbowCtl = null;
+async function renderRainbow() {
+  shell(`${playNav('rainbow')}<div id="rainbowRoot"></div>`, 'clawScreen');
+  const root = document.getElementById('rainbowRoot');
+  const mine = {};
+  rainbowCtl = mine;
+  try {
+    const m = await import('./rainbow/index.js');
+    if (rainbowCtl !== mine) return;
+    const ctl = await m.mountRainbow(root, {
+      CI,
+      daily: true,
+      getBuddy: () => S.buddy,
+      setBuddy: (b) => { S.buddy = b; persist(); },
+      onHome: () => go('#play'),
+    });
+    if (rainbowCtl !== mine) { ctl.dispose(); return; }
+    rainbowCtl = ctl;
+  } catch (e) {
+    console.error(e);
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('遊戲暫時開唔到，之後再試。', 'The game could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
   }
 }
 
@@ -1554,7 +1582,7 @@ app.addEventListener('click', (ev) => {
       react(el, 'ok'); burst(el, 8, 1, 'heart'); Sfx.tap(); return;
     }
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
-    case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw' && location.hash !== '#play/peg') return go('#play'); return;
+    case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw' && location.hash !== '#play/peg' && location.hash !== '#play/rainbow') return go('#play'); return;
     case 'go-buddy': return go('#play');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
     case 'buy-companion': {

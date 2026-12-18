@@ -47,7 +47,7 @@ export const ROOMS = [
 export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const COMPANION_COST = 30;
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0 });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0, rbFree: 1, rbRounds: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
 export function normalise(b) {
@@ -237,6 +237,24 @@ export function pegWin(b, species, variant, golden) {
   const key = toyKey(species, variant, golden);
   return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
 }
+// ---- the rainbow toss. A round is five tokens, with its own rounds each day.
+export const RAINBOW_COST = 6;
+export const RAINBOW_DAILY = 6;
+export function rainbowToday(b, today = dayKey()) {
+  if (b.rbDay !== today) return { day: today, used: 0 };
+  return { day: today, used: b.rbUsed || 0 };
+}
+export const rainbowRoundsLeft = (b, today = dayKey()) => Math.max(0, RAINBOW_DAILY - rainbowToday(b, today).used);
+export function rainbowTry(b, today = dayKey()) {
+  const d = rainbowToday(b, today);
+  if (d.used >= RAINBOW_DAILY) return { ok: false, reason: 'limit', b };
+  const day = { rbDay: d.day, rbUsed: d.used + 1, rbRounds: (b.rbRounds || 0) + 1 };
+  if (b.rbFree > 0) return { ok: true, free: true, b: { ...b, ...day, rbFree: b.rbFree - 1 } };
+  if (b.coins < RAINBOW_COST) return { ok: false, reason: 'coins', b };
+  return { ok: true, free: false, b: { ...b, ...day, coins: b.coins - RAINBOW_COST } };
+}
+export const rainbowCoins = (b, coins) => ({ ...b, coins: b.coins + coins });
+export const rainbowPlush = pegWin;
 export const toyCount = (b, key) => b.toys.filter((k) => k === key).length;
 export const collectionSize = (b) => new Set(b.toys).size;
 export const COLLECTION_TOTAL = SPECIES_IDS.length * 3 + SPECIES_IDS.length;

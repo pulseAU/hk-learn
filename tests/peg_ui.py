@@ -29,7 +29,7 @@ try:
         pg.goto('http://127.0.0.1:8128/#play/peg')
         pg.wait_for_selector('[data-peg="insert"]', timeout=30000)
         check(pg.query_selector('.playNav a[href="#play/peg"][aria-current="page"]') is not None, 'the third play tab is highlighted')
-        check(len(pg.query_selector_all('.playNav a')) == 3, 'three play tabs')
+        check(len(pg.query_selector_all('.playNav a')) == 4, 'four play tabs')
         check(pg.query_selector_all('.pegRow') and len(pg.query_selector_all('.pegRow')) == 4, 'the wheel panel lists four tiers')
         pg.screenshot(path=f'{shots}/01-ready.png')
 
