@@ -292,13 +292,13 @@ export async function mountRainbow(root, api) {
   function resize() {
     const r = stage.getBoundingClientRect();
     if (!r.width) return;
-    const w = Math.round(r.width), h = Math.round(r.width * 1.14);
+    const w = Math.round(r.width), h = Math.round(r.width * (r.width < 500 ? 1.3 : 1.14)); // taller on a phone, so there's room under the coin to pull
     if (w === sizeW && h === sizeH) return;
     sizeW = w; sizeH = h;
     cv.style.height = `${h}px`;
     scene.resize(w, h);
   }
-  const pullMax = () => clamp(sizeH * 0.52, 150, 300);
+  const pullMax = () => clamp(sizeH * 0.3, 110, 220);
   const band = { x0: 0, y0: 0 };
   function showBand(x1, y1) {
     const el = $('#rbBand'), line = $('#rbBandLine'), dot = $('#rbBandDot');

@@ -79,7 +79,7 @@ export const PRIZE_OF = (zone) => (zone === 'circle' ? CIRCLE_PRIZE : ZONE_BY_ID
 // The board is glass, so after it lands the token bounces a little and slides.
 export const G = 817;              // gravity, in token radii per second squared (about 980 cm/s2)
 export const HAND_H = 9;           // height of the hand above the glass
-export const THROW_DIST = 24;      // how far in front of the board you stand
+export const THROW_DIST = 16;      // how far in front of the board you stand
 export const START = { x: BOARD.w / 2, y: BOARD.h + THROW_DIST };
 export const V_MIN = 70, V_MAX = 210;
 export const ELEV_MIN = (12 * Math.PI) / 180, ELEV_MAX = (62 * Math.PI) / 180, ELEV_DEFAULT = (40 * Math.PI) / 180;
@@ -92,9 +92,11 @@ const MU = 0.14;                   // friction of the acrylic board. Low, so the
 const STRIP = { y0: BOARD.h + 0.4, y1: BOARD.h + 1.9 }; // the rubber strip along the front stops a sliding token
 const gauss = (rand) => Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand());
 
-// The unsteadiness of your hand. It grows a little the harder you throw.
+// The unsteadiness of your hand. It grows a little the harder you throw. HAND scales it so the win rates stay
+// the same whatever distance you stand at.
+const HAND = 1.7;
 export function handNoise(p) {
-  return { yaw: 0.0014 + 0.0016 * p, speed: 0.0016 + 0.0020 * p, elev: 0.0020 };
+  return { yaw: (0.0014 + 0.0016 * p) * HAND, speed: (0.0016 + 0.0020 * p) * HAND, elev: 0.0020 * HAND };
 }
 export function release(shot, rand = Math.random) {
   const n = handNoise(powerOf(shot.v));

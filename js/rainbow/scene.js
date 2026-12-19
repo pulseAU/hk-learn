@@ -20,8 +20,8 @@ const COIN_T = 0.32;        // thickness of the token
 const RULE = bi('掂到黑線即輸', 'Touching the black line loses');
 
 // How far the camera sits behind the player's hand, and where it looks.
-const HOME = { pos: new THREE.Vector3(BOARD.w / 2, 30, START.y + 14), look: new THREE.Vector3(BOARD.w / 2, 1, 31) };
-const COUNTER_Z = START.y - 7;   // the throwing counter, where you stand behind
+const HOME = { pos: new THREE.Vector3(BOARD.w / 2, 33, START.y + 15), look: new THREE.Vector3(BOARD.w / 2, 1, 40) };
+const COUNTER_Z = START.y - 5;   // the throwing counter, where you stand behind
 const ease = (x) => x * x * (3 - 2 * x);
 
 function canvasTex(w, h, draw, aniso = 8) {
@@ -203,12 +203,17 @@ export function createScene(canvas) {
   solid(bulb, 0, BOARD.w, 1.1, 1.4, -0.95, -0.45);
   // the warning that is printed on the real table
   const warn = new THREE.Mesh(new THREE.PlaneGeometry(40, 4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-  warn.rotation.x = -Math.PI / 2; warn.position.set(BOARD.w / 2, 0.03, BOARD.h + 5.2);
+  warn.rotation.x = -Math.PI / 2; warn.position.set(BOARD.w / 2, 0.03, BOARD.h + 4.1);
   const drawWarn = () => {
     const tex = canvasTex(1024, 102, (ctx, w, h) => {
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.font = '800 76px "PingFang HK","Noto Sans HK","Microsoft JhengHei",system-ui,sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L(RULE), w / 2, h / 2);
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let size = 76; const text = L(RULE);
+      const font = () => `800 ${size}px "PingFang HK","Noto Sans HK","Microsoft JhengHei",system-ui,sans-serif`;
+      ctx.font = font();
+      while (ctx.measureText(text).width > w * 0.94 && size > 24) { size -= 2; ctx.font = font(); } // shrink to fit the sign
+      ctx.fillText(text, w / 2, h / 2);
     }, 4);
     warn.material.map?.dispose(); warn.material.map = tex; warn.material.needsUpdate = true;
   };
