@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#28563e">
+  <meta name="description" content="Bilingual maths, Chinese and English practice for Hong Kong students, from kindergarten to secondary school. 香港幼稚園至中學生的雙語數學、中文及英文練習。">
+  <title>學習樂園 Learning Garden</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAAkFBMVEXh697l7uBrkm2QrXbm7+CYsZq2yqj//6qxsbEtZz97oYS/0MAMPyaq/6r//3/F1rjn8OLo8eMnVT3l7uAAAAAsWUEaSzLj7N5njUM6cUs0aUWnvatmiXP7/fvK2cfb59eyx7BhiDxwlEyKp5JKeVlVemTo8eJ4mYPl7eJDbE9chDjm7uEgTzeYtJjl7uDm8ONL0R/GAAAAMHRSTlMkdf//pf//AwP/////AwL/zf7//AD//////////wT//////////4//VP//i///x1n17jWvAAAClUlEQVR42pWW12KrMAyGndm0PUuewRBmgOy8/9sdiWkSMuoLAub/LDmSJZiksZGSXYuLEDAyBFyKK6tEOBhdVpIV8GIUrCaI3MgjLSTGDXRvjqSsADmnyecG6P2xcl1+yAn5+XKgZIJitpG7p/reUfzdyQ1uRTzWDx1F4QZdOj7RA0RxFixbhYBCMuYauFkQwq+ttdzvAcHYbqBy/lq8yTxrPc+eod/Glc0duTG9GVxtSnLP+4ydNY/s4uB/09ky7J7KSu7ZbehILs4WBMSHJFnPltXy4Nd6z5bguCmYu+Nlkq7XSTIzYCCa3hsgEXP/lfiwpnFAAuJRPcAACNN1Qwg4f5LcTm/0LoBvZrWJdTrlFtV2eza3YWWDpyhNGhtceduvOLpPMzaMbdgQqdXZXehHLFQEIelex2DGDgm7TTezQCRBwAczlpBsLEHPU3TpTaBx2+evgS5RhTDgawcYbIUNj0JN9UC7ihixEIWRadZrgVptwtDcWRCQKaX2Qbn4xofeQuhnwV5xJ6FaC8ZyGlqrnE5kBYAfKK1PNF12G2qBSFWAUlxzjLF/wsAFeI92cVYHjwBiuJ6C/0svApQ3U08B8iAO8yDn/RqvAL6PIHQmXgNYikqt3gcU7jvnDyyIMQAFdhygIlCHc8+HLgwXaOJAZaYuZBhpXcdBDYDqkZ94U/wE/GtKJeZPllvFT1qTqgJITIFWNl90qTRn15YFEVHm5BZVBOCV222Q+U7qCdh15b5NehPGiH3DIi/Pcat1y70snNJJZ+fugLjFFBvKbcsS9WjvbloWo6Z4fauJ9k3xR213RY39T0W80dgnctN+OuyG7W28V+/aTwf6eGDHNz5OVt3XjPyNN5P5Axs4O5+g7qOS/gePa6248SwWyQAAAABJRU5ErkJggg==">
+  <!-- importmap:start -->
+  <script type="importmap">
+  {
+   "imports": {
+    "./js/app.js": "./js/app.js?v=c4d6068a",
+    "./js/assessment-view.js": "./js/assessment-view.js?v=60f04190",
+    "./js/assessment.js": "./js/assessment.js?v=be731ab9",
+    "./js/buddy-feeding.js": "./js/buddy-feeding.js?v=d01f189f",
+    "./js/buddy-room.js": "./js/buddy-room.js?v=24c681c0",
+    "./js/buddy.js": "./js/buddy.js?v=6314f022",
+    "./js/claw/index.js": "./js/claw/index.js?v=c534ab26",
+    "./js/claw/overhead.js": "./js/claw/overhead.js?v=1dd93fc7",
+    "./js/claw/plush.js": "./js/claw/plush.js?v=5c3427b9",
+    "./js/claw/scene.js": "./js/claw/scene.js?v=fa6ac6f7",
+    "./js/claw/sim.js": "./js/claw/sim.js?v=39c43a19",
+    "./js/claw/stock.js": "./js/claw/stock.js?v=ddb5937b",
+    "./js/engine.js": "./js/engine.js?v=8a37fcfd",
+    "./js/hk-scenes.js": "./js/hk-scenes.js?v=1cc3b70c",
+    "./js/i18n.js": "./js/i18n.js?v=81a59e46",
+    "./js/mission.js": "./js/mission.js?v=4a138db9",
+    "./js/money.js": "./js/money.js?v=41ea5a49",
+    "./js/parent-view.js": "./js/parent-view.js?v=b98c664a",
+    "./js/peg/game.js": "./js/peg/game.js?v=3c032a91",
+    "./js/peg/index.js": "./js/peg/index.js?v=4377534c",
+    "./js/peg/scene.js": "./js/peg/scene.js?v=1de8dabb",
+    "./js/pets.js": "./js/pets.js?v=2f66ff94",
+    "./js/print-sheet.js": "./js/print-sheet.js?v=e071b940",
+    "./js/question-speech.js": "./js/question-speech.js?v=baf01725",
+    "./js/rainbow/game.js": "./js/rainbow/game.js?v=e54659cc",
+    "./js/rainbow/index.js": "./js/rainbow/index.js?v=53949dc5",
+    "./js/rainbow/scene.js": "./js/rainbow/scene.js?v=147353c5",
+    "./js/sfx.js": "./js/sfx.js?v=8c2a5d63",
+    "./js/skills/alg.js": "./js/skills/alg.js?v=83ff31b9",
+    "./js/skills/chinese.js": "./js/skills/chinese.js?v=5eac6ff4",
+    "./js/skills/chinese_k.js": "./js/skills/chinese_k.js?v=66757faa",
+    "./js/skills/chinese_p1.js": "./js/skills/chinese_p1.js?v=29b710cc",
+    "./js/skills/chinese_p2.js": "./js/skills/chinese_p2.js?v=252d8e94",
+    "./js/skills/chinese_s1.js": "./js/skills/chinese_s1.js?v=5da88b35",
+    "./js/skills/chinese_s2.js": "./js/skills/chinese_s2.js?v=f02f224e",
+    "./js/skills/early_language.js": "./js/skills/early_language.js?v=b66c1f3c",
+    "./js/skills/en_util.js": "./js/skills/en_util.js?v=d71f0527",
+    "./js/skills/english.js": "./js/skills/english.js?v=f7733467",
+    "./js/skills/english_k.js": "./js/skills/english_k.js?v=73298c31",
+    "./js/skills/english_p1.js": "./js/skills/english_p1.js?v=a3c5ce53",
+    "./js/skills/english_p2.js": "./js/skills/english_p2.js?v=83903b6b",
+    "./js/skills/english_s1.js": "./js/skills/english_s1.js?v=adbf2b98",
+    "./js/skills/english_s2.js": "./js/skills/english_s2.js?v=ddf8dcf6",
+    "./js/skills/functional_reading.js": "./js/skills/functional_reading.js?v=269f4125",
+    "./js/skills/index.js": "./js/skills/index.js?v=e0a50b6e",
+    "./js/skills/lang.js": "./js/skills/lang.js?v=bead0dcf",
+    "./js/skills/maths.js": "./js/skills/maths.js?v=fea2c63b",
+    "./js/skills/maths_curriculum.js": "./js/skills/maths_curriculum.js?v=8ed7c3f7",
+    "./js/skills/maths_junior.js": "./js/skills/maths_junior.js?v=f1626fdc",
+    "./js/skills/maths_k.js": "./js/skills/maths_k.js?v=bc2cf14f",
+    "./js/skills/maths_more.js": "./js/skills/maths_more.js?v=403e1c69",
+    "./js/skills/maths_s23.js": "./js/skills/maths_s23.js?v=65a498aa",
+    "./js/skills/maths_senior.js": "./js/skills/maths_senior.js?v=bc88ea56",
+    "./js/skills/topics.js": "./js/skills/topics.js?v=35370adc",
+    "./js/store.js": "./js/store.js?v=913c7cf6",
+    "./js/tags.js": "./js/tags.js?v=8e37d0bc",
+    "./js/tags_lang.js": "./js/tags_lang.js?v=c4a888fd",
+    "./js/tags_secondary.js": "./js/tags_secondary.js?v=3a12f6af",
+    "./js/util.js": "./js/util.js?v=dc79856a",
+    "./js/visuals.js": "./js/visuals.js?v=80ede659",
+    "./js/written-papers.js": "./js/written-papers.js?v=5f637895",
+    "./vendor/claw-libs.js": "./vendor/claw-libs.js?v=4687de95",
+    "./vendor/entry.src.js": "./vendor/entry.src.js?v=1ed1ce4f"
+   }
+  }
+  </script>
+  <!-- importmap:end -->
+  <link rel="stylesheet" href="css/style.css?v=8c8bd775">
+</head>
+<body>
+  <div id="app"></div>
+  <noscript><p style="padding:2rem;font-family:sans-serif">This site needs JavaScript. 請開啟 JavaScript。</p></noscript>
+  <script type="module" src="js/app.js?v=c4d6068a"></script>
+</body>
+</html>
