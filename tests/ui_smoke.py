@@ -17,9 +17,9 @@ def check(cond, msg):
     if not cond:
         fails.append(msg); print('FAIL', msg)
 
-def leave_claw(page, then='.hero'):
+def leave_claw(page, then='.hero, .firstDay'):
     """A new child lands on the claw machine as a welcome gift. Skip it, or back out if this browser has no WebGL."""
-    page.wait_for_selector('.hero, [data-claw="skip"], .clawCard [data-claw="back"]')
+    page.wait_for_selector('.hero, .firstDay, [data-claw="skip"], .clawCard [data-claw="back"]')
     if page.query_selector('[data-claw="skip"]'):
         page.click('[data-claw="skip"]')
     elif page.query_selector('.clawCard [data-claw="back"]'):
@@ -183,7 +183,7 @@ try:
         page.click('[data-act="lang"]')
         page.screenshot(path=f'{shots}/09-report-en.png', full_page=True)
         page.click('.brand')
-        page.wait_for_selector('.hero')
+        page.wait_for_selector('.hero, .firstDay')
         page.screenshot(path=f'{shots}/10-home-en.png', full_page=True)
 
         # Drill a single skill by tapping its tile.
@@ -247,6 +247,8 @@ try:
         sc.screenshot(path=f'{shots}/20-welcome-s5.png', full_page=True)
         sc.click('[data-act="welcome-go"]')
         leave_claw(sc)
+        sc.click('[data-act="explore"]')
+        sc.wait_for_selector('.mission')
         sc.click('[data-act="go-progress"]')
         sc.wait_for_selector('details.stage')
         check(sc.query_selector('details.stage[data-stage="ms"][open]') is not None, 'the secondary stage should be open for an S5 child')
@@ -272,7 +274,7 @@ try:
         check(lvl == 10, f'S5 child who answers right up to S4 should place at S4, got {lvl}')
         # Directed numbers drill, so some answers are negative and need the minus key.
         sc.click('[data-act="home"]') if sc.query_selector('[data-act="home"]') else sc.click('.brand')
-        sc.wait_for_selector('.hero')
+        sc.wait_for_selector('.hero, .firstDay')
         sc.click('[data-act="go-progress"]')
         sc.wait_for_selector('.tile[data-id="s1-directed"]')
         sc.click('.tile[data-id="s1-directed"]')
@@ -294,15 +296,15 @@ try:
         sc.screenshot(path=f'{shots}/24-report-s5.png', full_page=True)
         # Several children in one browser: add a second child, switch back and forth, progress stays separate.
         sc.goto('http://localhost:8123/index.html?debug')
-        sc.wait_for_selector('.hero')
+        sc.wait_for_selector('.hero, .firstDay')
         xp_kit = sc.get_attribute('.stat b >> nth=0', 'data-to')
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1, 'one child chip before adding another')
         sc.click('[data-act="add-child"]')
         sc.wait_for_selector('.welcome')
         sc.click('[data-act="cancel-edit"]')
-        sc.wait_for_selector('.hero')
+        sc.wait_for_selector('.hero, .firstDay')
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1, 'cancelling a new child should leave one chip')
-        check('Kit' in sc.inner_text('.hero h1') or 'Kit' in sc.inner_text('.kid.on'), 'cancelling should return to the first child')
+        check('Kit' in sc.inner_text('.kid.on') or 'Kit' in sc.inner_text('.kid.on'), 'cancelling should return to the first child')
         sc.click('[data-act="add-child"]')
         sc.wait_for_selector('.welcome')
         sc.fill('#name', 'Elena')
@@ -310,18 +312,18 @@ try:
         sc.click('[data-act="welcome-go"]')
         leave_claw(sc)
         check(len(sc.query_selector_all('.kid:not(.add)')) == 2, 'two child chips after adding Elena')
-        check('Elena' in sc.inner_text('.hero h1'), 'the new child should be active')
-        check(sc.get_attribute('.stat b >> nth=0', 'data-to') == '0', 'the new child should start with no XP')
+        check('Elena' in sc.inner_text('.kid.on'), 'the new child should be active')
+        check(sc.evaluate('window.__hk.state.xp') == 0, 'the new child should start with no XP')
         sc.reload()
-        sc.wait_for_selector('.hero')
-        check('Elena' in sc.inner_text('.hero h1'), 'the active child should survive a reload')
+        sc.wait_for_selector('.hero, .firstDay')
+        check('Elena' in sc.inner_text('.kid.on'), 'the active child should survive a reload')
         sc.click('.kid:not(.on):not(.add)')
         sc.wait_for_selector('.hero')
-        check('Kit' in sc.inner_text('.hero h1'), 'tapping the other chip should switch child')
+        check('Kit' in sc.inner_text('.kid.on'), 'tapping the other chip should switch child')
         check(sc.get_attribute('.stat b >> nth=0', 'data-to') == xp_kit and xp_kit != '0', 'the first child keeps their own XP')
         sc.click('[data-act="reset-ask"]'); sc.click('[data-act="reset-yes"]')
-        sc.wait_for_selector('.hero')
-        check(len(sc.query_selector_all('.kid:not(.add)')) == 1 and 'Elena' in sc.inner_text('.hero h1'), 'clearing one child should leave the other')
+        sc.wait_for_selector('.hero, .firstDay')
+        check(len(sc.query_selector_all('.kid:not(.add)')) == 1 and 'Elena' in sc.inner_text('.kid.on'), 'clearing one child should leave the other')
         sc.wait_for_timeout(1500)
         sc.screenshot(path=f'{shots}/25-kids.png')
 
@@ -392,7 +394,9 @@ try:
         bp.fill('#name', 'Pet')
         bp.click('[data-act="grade"][data-v="3"]')
         bp.click('[data-act="welcome-go"]')
-        leave_claw(bp, '.scene')
+        leave_claw(bp)
+        bp.click('[data-act="explore"]')
+        bp.wait_for_selector('.scene')
         check(bp.evaluate('window.__hk.state')['buddy']['coins'] == 0, 'a new buddy starts with no coins')
         bp.click('[data-act="start-practice"]')
         bp.wait_for_selector('.qcard')
