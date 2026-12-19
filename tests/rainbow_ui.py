@@ -34,13 +34,7 @@ try:
         pg.click('[data-rb="start"]'); pg.wait_for_timeout(600)
         check(pg.evaluate('__rainbow.S.phase') == 'aiming', 'start begins aiming')
         check(pg.evaluate('__rainbow.guide !== undefined'), 'there is an aiming guide')
-        # the angle bar moves the lob
-        e0 = pg.evaluate('__rainbow.S.elev')
-        tr = pg.locator('#rbAng .rbTrack').bounding_box()
-        pg.mouse.move(tr['x'] + tr['width'] / 2, tr['y'] + tr['height'] * 0.8)
-        pg.mouse.down(); pg.mouse.move(tr['x'] + tr['width'] / 2, tr['y'] + tr['height'] * 0.1, steps=6); pg.mouse.up()
-        e1 = pg.evaluate('__rainbow.S.elev')
-        check(e1 > e0 + 0.2, f'dragging the angle bar up lifts the lob ({e0:.2f} to {e1:.2f})')
+        check(pg.query_selector('.rbGauge') is None, 'no power or angle gauges on screen')
         # pulling further gives more power
         box = pg.locator('#rbCv').bounding_box()
         cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.45

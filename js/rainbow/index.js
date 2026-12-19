@@ -1,7 +1,7 @@
 // The rainbow toss page. You stand back from the table, pull down like a slingshot to set the power, drag the
 // bar on the right to set the angle, and let go. The rules and the physics live in game.js, the 3D in scene.js.
 
-import { ELEV_DEFAULT, ELEV_MAX, ELEV_MIN, ROUND_TOKENS, YAW_MAX, ZONES, describe, judge, PRIZE_OF, release, rollPlush, scatterOf, simulate, speedOf, powerOf } from './game.js';
+import { ELEV_DEFAULT, ROUND_TOKENS, YAW_MAX, ZONES, describe, judge, PRIZE_OF, release, rollPlush, scatterOf, simulate, speedOf, powerOf } from './game.js';
 import * as B from '../buddy.js';
 import * as Pets from '../pets.js';
 import * as Sfx from '../sfx.js';
@@ -21,11 +21,9 @@ const T = {
   needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
   resting: bi('今日已玩晒，明天再來！', 'All of today’s rounds are used. Come back tomorrow!'),
   roundsLeft: (n, m) => bi(`今日尚餘 ${n} / ${m} 轉`, `${n} of ${m} rounds left today`),
-  angle: bi('角度', 'Angle'),
-  power: bi('力度', 'Power'),
-  hint: bi('向下拉，放手就擲。右邊條掣調角度。', 'Pull down and let go to throw. Drag the right bar for the angle.'),
+  hint: bi('向下拉，放手就擲。拉得愈遠愈大力，左右拉可以轉方向。', 'Pull down and let go to throw. The further you pull, the harder it goes. Pull left or right to change direction.'),
   noGL: bi('呢部機打唔開 3D，試下用另一個瀏覽器。', 'This device cannot show the 3D table. Try another browser.'),
-  how: bi('每轉 5 個代幣。喺枱前向下拉，拉得愈遠擲得愈大力。右邊條掣調角度，擲高啲跌得柔啲，滑得少啲。代幣要完全落喺顏色帶內，唔可以掂到黑線。', 'Each round has 5 tokens. Pull down like a slingshot, and the further you pull the harder you throw. Drag the bar on the right to set the angle, since a higher lob lands softer and slides less. The token must sit fully inside a colour band without touching the black line.'),
+  how: bi('每轉 5 個代幣。喺枱前向下拉，拉得愈遠擲得愈大力，左右拉可以轉方向。擲出嘅代幣會喺亞加力膠面滑行，要完全停喺顏色帶內，唔可以掂到黑線。', 'Each round has 5 tokens. Pull down like a slingshot, and the further you pull the harder you throw. Pull left or right to aim. The token skates on the acrylic and must stop fully inside a colour band without touching the black line.'),
   tokens: (n) => bi(`代幣 ${n}`, `Tokens ${n}`),
   zone: { red: bi('紅色', 'Red'), yellow: bi('黃色', 'Yellow'), green: bi('綠色', 'Green'), blue: bi('藍色', 'Blue'), circle: bi('動物圈', 'Animal circle') },
   coins: (n) => bi(`+${n} 金幣`, `+${n} coins`),
@@ -51,7 +49,6 @@ const t = (k, ...a) => L(typeof T[k] === 'function' ? T[k](...a) : T[k]);
 const COL = { red: '#e63946', yellow: '#ffcf33', green: '#2fa866', blue: '#3b82f6' };
 const SLOW = 0.55; // the flight is shown in slow motion so you can follow it
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const deg = (r) => Math.round((r * 180) / Math.PI);
 
 export async function mountRainbow(root, api) {
   const daily = api.daily !== false;
@@ -70,8 +67,6 @@ export async function mountRainbow(root, api) {
       <div class="clawStage rbStage" id="rbStage">
         <canvas id="rbCv" tabindex="0" aria-label="${t('title')}"></canvas>
         <div class="clawHud"><span class="clawTime" id="rbTokens"></span></div>
-        <div class="rbGauge rbPow" id="rbPow" aria-hidden="true"><b>${t('power')}</b><span class="rbTrack"><i id="rbPowFill"></i></span><b id="rbPowTxt">0%</b></div>
-        <div class="rbGauge rbAng" id="rbAng" role="slider" tabindex="0" aria-label="${t('angle')}" aria-valuemin="${deg(ELEV_MIN)}" aria-valuemax="${deg(ELEV_MAX)}"><b>${t('angle')}</b><span class="rbTrack"><i id="rbKnob"></i></span><b id="rbAngTxt"></b></div>
         <div class="rbBand" id="rbBand" hidden><u id="rbBandLine"></u><i id="rbBandDot"></i></div>
         <div class="rbBanner" id="rbBanner" role="status" aria-live="polite"></div>
         <div class="clawOverlay show" id="rbOv"><p class="tiny">${t('loading')}</p></div>
@@ -113,15 +108,6 @@ export async function mountRainbow(root, api) {
 
   // ---- the aiming guide ----
   const shotNow = () => ({ yaw: S.yaw, elev: S.elev, v: speedOf(S.p) });
-  function refreshGauges(pullPx) {
-    $('#rbPowFill').style.height = `${Math.round(S.p * 100)}%`;
-    $('#rbPowTxt').textContent = `${Math.round(S.p * 100)}%`;
-    const f = (S.elev - ELEV_MIN) / (ELEV_MAX - ELEV_MIN);
-    $('#rbKnob').style.bottom = `${f * 100}%`;
-    $('#rbAngTxt').textContent = `${deg(S.elev)}°`;
-    $('#rbAng').setAttribute('aria-valuenow', String(deg(S.elev)));
-    void pullPx;
-  }
   function refreshGuide() {
     if (S.phase !== 'aiming') { scene.setGuide(null); return; }
     const shot = shotNow();
@@ -129,7 +115,6 @@ export async function mountRainbow(root, api) {
     const sc = scatterOf(shot);
     S.guide = { sim, ring: sc.rLand };
     scene.setGuide(sim, sc.rLand, sc.r < 1.4 ? '#4ade80' : sc.r < 2.4 ? '#fbbf24' : '#fb7185');
-    refreshGauges();
   }
 
   // ---- flow ----
@@ -357,26 +342,6 @@ export async function mountRainbow(root, api) {
   };
   cv.addEventListener('pointerup', (e) => endPull(e, false), { signal });
   cv.addEventListener('pointercancel', (e) => endPull(e, true), { signal });
-  cv.addEventListener('wheel', (e) => {
-    if (S.phase !== 'aiming') return;
-    e.preventDefault();
-    setElev(S.elev - Math.sign(e.deltaY) * 0.026);
-  }, { signal, passive: false });
-
-  function setElev(v) { S.elev = clamp(v, ELEV_MIN, ELEV_MAX); refreshGuide(); }
-  // the angle bar on the right. Up is a higher lob.
-  const ang = $('#rbAng');
-  let angDrag = false;
-  function angFrom(e) {
-    const tr = ang.querySelector('.rbTrack').getBoundingClientRect();
-    const f = clamp(1 - (e.clientY - tr.top) / tr.height, 0, 1);
-    setElev(ELEV_MIN + f * (ELEV_MAX - ELEV_MIN));
-  }
-  ang.addEventListener('pointerdown', (e) => { if (S.phase !== 'aiming') return; angDrag = true; ang.setPointerCapture?.(e.pointerId); angFrom(e); e.stopPropagation(); }, { signal });
-  ang.addEventListener('pointermove', (e) => { if (angDrag) angFrom(e); }, { signal });
-  ang.addEventListener('pointerup', () => { angDrag = false; }, { signal });
-  ang.addEventListener('pointercancel', () => { angDrag = false; }, { signal });
-
   root.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-rb]');
     if (!el) return;
@@ -391,8 +356,7 @@ export async function mountRainbow(root, api) {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (S.phase === 'aiming' && e.key.startsWith('Arrow')) {
       e.preventDefault();
-      if (e.key === 'ArrowUp') setElev(S.elev + 0.018);
-      else if (e.key === 'ArrowDown') setElev(S.elev - 0.018);
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { S.p = clamp(S.p + (e.key === 'ArrowUp' ? 0.02 : -0.02), 0, 1); refreshGuide(); }
       else { S.yaw = clamp(S.yaw + (e.key === 'ArrowRight' ? 0.006 : -0.006), -YAW_MAX, YAW_MAX); refreshGuide(); }
       return;
     }

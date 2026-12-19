@@ -237,7 +237,7 @@ export function createScene(canvas) {
 
   // ---- the aiming guide ----
   // the line that traces the throw through the air
-  const lineMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false });
+  const lineMat = new THREE.MeshBasicMaterial({ color: '#4b5563', transparent: true, opacity: 0.55, depthWrite: false });
   const arc = new THREE.Mesh(new THREE.BufferGeometry(), lineMat);
   arc.frustumCulled = false; arc.visible = false;
   scene.add(arc);
@@ -274,7 +274,6 @@ export function createScene(canvas) {
     guideRing.position.set(x, GLASS_Y + 0.05, y);
     guideFill.position.set(x, GLASS_Y + 0.04, y);
     guideDot.position.set(x, GLASS_Y + 0.06, y);
-    lineMat.color.set(tone);
     guideRing.scale.setScalar(ringR); guideFill.scale.setScalar(ringR);
     guideRing.material.color.set(tone); guideFill.material.color.set(tone);
     guideRing.visible = guideFill.visible = guideDot.visible = true;

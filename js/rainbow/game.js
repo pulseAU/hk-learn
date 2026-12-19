@@ -82,7 +82,7 @@ export const HAND_H = 9;           // height of the hand above the glass
 export const THROW_DIST = 24;      // how far in front of the board you stand
 export const START = { x: BOARD.w / 2, y: BOARD.h + THROW_DIST };
 export const V_MIN = 70, V_MAX = 210;
-export const ELEV_MIN = (12 * Math.PI) / 180, ELEV_MAX = (62 * Math.PI) / 180, ELEV_DEFAULT = (35 * Math.PI) / 180;
+export const ELEV_MIN = (12 * Math.PI) / 180, ELEV_MAX = (62 * Math.PI) / 180, ELEV_DEFAULT = (40 * Math.PI) / 180;
 export const YAW_MAX = (16 * Math.PI) / 180;
 export const powerOf = (v) => Math.max(0, Math.min(1, (v - V_MIN) / (V_MAX - V_MIN)));
 export const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * Math.max(0, Math.min(1, p));
