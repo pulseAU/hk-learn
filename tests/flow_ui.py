@@ -46,6 +46,11 @@ try:
         pg.goto(URL + '#welcome'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="4"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
+        pg.goto(URL + '#home'); pg.wait_for_selector('.firstDay')
+        check(len(pg.query_selector_all('.fdSteps li')) == 3 and pg.query_selector('.mission') is None, 'a new child sees the guided first screen, not the full page')
+        pg.wait_for_timeout(1200); pg.screenshot(path=f'{shots}/firstday.png', full_page=True)
+        pg.click('[data-act="explore"]'); pg.wait_for_selector('.mission')
+        check(pg.query_selector('.firstDay') is None, 'looking around shows the normal page')
         pg.goto(URL + '#home'); pg.wait_for_selector('.mission')
 
         names = pg.inner_text('.topNav')

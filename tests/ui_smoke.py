@@ -340,7 +340,7 @@ try:
             leave_claw(lg)
             check(lg.query_selector(f'.subj[data-id="{subject}"]') is not None, f'{tag}: subject tab for {subject} should exist')
             lg.click(f'.subj[data-id="{subject}"]')
-            lg.wait_for_selector('.hero')
+            lg.wait_for_selector('.hero, .firstDay')
             check(lg.query_selector(f'.subj.on[data-id="{subject}"]') is not None, f'{tag}: {subject} tab should be selected')
             lg.screenshot(path=f'{shots}/{shotn}-{tag}-home.png', full_page=True)
             lg.click('[data-act="mission-go"][data-id="weak"]')

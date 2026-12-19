@@ -701,7 +701,31 @@ function missionCard() {
   </section>`;
 }
 
+// True for a child who hasn't done anything yet. They get a guided first screen instead of the full page.
+const isNewChild = () => !ui.explore && !S.rounds && !Object.keys(S.placements || {}).length && !Object.keys(S.assessments || {}).length;
+
+function renderFirstDay() {
+  const p = S.profile;
+  const steps = [
+    ['🎯', label('找出我的程度', 'Find my level'), label('約 10 條題目，答錯都冇問題', 'About 10 questions, and wrong answers are fine')],
+    ['✏️', label('做一輪練習', 'Do a practice round'), label('每輪 6 條，答啱就有金幣', 'Six questions a round, with coins for right answers')],
+    ['🎁', label('玩一次遊戲', 'Play a game'), label('用金幣玩轉盤、夾公仔和掟彩虹', 'Spend coins on the claw, spin and rainbow games')],
+  ];
+  shell(`
+    ${profileStrip()}
+    <section class="card firstDay">
+      <div class="fdBuddy petwrap">${myBuddy('lg', 'happy')}</div>
+      <div class="fdBubble">${p.name ? label(`你好 ${p.name}！我係你嘅新朋友。`, `Hi ${p.name}! I'm your new buddy.`) : label('你好！我係你嘅新朋友。', "Hi! I'm your new buddy.")}<br>${label('先做個小熱身，等我知道你學到邊度。冇合格同唔合格，慢慢嚟。', "Let's start with a short warm up so I know where you are. There's no pass or fail, so take your time.")}</div>
+      ${subjectTabs()}
+      <ol class="fdSteps">${steps.map(([e, a, b], i) => `<li><span class="fdNum">${i + 1}</span><span class="fdIcon" aria-hidden="true">${e}</span><div><b>${a}</b><small>${b}</small></div></li>`).join('')}</ol>
+      <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
+      <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
+      <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+    </section>`, 'homePage firstDayPage');
+}
+
 function renderHome() {
+  if (isNewChild()) return renderFirstDay();
   const p = S.profile;
   const placed = plc();
   const subj = SUBJECTS[S.subject];
@@ -1191,7 +1215,7 @@ function finishSession() {
     const daily = dailyBonus();
     const sticker = S.stickers.length ? null : award();
     const mi = mission().level ? missionStep('weak') : null;
-    lastResult = { type: 'placement', sum, sticker, daily, mission: mi, streak: pendingStreak };
+    lastResult = { type: 'placement', first: !Object.keys(S.placements).filter((k) => k !== S.subject).length && !S.rounds, sum, sticker, daily, mission: mi, streak: pendingStreak };
     pendingStreak = null;
   } else {
     const sum = roundSummary(e.results);
@@ -1391,6 +1415,7 @@ function renderResult() {
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
         ${r.daily ? `<p class="coinline">${CI} ${esc(bt('daily'))} +${r.daily}</p>` : ''}
+        ${r.first ? `<p class="firstNote">${label('我而家知道由邊度開始啦。今日仲有兩步，跟住做一輪練習！', 'Now I know where to start. Two more steps today, so let’s do a practice round next.')}</p>` : ''}
         ${streakLine(r.streak)}
         ${missionLine(r.mission)}
         <div class="actions col">
@@ -1799,6 +1824,7 @@ app.addEventListener('click', (ev) => {
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
     case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
+    case 'explore': ui.explore = true; return route();
     case 'mission-go': {
       const m = mission();
       if (el.dataset.id === 'weak') return m.level || !m.skill ? startSession(m.level ? 'placement' : 'practice') : startSession('practice', m.skill);

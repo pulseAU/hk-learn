@@ -48,7 +48,7 @@ def fresh_child(pg, name):
     pg.goto(URL + '#welcome'); pg.wait_for_selector('[data-act="grade"]')
     pg.fill('#name', name); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
     pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
-    pg.goto(URL + '#home'); pg.wait_for_selector('.mission')
+    pg.goto(URL + '#home'); pg.wait_for_selector('.firstDay'); pg.click('[data-act="explore"]'); pg.wait_for_selector('.mission')
 
 try:
     with sync_playwright() as p:

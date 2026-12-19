@@ -1555,3 +1555,17 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .repMore[open] > summary::after { content: '－'; }
 .repMore > summary small { margin-left: auto; background: #eef2fb; border-radius: 999px; padding: 2px 10px; font-weight: 700; color: #3d4f7c; }
 .repMore[open] > summary { margin-bottom: .6rem; }
+
+/* first day */
+.firstDay { text-align: center; display: flex; flex-direction: column; gap: .9rem; align-items: center; }
+.fdBuddy { width: min(220px, 60%); }
+.fdBubble { position: relative; background: #f4f9ee; border: 2px solid #cfe3bd; border-radius: 18px; padding: .8rem 1rem; text-align: left; line-height: 1.5; }
+.fdBubble::before { content: ''; position: absolute; top: -9px; left: 50%; width: 14px; height: 14px; background: #f4f9ee; border-left: 2px solid #cfe3bd; border-top: 2px solid #cfe3bd; transform: translateX(-50%) rotate(45deg); }
+.fdSteps { list-style: none; padding: 0; margin: 0; width: 100%; display: grid; gap: .5rem; text-align: left; }
+.fdSteps li { display: flex; align-items: center; gap: .6rem; background: #f3f5f9; border-radius: 14px; padding: .6rem .8rem; }
+.fdNum { width: 26px; height: 26px; border-radius: 50%; background: #dbe6ff; color: #2b4b9b; display: grid; place-items: center; font-weight: 800; flex: none; }
+.fdIcon { font-size: 1.4rem; }
+.fdSteps small { display: block; color: #5a6b94; }
+.fdBonus { margin: 0; }
+.firstDay .btn.big { width: 100%; }
+.firstNote { background: #f4f9ee; border-radius: 12px; padding: .6rem .8rem; margin: .5rem 0; }
