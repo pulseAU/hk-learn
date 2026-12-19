@@ -138,5 +138,29 @@ check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 
   check(v('panda', false) < v('tiger', false) && v('tiger', false) < v('unicorn', false) && v('unicorn', false) < v('fox', true), 'rarer toys pay more');
 }
 
+// ---- every pet has its own stage, hat and power
+{
+  let b = B.normalise({ coins: 600, own: ['crown', 'cap'], companions: ['fox', 'frog'] });
+  check(B.petOf(b, 'fox').stage === 0 && B.petOf(b, 'fox').hat === null && B.petOf(b, 'fox').power === 0, 'a room pet starts as a baby with no hat');
+  b = B.wear(b, 'crown', 'fox');
+  check(B.petOf(b, 'fox').hat === 'crown' && b.hat === null && B.petOf(b, 'frog').hat === null, 'a hat goes on the chosen pet only');
+  b = B.wear(b, 'cap');
+  check(b.hat === 'cap' && B.petOf(b, 'fox').hat === 'crown', 'the main pet wears its own hat');
+  check(B.wear(b, 'crown', 'fox').pets.fox.hat === null, 'wearing the same hat again takes it off that pet');
+  check(B.wear(b, 'tophat', 'fox') === b, 'a hat that is not owned cannot be worn');
+  const bought = B.buyHat(B.normalise({ coins: 100, companions: ['panda'] }), 'bow', 'panda');
+  check(bought.ok && bought.b.coins === 85 && bought.b.pets.panda.hat === 'bow' && bought.b.hat === null, 'a new hat is bought and put on the chosen pet');
+  const g = B.grow(b, 2000, 'fox');
+  check(g.ok && B.petOf(g.b, 'fox').stage === 1 && g.b.stage === b.stage && g.b.coins === b.coins - 40, 'growing up charges coins and moves only the chosen pet');
+  check(B.growInfo(g.b, 2000, 'frog').next.id === 1 && B.growInfo(g.b, 2000, 'fox').next.id === 2, 'each pet has its own next stage');
+  check(!B.grow(B.normalise({ coins: 600, companions: ['fox'] }), 100, 'fox').ok, 'a room pet still needs the XP for its stage');
+  const fed = B.feed(b, 'cake', 5, 'frog');
+  check(fed.ok && fed.b.pets.frog.power === 9 && fed.b.power === b.power && B.power(fed.b, 100, 'frog') === 9 && B.power(fed.b, 100) === 10 + b.power, 'food adds power to the pet that ate it');
+  check(B.canGrowAny(b, 2000, ['main', 'fox']) && !B.canGrowAny(b, 0, ['main', 'fox']), 'canGrowAny looks at every pet');
+  const bad = B.normalise({ companions: ['fox'], pets: { fox: { stage: 9, hat: 'nothing', power: -4 }, panda: { stage: 2 } } });
+  check(bad.pets.fox.stage === 3 && bad.pets.fox.hat === null && bad.pets.fox.power === 0 && !bad.pets.panda, 'saved pet records are cleaned up and only kept for owned pets');
+  check(Object.keys(B.normalise({}).pets).length === 0, 'older profiles start with no room pet records');
+}
+
 console.log(fails ? `${fails} buddy check(s) failed` : 'Buddy checks passed.');
 process.exit(fails ? 1 : 0);

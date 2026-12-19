@@ -1456,3 +1456,13 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .rainbowPage .rbRow { grid-template-columns: 30px 1fr auto auto; }
 .rbSum { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 .rbSum li { display: flex; align-items: center; gap: 8px; justify-content: center; }
+
+/* ---------------------------------------------------------------- picking which pet to dress or grow */
+.petPick { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scrollbar-width: thin; }
+.petChip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px 4px 6px; border: 2px solid #c9d6f5; border-radius: 999px; background: #fff; color: #14306b; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.petChip .bud.sm { --px: 30px; }
+.petChip.on { background: var(--garden-soft); border-color: var(--garden); color: var(--garden-deep); box-shadow: 0 2px 8px rgba(40, 86, 62, .25); }
+.petChip i { position: absolute; top: -6px; right: -2px; font-style: normal; font-size: .8rem; }
+.petFor { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--garden-deep); }
+.petFor .bud.sm { --px: 30px; }
+.scene.big .roomMember.picked .roomShadow { background: radial-gradient(ellipse, rgba(255, 214, 64, .95) 0%, rgba(255, 214, 64, .55) 48%, transparent 74%); height: 18px; }

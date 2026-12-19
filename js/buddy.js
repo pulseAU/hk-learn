@@ -47,7 +47,7 @@ export const ROOMS = [
 export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const COMPANION_COST = 30;
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0, rbFree: 1, rbRounds: 0 });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, pets: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0, rbFree: 1, rbRounds: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
 export function normalise(b) {
@@ -56,14 +56,29 @@ export function normalise(b) {
     const meal = b?.companionMeals?.[id];
     return Number.isFinite(meal?.full) && Number.isFinite(meal?.fedAt) ? [[id, meal]] : [];
   }));
+  // Each room pet has its own growth stage, hat and power. The main pet keeps its own at the top level.
+  const pets = Object.fromEntries(companions.map((id) => {
+    const p = b?.pets?.[id] || {};
+    const stage = Number.isInteger(p.stage) ? Math.max(0, Math.min(STAGES.length - 1, p.stage)) : 0;
+    return [id, { stage, hat: HATS.some((h) => h.id === p.hat) ? p.hat : null, power: Number.isFinite(p.power) && p.power > 0 ? p.power : 0 }];
+  }));
   return {
     ...newBuddy(), ...b,
     own: [...(b?.own || [])],
     toys: [...(b?.toys || [])],
     companions,
     companionMeals,
+    pets,
   };
 }
+
+// One pet's own stage, hat and power. 'main' is the pet the child picked first, the rest are room pets.
+export const newPet = () => ({ stage: 0, hat: null, power: 0 });
+export function petOf(b, member = 'main') {
+  if (member === 'main') return { stage: b.stage || 0, hat: b.hat || null, power: b.power || 0 };
+  return { ...newPet(), ...(b.pets?.[member] || {}) };
+}
+const setPet = (b, member, patch) => (member === 'main' ? { ...b, ...patch } : { ...b, pets: { ...(b.pets || {}), [member]: { ...petOf(b, member), ...patch } } });
 
 export function buyCompanion(b, id, main) {
   if (!BUDDY_SPECIES.includes(id)) return { b, ok: false, reason: 'unknown' };
@@ -121,7 +136,8 @@ export function mood(b, lastDay, now = Date.now()) {
   return fullness(b, now) < 40 ? 'hungry' : 'happy';
 }
 
-export const power = (b, xp) => Math.floor(xp / 10) + b.power;
+// The main pet's power also counts the child's practice. A room pet's power is what it has been fed.
+export const power = (b, xp, member = 'main') => (member === 'main' ? Math.floor(xp / 10) : 0) + petOf(b, member).power;
 
 export function stageIndexFor(xp) {
   let i = 0;
@@ -138,22 +154,23 @@ export function feed(b, id, now = Date.now(), member = 'main') {
   if (cur >= 100) return { b, ok: false, reason: 'full' };
   if (b.coins < f.cost) return { b, ok: false, reason: 'coins' };
   const meal = { full: Math.min(100, cur + f.full), fedAt: now };
-  const next = { ...b, coins: b.coins - f.cost, power: b.power + f.power };
+  const next = setPet({ ...b, coins: b.coins - f.cost }, member, { power: petOf(b, member).power + f.power });
   if (member === 'main') return { ok: true, b: { ...next, ...meal } };
   return { ok: true, b: { ...next, companionMeals: { ...b.companionMeals, [member]: meal } } };
 }
 
-export function buyHat(b, id) {
+// Hats are bought once and shared. Each pet wears its own.
+export function buyHat(b, id, member = 'main') {
   const h = hat(id);
   if (!h) return { b, ok: false, reason: 'unknown' };
   if (b.own.includes(id)) return { b, ok: false, reason: 'owned' };
   if (b.coins < h.cost) return { b, ok: false, reason: 'coins' };
-  return { ok: true, b: { ...b, coins: b.coins - h.cost, own: [...b.own, id], hat: id } };
+  return { ok: true, b: setPet({ ...b, coins: b.coins - h.cost, own: [...b.own, id] }, member, { hat: id }) };
 }
 
-export function wear(b, id) {
+export function wear(b, id, member = 'main') {
   if (id !== null && !b.own.includes(id)) return b;
-  return { ...b, hat: b.hat === id ? null : id };
+  return setPet(b, member, { hat: petOf(b, member).hat === id ? null : id });
 }
 
 export function buyRoom(b, id) {
@@ -167,16 +184,18 @@ export function buyRoom(b, id) {
 export const ownsRoom = (b, id) => room(id).cost === 0 || b.own.includes('room:' + id);
 
 // Growing up needs the XP for the next stage and the coins for it.
-export function growInfo(b, xp) {
-  const next = STAGES[b.stage + 1];
+export function growInfo(b, xp, member = 'main') {
+  const next = STAGES[petOf(b, member).stage + 1];
   if (!next) return { max: true };
   return { next, xpOk: xp >= next.xp, coinOk: b.coins >= next.cost, ready: xp >= next.xp && b.coins >= next.cost };
 }
-export function grow(b, xp) {
-  const g = growInfo(b, xp);
+export function grow(b, xp, member = 'main') {
+  const g = growInfo(b, xp, member);
   if (g.max || !g.ready) return { b, ok: false, reason: g.max ? 'max' : g.xpOk ? 'coins' : 'xp' };
-  return { ok: true, b: { ...b, coins: b.coins - g.next.cost, stage: g.next.id } };
+  return { ok: true, b: setPet({ ...b, coins: b.coins - g.next.cost }, member, { stage: g.next.id }) };
 }
+// Any pet in the room that could grow right now.
+export const canGrowAny = (b, xp, members) => members.some((m) => growInfo(b, xp, m).ready);
 
 // ---- the claw machine
 
