@@ -178,7 +178,7 @@ export function aimFor(target, elev = ELEV_DEFAULT) {
   return { yaw, elev, v };
 }
 
-export const ROUND_TOKENS = 5;
+export const ROUND_TOKENS = 1; // one throw a go, then the table resets
 export function describe(result) {
   if (result.zone === 'none') return 'miss';
   if (result.zone === 'line') return result.gap < 0.3 ? 'close' : 'line';

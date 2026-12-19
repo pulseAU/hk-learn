@@ -19,6 +19,7 @@ import {
 
 import { questionVoice, speechText } from './question-speech.js';
 import * as Mi from './mission.js';
+import * as St from './streak.js';
 
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
@@ -47,15 +48,15 @@ const buddy = (a, extra = '', opts = {}) => {
   const idx = Math.max(0, AVATARS.indexOf(a));
   const state = opts.sleepy ? 'sleepy' : opts.state || 'idle';
   const cls = `bud ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}`;
-  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
+  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, outfit: opts.outfit, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
 };
-const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
+const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, outfit: S.buddy.outfit, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
 // Any pet in the room, by member id ('main' for the first pet, otherwise the species), dressed for its own stage and hat.
 const memberSpecies = (member) => (member === 'main' ? speciesOf(S.profile.avatar) : member);
 const petArt = (member, extra = '', state) => {
   const p = B.petOf(S.buddy, member);
   const species = memberSpecies(member);
-  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
+  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, outfit: p.outfit, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
 };
 // Everyone who lives in the room, and which one is picked for hats and growing up.
 const roomMembers = () => ['main', ...S.buddy.companions.filter((id) => id !== speciesOf(S.profile.avatar))];
@@ -63,7 +64,10 @@ const pickedPet = () => (roomMembers().includes(ui.pet) ? ui.pet : 'main');
 // ---- today's mission, the streak and the weekly log
 const todayKey = () => B.dayKey();
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return B.dayKey(d); };
-const streakShown = () => Mi.streakNow(S.days, todayKey(), yesterdayKey());
+const dayKeys = () => { const d = new Date(); d.setDate(d.getDate() - 2); return { today: todayKey(), yesterday: yesterdayKey(), dayBefore: B.dayKey(d) }; };
+const bank = () => S.streakBank || (S.streakBank = St.freshBank());
+const streakShown = () => St.shown(S.days, bank(), dayKeys());
+let pendingStreak = null;
 const latestPaper = (subject) => Object.values(S.assessments || {}).filter((r) => r.subject === subject).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0] || null;
 function mission() {
   const day = todayKey();
@@ -111,7 +115,7 @@ const BT = {
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
-  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('帽子', 'Hats'), outfits: bi('服裝', 'Outfits'), badges: bi('徽章', 'Badges'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
   companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more pets for your room.'),
   mainBuddy: bi('主要寵物', 'Main pet'),
   roomBuddy: bi('同住夥伴', 'In your room'),
@@ -449,7 +453,7 @@ function statusBar() {
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const streak = streakShown(), m = mission(), n = Mi.doneCount(m);
   return `<div class="statusBar noprint" role="group" aria-label="${label('我的進度', 'My progress')}">
-    <a class="sbChip ${streak ? 'hot' : ''}" href="#home" aria-label="${label(`連續練習 ${streak} 日`, `${streak} day streak`)}"><span aria-hidden="true">🔥</span><b>${streak}</b><small>${label('日連續', 'day streak')}</small></a>
+    <a class="sbChip ${streak ? 'hot' : ''}" href="#home" aria-label="${label(`連續練習 ${streak} 日`, `${streak} day streak`)}"><span aria-hidden="true">🔥</span><b>${streak}</b><small>${label('日連續', 'day streak')}</small>${bank().freezes ? `<em class="sbFreeze" aria-hidden="true">❄️${bank().freezes}</em>` : ''}</a>
     <a class="sbChip ${Mi.isComplete(m) ? 'ok' : ''}" href="#home" aria-label="${label(`今日任務 ${n}/3`, `Today's mission ${n} of 3`)}"><span aria-hidden="true">${Mi.isComplete(m) ? '✅' : '🎯'}</span><b>${n}/3</b><small>${label('任務', 'mission')}</small></a>
     <a class="sbChip cash" href="#play" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI}<b>${S.buddy.coins}</b><small>${label('獎勵屋', 'rewards')}</small></a>
   </div>`;
@@ -628,7 +632,7 @@ async function renderRainbow() {
 // Chips along the top of the home screen. One chip per child, plus a button to add another.
 function profileStrip() {
   const list = listProfiles();
-  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}${c.active && S.buddy.badge ? `<span class="kidBadge" aria-hidden="true">${B.badge(S.buddy.badge).emoji}</span>` : ''}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
 }
 
 // Saves the child in use, swaps to another, and redraws from the top.
@@ -697,7 +701,31 @@ function missionCard() {
   </section>`;
 }
 
+// True for a child who hasn't done anything yet. They get a guided first screen instead of the full page.
+const isNewChild = () => !ui.explore && !S.rounds && !Object.keys(S.placements || {}).length && !Object.keys(S.assessments || {}).length;
+
+function renderFirstDay() {
+  const p = S.profile;
+  const steps = [
+    ['🎯', label('找出我的程度', 'Find my level'), label('約 10 條題目，答錯都冇問題', 'About 10 questions, and wrong answers are fine')],
+    ['✏️', label('做一輪練習', 'Do a practice round'), label('每輪 6 條，答啱就有金幣', 'Six questions a round, with coins for right answers')],
+    ['🎁', label('玩一次遊戲', 'Play a game'), label('用金幣玩轉盤、夾公仔和掟彩虹', 'Spend coins on the claw, spin and rainbow games')],
+  ];
+  shell(`
+    ${profileStrip()}
+    <section class="card firstDay">
+      <div class="fdBuddy petwrap">${myBuddy('lg', 'happy')}</div>
+      <div class="fdBubble">${p.name ? label(`你好 ${p.name}！我係你嘅新朋友。`, `Hi ${p.name}! I'm your new buddy.`) : label('你好！我係你嘅新朋友。', "Hi! I'm your new buddy.")}<br>${label('先做個小熱身，等我知道你學到邊度。冇合格同唔合格，慢慢嚟。', "Let's start with a short warm up so I know where you are. There's no pass or fail, so take your time.")}</div>
+      ${subjectTabs()}
+      <ol class="fdSteps">${steps.map(([e, a, b], i) => `<li><span class="fdNum">${i + 1}</span><span class="fdIcon" aria-hidden="true">${e}</span><div><b>${a}</b><small>${b}</small></div></li>`).join('')}</ol>
+      <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
+      <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
+      <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+    </section>`, 'homePage firstDayPage');
+}
+
 function renderHome() {
+  if (isNewChild()) return renderFirstDay();
   const p = S.profile;
   const placed = plc();
   const subj = SUBJECTS[S.subject];
@@ -749,6 +777,19 @@ function renderHome() {
 }
 
 // Every skill for the subject, and the stickers. It used to sit on the Learning page.
+// The streak and its milestones. Lives on the Progress page.
+function streakCard() {
+  const n = streakShown(), bk = bank();
+  const nx = St.nextMilestone(n);
+  const earned = new Set(bk.claimed);
+  return `<section class="card streakCard">
+    <div class="streakHead"><div><h2>🔥 ${label('連續練習', 'Streak')}</h2><p class="muted">${n ? label(`已經連續 ${n} 日`, `${n} ${n === 1 ? 'day' : 'days'} in a row`) : label('今日做一輪就開始', 'Finish a round today to start one')}</p></div>
+      <div class="freezeChip" title="${esc(L(bi('凍結卡可以保住一日冇練習嘅連續日數', 'A freeze covers one missed day')))}">❄️ <b>${bk.freezes}</b><small>${label('凍結卡', 'freezes')}</small></div></div>
+    <ol class="miles">${St.MILESTONES.slice(0, 4).map((m) => `<li class="${earned.has(m.days) && n >= m.days ? 'got' : n >= m.days ? 'got' : ''}"><b>${m.days}</b><small>${label('日', 'days')}</small><span>${CI} ${m.coins}${m.freeze ? ' ❄️' : ''}</span></li>`).join('')}</ol>
+    <p class="tiny muted">${nx ? label(`再 ${nx.days - n} 日就有 ${nx.coins} 金幣`, `${nx.days - n} more ${nx.days - n === 1 ? 'day' : 'days'} for ${nx.coins} coins`) : label('你已經去到最高目標！', 'You have reached every milestone!')} ${label('隔一日冇練習都唔緊要，凍結卡會幫你保住。', 'Miss a day and a freeze keeps your streak.')}</p>
+  </section>`;
+}
+
 function renderProgress() {
   const p = S.profile;
   const subj = SUBJECTS[S.subject];
@@ -765,6 +806,7 @@ function renderProgress() {
   const map = STAGES.map((st) => stageBlock('m', st, gradesOf(st).map(mapRows).join(''))).join('');
   shell(`
     <div class="pageBack noprint"><button class="linkbtn" data-act="home">← ${label('返回學習', 'Back to Learning')}</button></div>
+    ${streakCard()}
     ${subjectTabs()}
     <section class="card">
       <h2>${esc(t('skillMap'))}</h2>
@@ -1152,9 +1194,14 @@ function award() {
 function dailyBonus() {
   const before = S.days.last;
   if (B.mood(S.buddy, before) === 'sleepy') ui.welcomeBack = true;
-  S.days = touchDay(S.days);
-  if (S.days.last === before) return 0;
-  S.buddy = B.earn(S.buddy, B.DAILY_BONUS);
+  const r = St.advance(S.days, bank(), dayKeys());
+  if (!r.newDay) return 0;
+  const c = St.claim(r.days.count, St.resetClaims(r.bank, r.days.count));
+  S.days = r.days;
+  S.streakBank = c.bank;
+  const prize = c.won.reduce((n, m) => n + m.coins, 0);
+  S.buddy = B.earn(S.buddy, B.DAILY_BONUS + prize);
+  pendingStreak = { count: r.days.count, froze: r.froze, won: c.won, prize, freezes: c.bank.freezes };
   return B.DAILY_BONUS;
 }
 
@@ -1168,7 +1215,8 @@ function finishSession() {
     const daily = dailyBonus();
     const sticker = S.stickers.length ? null : award();
     const mi = mission().level ? missionStep('weak') : null;
-    lastResult = { type: 'placement', sum, sticker, daily, mission: mi };
+    lastResult = { type: 'placement', first: !Object.keys(S.placements).filter((k) => k !== S.subject).length && !S.rounds, sum, sticker, daily, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   } else {
     const sum = roundSummary(e.results);
     S.rounds++;
@@ -1180,7 +1228,8 @@ function finishSession() {
     S.log = Mi.logRound(S.log || {}, todayKey(), sum.xp);
     // A drill on today's weak skill ticks the first step. A normal round ticks the second.
     const mi = session.only ? (mission().skill === session.only ? missionStep('weak') : null) : missionStep('mix');
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi };
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   }
   persist();
   session = null;
@@ -1240,6 +1289,22 @@ function renderBuddy(message = '', keepScroll = false) {
       return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < h.cost ? 'cant' : ''}" data-act="hat" data-id="${h.id}">
         <span class="ie hat">${Pets.hatIcon(h.id)}</span><b>${esc(L(h.name))}</b>
         ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(h.cost, b.coins >= h.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else if (tab === 'outfits') {
+    body = `${forWho('dressing')}<div class="shop">${B.OUTFITS.map((o) => {
+      const own = b.own.includes('outfit:' + o.id), on = pet.outfit === o.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < o.cost ? 'cant' : ''}" data-act="outfit" data-id="${o.id}">
+        <span class="ie hat">${Pets.outfitIcon(o.id)}</span><b>${esc(L(o.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(o.cost, b.coins >= o.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else if (tab === 'badges') {
+    body = `<p class="muted tiny">${label('徽章會顯示喺你個名隔籬。', 'Your badge shows next to your name.')}</p><div class="shop">${B.BADGES.map((x) => {
+      const own = b.own.includes('badge:' + x.id), on = b.badge === x.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < x.cost ? 'cant' : ''}" data-act="badge" data-id="${x.id}">
+        <span class="ie badgeIc">${x.emoji}</span><b>${esc(L(x.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(x.cost, b.coins >= x.cost)}
       </button>`;
     }).join('')}</div>`;
   } else if (tab === 'rooms') {
@@ -1339,6 +1404,17 @@ function missionLine(m) {
   return `<p class="missionLine ${m.complete ? 'done' : ''}">${m.complete ? labelHtml(`🎉 今日任務完成！${CI} +${m.bonus}`, `🎉 Mission complete! ${CI} +${m.bonus}`) : label(`🎯 任務 ${m.count}/3 完成`, `🎯 Mission ${m.count} of 3 done`)}</p>`;
 }
 
+// What the streak did on the first round of the day. Shown on the result pages.
+function streakLine(r) {
+  if (!r) return '';
+  const bits = [`<p class="streakLine">🔥 ${label(`連續練習 ${r.count} 日`, `${r.count} day streak`)}</p>`];
+  if (r.froze) bits.push(`<p class="streakFroze">❄️ ${label('用咗一張凍結卡，連續日數保住咗。', 'A freeze covered the day you missed. Your streak is safe.')}</p>`);
+  for (const m of r.won) {
+    bits.push(`<div class="streakWin"><span>🏆</span><div><b>${label(`連續 ${m.days} 日！`, `${m.days} days in a row!`)}</b><small>${labelHtml(`${CI} +${m.coins} 金幣${m.freeze ? '，另加一張凍結卡 ❄️' : ''}`, `${CI} +${m.coins} coins${m.freeze ? ', plus a freeze ❄️' : ''}`)}</small></div></div>`);
+  }
+  return bits.join('');
+}
+
 function renderResult() {
   const r = lastResult;
   if (r.type === 'placement') {
@@ -1355,6 +1431,8 @@ function renderResult() {
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
         ${r.daily ? `<p class="coinline">${CI} ${esc(bt('daily'))} +${r.daily}</p>` : ''}
+        ${r.first ? `<p class="firstNote">${label('我而家知道由邊度開始啦。今日仲有兩步，跟住做一輪練習！', 'Now I know where to start. Two more steps today, so let’s do a practice round next.')}</p>` : ''}
+        ${streakLine(r.streak)}
         ${missionLine(r.mission)}
         <div class="actions col">
           <button class="btn primary big" data-act="start-practice">${esc(t('practice'))}</button>
@@ -1381,6 +1459,7 @@ function renderResult() {
       ${r.sticker ? stickerCard(r.sticker) : ''}
       ${answerReview(r.review)}
       <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
+      ${streakLine(r.streak)}
       ${missionLine(r.mission)}
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
@@ -1602,6 +1681,23 @@ function planCard() {
   </section>`;
 }
 
+// Three numbers a parent can read in a few seconds, before anything else.
+function glanceCard(pl) {
+  const week = Mi.weekSummary(S.log || {}, todayKey());
+  const skills = SUBJECTS[S.subject].skills;
+  const strong = skills.filter((x) => status(S.stats[x.id]) === 'strong').length;
+  const weak = focusSkills(S.subject, S.stats, 2);
+  const tile = (v, l) => `<div class="gl"><b>${v}</b><span>${l}</span></div>`;
+  return `<section class="card glanceCard">
+    <div class="glanceRow">
+      ${tile(pl ? esc(gradeName(pl.level)) : '–', label('現時程度', 'Working level'))}
+      ${tile(`${week.active}/7`, label('今週練習日數', 'Days practised this week'))}
+      ${tile(`${strong}`, label('已掌握技能', 'Skills mastered'))}
+    </div>
+    ${weak.length ? `<p class="glanceFocus">${label('建議重點', 'Focus next')} <b>${weak.map((x) => esc(L(x.name))).join('、')}</b></p>` : ''}
+  </section>`;
+}
+
 function renderReport() {
   const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
   const slips = recurringSlips(S.stats).filter(({ skillId, tag }) => SKILL_BY_ID[skillId]?.subject === S.subject && TAGS[tag]);
@@ -1655,32 +1751,40 @@ function renderReport() {
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
         ${framed ? '' : `<button class="btn soft sm noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
     </section>
+    ${glanceCard(pl)}
     ${weeklyCard()}
     ${subjectTabs()}
     ${evidenceCard(S.subject, reportGrade, S.stats)}
     ${latest ? assessmentSummary(latest) : ''}
-    <section class="card">
-      <h2>${label('程度測試摘要', 'Placement summary')}</h2>
+    <details class="card repMore" data-more="placement">
+      <summary>${label('程度測試摘要', 'Placement summary')}${pl ? `<small>${esc(gradeName(pl.level))}</small>` : ''}</summary>
       ${levelBlock}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>${esc(t('slips'))}</h2>
+    <details class="card repMore" data-more="slips">
+      <summary>${esc(t('slips'))}${slips.length ? `<small>${slips.length}</small>` : ''}</summary>
       ${slips.length ? `<ul class="plain">${slips.map((x) => `<li><b>${esc(L(SKILL_BY_ID[x.skillId].name))}</b><br>${esc(childName())}${getLang() === 'zh' ? '' : ' '}${esc(L(TAGS[x.tag]))} <small class="muted">(${esc(t('slipTimes', x.n))})</small></li>`).join('')}</ul>` : `<p class="muted">${esc(t('slipsEmpty'))}</p>`}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>⏱ ${esc(t('speedTitle'))}</h2>
+    <details class="card repMore" data-more="speed">
+      <summary>⏱ ${esc(t('speedTitle'))}</summary>
       <p class="muted">${esc(t('speedSub'))}</p>
       ${speedBlock}
-    </section>
+    </details>
 
-    <section class="card reportSkills"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
+    <details class="card repMore reportSkills" data-more="skills">
+      <summary>${esc(t('skillsByArea'))}</summary>${rows}
+    </details>
 
     ${planCard()}
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
     <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
+
+// Closed sections still print. They open for the printer and close again afterwards.
+let reopened = [];
+window.addEventListener('beforeprint', () => { reopened = [...document.querySelectorAll('details.repMore:not([open])')]; reopened.forEach((d) => d.setAttribute('open', '')); });
+window.addEventListener('afterprint', () => { reopened.forEach((d) => d.removeAttribute('open')); reopened = []; });
 
 // ---------------------------------------------------------------- events
 
@@ -1736,6 +1840,7 @@ app.addEventListener('click', (ev) => {
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
     case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
+    case 'explore': ui.explore = true; return route();
     case 'mission-go': {
       const m = mission();
       if (el.dataset.id === 'weak') return m.level || !m.skill ? startSession(m.level ? 'placement' : 'practice') : startSession('practice', m.skill);
@@ -1784,6 +1889,19 @@ app.addEventListener('click', (ev) => {
       const who = pickedPet();
       if (S.buddy.own.includes(id)) S.buddy = B.wear(S.buddy, id, who);
       else { const r = B.buyHat(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'outfit': {
+      const id = el.dataset.id;
+      const who = pickedPet();
+      if (S.buddy.own.includes('outfit:' + id)) S.buddy = B.wearOutfit(S.buddy, id, who);
+      else { const r = B.buyOutfit(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'badge': {
+      const id = el.dataset.id;
+      if (S.buddy.own.includes('badge:' + id)) S.buddy = B.pickBadge(S.buddy, id);
+      else { const r = B.buyBadge(S.buddy, id); if (!r.ok) return shake(el); S.buddy = r.b; }
       persist(); return renderBuddy();
     }
     case 'room': { const r = B.buyRoom(S.buddy, el.dataset.id); if (!r.ok) return shake(el); S.buddy = r.b; persist(); return renderBuddy(); }

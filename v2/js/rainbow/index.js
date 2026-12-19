@@ -11,11 +11,11 @@ import { bi } from '../util.js';
 const T = {
   title: bi('掟彩虹', 'Rainbow toss'),
   back: bi('返回', 'Back'),
-  start: (n) => bi(`開始 (${n} 金幣)`, `Start (${n} coins)`),
-  startFree: bi('免費開始', 'Start free'),
-  free: bi('免費玩一轉', 'One free round'),
-  again: (n) => bi(`再玩 (${n} 金幣)`, `Play again (${n})`),
-  againFree: bi('再玩', 'Play again'),
+  start: (n) => bi(`擲一次 (${n} 金幣)`, `Throw (${n} ${n === 1 ? 'coin' : 'coins'})`),
+  startFree: bi('免費擲一次', 'Throw free'),
+  free: bi('免費擲一次', 'One free throw'),
+  again: (n) => bi(`再擲 (${n} 金幣)`, `Throw again (${n})`),
+  againFree: bi('再擲', 'Throw again'),
   done: bi('完成', 'Done'),
   practise: bi('去做練習', 'Practise to earn'),
   needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
@@ -23,7 +23,7 @@ const T = {
   roundsLeft: (n, m) => bi(`今日尚餘 ${n} / ${m} 轉`, `${n} of ${m} rounds left today`),
   hint: bi('向下拉，放手就擲。拉得愈遠愈大力，左右拉可以轉方向。', 'Pull down and let go to throw. The further you pull, the harder it goes. Pull left or right to change direction.'),
   noGL: bi('呢部機打唔開 3D，試下用另一個瀏覽器。', 'This device cannot show the 3D table. Try another browser.'),
-  how: bi('每轉 5 個代幣。喺枱前向下拉，拉得愈遠擲得愈大力，左右拉可以轉方向。擲出嘅代幣會喺亞加力膠面滑行，要完全停喺顏色帶內，唔可以掂到黑線。', 'Each round has 5 tokens. Pull down like a slingshot, and the further you pull the harder you throw. Pull left or right to aim. The token skates on the acrylic and must stop fully inside a colour band without touching the black line.'),
+  how: bi('每次擲 1 個代幣，擲完枱面會重新開始。喺枱前向下拉，拉得愈遠擲得愈大力，左右拉可以轉方向。擲出嘅代幣會喺亞加力膠面滑行，要完全停喺顏色帶內，唔可以掂到黑線。', 'You get one token a go, and the table resets after each throw. Pull down like a slingshot, and the further you pull the harder you throw. Pull left or right to aim. The token skates on the acrylic and must stop fully inside a colour band without touching the black line.'),
   tokens: (n) => bi(`代幣 ${n}`, `Tokens ${n}`),
   zone: { red: bi('紅色', 'Red'), yellow: bi('黃色', 'Yellow'), green: bi('綠色', 'Green'), blue: bi('藍色', 'Blue'), circle: bi('動物圈', 'Animal circle') },
   coins: (n) => bi(`+${n} 金幣`, `+${n} coins`),
@@ -34,8 +34,8 @@ const T = {
   newToy: bi('新公仔！', 'New plush!'),
   gold: bi('金色稀有公仔！', 'Rare golden plush!'),
   goldName: bi('金色', 'Golden'),
-  sumTitle: bi('今轉結果', 'Round result'),
-  sumNone: bi('今轉冇中。試下擲高啲，圈圈細啲，中嘅機會大啲。', 'No wins this round. Try a higher lob. The ring gets smaller and the throw is steadier.'),
+  sumTitle: bi('今次結果', 'Result'),
+  sumNone: bi('今次冇中。試下擲高啲，圈圈細啲，中嘅機會大啲。', 'No win this time. Try a higher lob. The ring gets smaller and the throw is steadier.'),
   sumEarn: (n) => bi(`共 ${n} 金幣`, `${n} coins in total`),
   throws: (w, n) => bi(`擲中 ${w} / ${n}`, `${w} of ${n} tokens won`),
   prizeTitle: bi('獎品', 'Prizes'),
@@ -231,7 +231,6 @@ export async function mountRainbow(root, api) {
     const b = api.getBuddy();
     ov.className = 'clawOverlay show win' + (S.wins.length ? ' yes' : '');
     ov.innerHTML = `<div class="clawCard"><h2>${t('sumTitle')}</h2>
-      <p class="tiny">${t('throws', S.wins.length, ROUND_TOKENS)}</p>
       ${S.wins.length ? `<ul class="rbSum">${list}</ul><p class="winLine">${api.CI} ${t('sumEarn', S.earned)}</p>` : `<p>${t('sumNone')}</p>`}
       <div class="crow">
         ${can ? `<button class="btn primary" data-rb="start">${api.CI} ${b.rbFree > 0 ? t('againFree') : t('again', B.RAINBOW_COST)}</button>` : ''}
