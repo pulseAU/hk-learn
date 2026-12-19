@@ -1139,7 +1139,7 @@ button:disabled { cursor: not-allowed; }
 .scene.big .roomMember .roomActor { width: min(var(--room-size), var(--room-width, 44%)); }
 .scene.big .roomMember .roomShadow { width: min(94px, calc(var(--room-width, 44%) * .68)); }
 .scene.big .roomMember .sceneBud { pointer-events: auto; }
-.btabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.btabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .btabs button { min-height: 44px; font-size: .87rem; }
 .companionShop .item { min-width: 0; }
 .companionShop .price { max-width: 100%; text-align: center; }
@@ -1569,3 +1569,8 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .fdBonus { margin: 0; }
 .firstDay .btn.big { width: 100%; }
 .firstNote { background: #f4f9ee; border-radius: 12px; padding: .6rem .8rem; margin: .5rem 0; }
+
+/* outfits and badges */
+.kidBadge { margin-left: 4px; }
+.item .ie.badgeIc { font-size: 2rem; line-height: 1; }
+.outfitIcon { max-height: 64px; }

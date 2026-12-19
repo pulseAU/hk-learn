@@ -48,15 +48,15 @@ const buddy = (a, extra = '', opts = {}) => {
   const idx = Math.max(0, AVATARS.indexOf(a));
   const state = opts.sleepy ? 'sleepy' : opts.state || 'idle';
   const cls = `bud ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}`;
-  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
+  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, outfit: opts.outfit, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
 };
-const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
+const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, outfit: S.buddy.outfit, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
 // Any pet in the room, by member id ('main' for the first pet, otherwise the species), dressed for its own stage and hat.
 const memberSpecies = (member) => (member === 'main' ? speciesOf(S.profile.avatar) : member);
 const petArt = (member, extra = '', state) => {
   const p = B.petOf(S.buddy, member);
   const species = memberSpecies(member);
-  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
+  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, outfit: p.outfit, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
 };
 // Everyone who lives in the room, and which one is picked for hats and growing up.
 const roomMembers = () => ['main', ...S.buddy.companions.filter((id) => id !== speciesOf(S.profile.avatar))];
@@ -115,7 +115,7 @@ const BT = {
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
-  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('帽子', 'Hats'), outfits: bi('服裝', 'Outfits'), badges: bi('徽章', 'Badges'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
   companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more pets for your room.'),
   mainBuddy: bi('主要寵物', 'Main pet'),
   roomBuddy: bi('同住夥伴', 'In your room'),
@@ -632,7 +632,7 @@ async function renderRainbow() {
 // Chips along the top of the home screen. One chip per child, plus a button to add another.
 function profileStrip() {
   const list = listProfiles();
-  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}${c.active && S.buddy.badge ? `<span class="kidBadge" aria-hidden="true">${B.badge(S.buddy.badge).emoji}</span>` : ''}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
 }
 
 // Saves the child in use, swaps to another, and redraws from the top.
@@ -1291,6 +1291,22 @@ function renderBuddy(message = '', keepScroll = false) {
         ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(h.cost, b.coins >= h.cost)}
       </button>`;
     }).join('')}</div>`;
+  } else if (tab === 'outfits') {
+    body = `${forWho('dressing')}<div class="shop">${B.OUTFITS.map((o) => {
+      const own = b.own.includes('outfit:' + o.id), on = pet.outfit === o.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < o.cost ? 'cant' : ''}" data-act="outfit" data-id="${o.id}">
+        <span class="ie hat">${Pets.outfitIcon(o.id)}</span><b>${esc(L(o.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(o.cost, b.coins >= o.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else if (tab === 'badges') {
+    body = `<p class="muted tiny">${label('徽章會顯示喺你個名隔籬。', 'Your badge shows next to your name.')}</p><div class="shop">${B.BADGES.map((x) => {
+      const own = b.own.includes('badge:' + x.id), on = b.badge === x.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < x.cost ? 'cant' : ''}" data-act="badge" data-id="${x.id}">
+        <span class="ie badgeIc">${x.emoji}</span><b>${esc(L(x.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(x.cost, b.coins >= x.cost)}
+      </button>`;
+    }).join('')}</div>`;
   } else if (tab === 'rooms') {
     body = `${members.length > 1 ? `<p class="muted tiny">${esc(bt('roomShared'))}</p>` : ''}<div class="shop rooms">${B.ROOMS.map((r) => {
       const own = B.ownsRoom(b, r.id), on = b.room === r.id;
@@ -1873,6 +1889,19 @@ app.addEventListener('click', (ev) => {
       const who = pickedPet();
       if (S.buddy.own.includes(id)) S.buddy = B.wear(S.buddy, id, who);
       else { const r = B.buyHat(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'outfit': {
+      const id = el.dataset.id;
+      const who = pickedPet();
+      if (S.buddy.own.includes('outfit:' + id)) S.buddy = B.wearOutfit(S.buddy, id, who);
+      else { const r = B.buyOutfit(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'badge': {
+      const id = el.dataset.id;
+      if (S.buddy.own.includes('badge:' + id)) S.buddy = B.pickBadge(S.buddy, id);
+      else { const r = B.buyBadge(S.buddy, id); if (!r.ok) return shake(el); S.buddy = r.b; }
       persist(); return renderBuddy();
     }
     case 'room': { const r = B.buyRoom(S.buddy, el.dataset.id); if (!r.ok) return shake(el); S.buddy = r.b; persist(); return renderBuddy(); }
