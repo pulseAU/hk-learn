@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150d2b">
+  <title>Claw machine test lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%90%BC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { background: #f4f7fb; }
+    .lab { max-width: 560px; margin: 0 auto; padding: 14px 14px 60px; display: grid; gap: 12px; }
+    .lab h1 { margin: 0; font-size: 1.15rem; }
+    .lab .sub { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .labMode [data-claw="back"], .labMode [data-claw="buddy"], .labMode .clawBar h1 { display: none; }
+    .labMode .clawBar { justify-content: flex-end; }
+    .panel { background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); display: grid; gap: 12px; }
+    .panel label { display: grid; gap: 4px; font-weight: 700; font-size: 0.9rem; }
+    .panel label span { display: flex; justify-content: space-between; }
+    .panel output { color: var(--muted); font-weight: 600; }
+    .panel input[type=range] { width: 100%; }
+    .labBtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="lab">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>Claw machine test lab</h1><button class="btn soft sm" id="lang">中文</button></div>
+      <p class="sub">Unlimited tries, no profile needed. Nothing here is saved. Arrow keys and Space work on a computer.</p>
+    </div>
+    <div id="mount" class="labMode"></div>
+    <section class="panel">
+      <b>Tune the feel</b>
+      <label><span>Grip strength <output id="oGrip"></output></span>
+        <input id="grip" type="range" min="0" max="100" value="50"></label>
+      <label><span>Swing after moves <output id="oSwing"></output></span>
+        <input id="swing" type="range" min="0" max="100" value="40"></label>
+      <label><span>Claw lowering speed <output id="oSpd"></output></span>
+        <input id="spd" type="range" min="50" max="200" value="100"></label>
+      <div class="labBtns">
+        <button class="btn soft sm" id="reset">Reset machine</button>
+        <button class="btn soft sm" id="defaults">Default settings</button>
+      </div>
+    </section>
+  </div>
+  <script type="module">
+    import { mountClaw } from './js/claw/index.js';
+    import { CLOSE, SWING, TUNE } from './js/claw/sim.js';
+    import * as B from './js/buddy.js';
+    import * as Pets from './js/pets.js';
+    import { setLang, getLang } from './js/i18n.js';
+    setLang('en');
+
+    document.body.insertAdjacentHTML('afterbegin', `<div style="position:absolute;width:0;height:0;overflow:hidden">${Pets.petDefs()}</div>`);
+    const base = { CLOSE: { ...CLOSE }, SWING: { ...SWING } };
+    // The lab keeps its own buddy in memory with plenty of coins, so tries never run out.
+    let buddy = { ...B.newBuddy(), coins: 9999, clawFree: 0 };
+    let ctl = null;
+    const $ = (id) => document.getElementById(id);
+
+    async function start() {
+      if (ctl) { ctl.dispose(); ctl = null; }
+      buddy = { ...B.newBuddy(), coins: 9999, clawFree: 0 };
+      ctl = await mountClaw($('mount'), {
+        CI: Pets.coinIcon(),
+        welcome: false,
+        getBuddy: () => buddy,
+        setBuddy: (b) => { buddy = b; },
+        onHome: () => {},
+        onBuddy: () => {},
+      });
+    }
+
+    // Grip: low values give a weak, slippery grip, high values a firm one.
+    function apply() {
+      const g = Number($('grip').value) / 100, s = Number($('swing').value) / 100, sp = Number($('spd').value) / 100;
+      CLOSE.base = 0.34 - g * 0.24;          // 0.34 (weak) to 0.10 (firm)
+      CLOSE.weak = 0.8 - g * 0.7;             // the random weak grip shrinks as it gets firmer
+      SWING.kick = 0.02 + s * 0.5;            // how far the claw rocks after a move
+      SWING.damp = 1.3 - s * 0.7;             // and how long it takes to settle
+      TUNE.drop = sp;
+      $('oGrip').textContent = g < 0.25 ? 'slippery' : g < 0.6 ? 'normal' : g < 0.85 ? 'firm' : 'very firm';
+      $('oSwing').textContent = s < 0.2 ? 'barely' : s < 0.6 ? 'normal' : 'wobbly';
+      $('oSpd').textContent = Math.round(sp * 100) + '%';
+    }
+    for (const id of ['grip', 'swing', 'spd']) $(id).addEventListener('input', apply);
+    $('reset').addEventListener('click', start);
+    $('lang').addEventListener('click', () => { setLang(getLang() === 'en' ? 'zh' : 'en'); $('lang').textContent = getLang() === 'en' ? '中文' : 'English'; start(); });
+    $('defaults').addEventListener('click', () => {
+      Object.assign(CLOSE, base.CLOSE); Object.assign(SWING, base.SWING); TUNE.drop = 1;
+      $('grip').value = 50; $('swing').value = 40; $('spd').value = 100; apply();
+      Object.assign(CLOSE, base.CLOSE); Object.assign(SWING, base.SWING);
+      $('oGrip').textContent = 'default'; $('oSwing').textContent = 'default'; $('oSpd').textContent = '100%';
+    });
+    $('oGrip').textContent = 'default'; $('oSwing').textContent = 'default'; $('oSpd').textContent = '100%';
+    start();
+  </script>
+</body>
+</html>
