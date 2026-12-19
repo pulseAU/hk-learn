@@ -256,8 +256,8 @@ export function pegWin(b, species, variant, golden) {
   const key = toyKey(species, variant, golden);
   return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
 }
-// ---- the rainbow toss. A round is five tokens, with its own rounds each day.
-export const RAINBOW_COST = 6;
+// ---- the rainbow toss. A round is one token, with its own rounds each day.
+export const RAINBOW_COST = 1; // one throw a go
 export const RAINBOW_DAILY = Infinity; // no daily limit on rounds
 export function rainbowToday(b, today = dayKey()) {
   if (b.rbDay !== today) return { day: today, used: 0 };

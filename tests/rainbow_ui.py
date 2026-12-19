@@ -48,9 +48,9 @@ try:
         pg.screenshot(path=f'{shots}/02-aiming.png')
         pg.mouse.move(cx, cy + 5, steps=4); pg.mouse.up()   # let go with hardly any pull
         check(pg.evaluate('__rainbow.S.phase') == 'aiming', 'a tiny pull cancels the throw')
-        for i in range(5):
+        for i in range(1):
             pg.wait_for_function("__rainbow.S.phase === 'aiming'", timeout=30000)
-            check(pg.evaluate('__rainbow.S.tokens') == 5 - i, f'token count before throw {i + 1}')
+            check(pg.evaluate('__rainbow.S.tokens') == 1 - i, f'token count before throw {i + 1}')
             g = pg.evaluate('__rainbow.guide.sim.final')
             pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx, cy + 90, steps=5); pg.mouse.up()
             check(pg.evaluate('__rainbow.S.phase') == 'flying', 'letting go throws the token')
