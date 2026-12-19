@@ -105,6 +105,10 @@ try:
         # the parents page
         pg.goto(URL + '#report'); pg.wait_for_selector('.weekCard')
         check('1' in pg.inner_text('.weekCard .wkLine'), 'the weekly card counts the rounds')
+        check(pg.query_selector('.glanceCard .gl') is not None and len(pg.query_selector_all('details.repMore[open]')) == 0, 'the report opens with three numbers and long sections are closed')
+        check(pg.evaluate("document.documentElement.scrollHeight") < 3300, 'the report is short on a phone')
+        pg.click('details[data-more="skills"] > summary'); check(pg.is_visible('details.stage[open] .rskill >> nth=0'), 'opening the skill list shows skills')
+        pg.click('details[data-more="skills"] > summary')
         check(pg.query_selector('.planCard') is not None and 'HK$78' in pg.inner_text('.planCard') and pg.query_selector('.planCard button, .planCard a[href]') is None, 'a plan preview with no buy button')
         pg.wait_for_timeout(1500); pg.screenshot(path=f'{shots}/parents.png', full_page=True)
 

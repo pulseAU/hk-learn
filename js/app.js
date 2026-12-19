@@ -1640,6 +1640,23 @@ function planCard() {
   </section>`;
 }
 
+// Three numbers a parent can read in a few seconds, before anything else.
+function glanceCard(pl) {
+  const week = Mi.weekSummary(S.log || {}, todayKey());
+  const skills = SUBJECTS[S.subject].skills;
+  const strong = skills.filter((x) => status(S.stats[x.id]) === 'strong').length;
+  const weak = focusSkills(S.subject, S.stats, 2);
+  const tile = (v, l) => `<div class="gl"><b>${v}</b><span>${l}</span></div>`;
+  return `<section class="card glanceCard">
+    <div class="glanceRow">
+      ${tile(pl ? esc(gradeName(pl.level)) : '–', label('現時程度', 'Working level'))}
+      ${tile(`${week.active}/7`, label('今週練習日數', 'Days practised this week'))}
+      ${tile(`${strong}`, label('已掌握技能', 'Skills mastered'))}
+    </div>
+    ${weak.length ? `<p class="glanceFocus">${label('建議重點', 'Focus next')} <b>${weak.map((x) => esc(L(x.name))).join('、')}</b></p>` : ''}
+  </section>`;
+}
+
 function renderReport() {
   const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
   const slips = recurringSlips(S.stats).filter(({ skillId, tag }) => SKILL_BY_ID[skillId]?.subject === S.subject && TAGS[tag]);
@@ -1693,32 +1710,40 @@ function renderReport() {
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
         ${framed ? '' : `<button class="btn soft sm noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
     </section>
+    ${glanceCard(pl)}
     ${weeklyCard()}
     ${subjectTabs()}
     ${evidenceCard(S.subject, reportGrade, S.stats)}
     ${latest ? assessmentSummary(latest) : ''}
-    <section class="card">
-      <h2>${label('程度測試摘要', 'Placement summary')}</h2>
+    <details class="card repMore" data-more="placement">
+      <summary>${label('程度測試摘要', 'Placement summary')}${pl ? `<small>${esc(gradeName(pl.level))}</small>` : ''}</summary>
       ${levelBlock}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>${esc(t('slips'))}</h2>
+    <details class="card repMore" data-more="slips">
+      <summary>${esc(t('slips'))}${slips.length ? `<small>${slips.length}</small>` : ''}</summary>
       ${slips.length ? `<ul class="plain">${slips.map((x) => `<li><b>${esc(L(SKILL_BY_ID[x.skillId].name))}</b><br>${esc(childName())}${getLang() === 'zh' ? '' : ' '}${esc(L(TAGS[x.tag]))} <small class="muted">(${esc(t('slipTimes', x.n))})</small></li>`).join('')}</ul>` : `<p class="muted">${esc(t('slipsEmpty'))}</p>`}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>⏱ ${esc(t('speedTitle'))}</h2>
+    <details class="card repMore" data-more="speed">
+      <summary>⏱ ${esc(t('speedTitle'))}</summary>
       <p class="muted">${esc(t('speedSub'))}</p>
       ${speedBlock}
-    </section>
+    </details>
 
-    <section class="card reportSkills"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
+    <details class="card repMore reportSkills" data-more="skills">
+      <summary>${esc(t('skillsByArea'))}</summary>${rows}
+    </details>
 
     ${planCard()}
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
     <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
+
+// Closed sections still print. They open for the printer and close again afterwards.
+let reopened = [];
+window.addEventListener('beforeprint', () => { reopened = [...document.querySelectorAll('details.repMore:not([open])')]; reopened.forEach((d) => d.setAttribute('open', '')); });
+window.addEventListener('afterprint', () => { reopened.forEach((d) => d.removeAttribute('open')); reopened = []; });
 
 // ---------------------------------------------------------------- events
 
