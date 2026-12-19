@@ -385,7 +385,7 @@ function topNav() {
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const items = [
-    ['home', 'home', '🏠', '主頁', 'Home'],
+    ['home', 'home', '📚', '學習', 'Learning'],
     ['go-play', 'play', '🎮', '遊樂場', 'Play'],
     ['assessments', 'assessments', '📝', '評估', 'Assessments'],
     ['report', 'report', '📊', '家長', 'Parents'],
