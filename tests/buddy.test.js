@@ -128,9 +128,10 @@ check(B.normalise(undefined).stage === 0 && B.normalise({ coins: 5 }).coins === 
 {
   let b = { ...B.newBuddy(), coins: 500, clawFree: 0 };
   let tries = 0;
-  for (let i = 0; i < 30; i++) { const r = B.clawTry(b, '2026-12-18'); if (!r.ok) { check(r.reason === 'limit', 'the daily limit is the reason'); break; } b = r.b; tries++; }
-  check(tries === B.CLAW_DAILY, `a child gets ${B.CLAW_DAILY} tries a day, got ${tries}`);
-  check(B.clawTriesLeft(b, '2026-12-18') === 0 && B.clawTriesLeft(b, '2026-12-19') === B.CLAW_DAILY, 'tries come back tomorrow');
+  b = { ...b, coins: 500 };
+  for (let i = 0; i < 30; i++) { const r = B.clawTry(b, '2026-12-18'); if (!r.ok) { check(false, `no daily limit, but stopped because ${r.reason}`); break; } b = r.b; tries++; }
+  check(tries === 30, `there is no daily limit on tries, got ${tries}`);
+  check(B.clawTriesLeft(b, '2026-12-18') === Infinity, 'the machine never runs out of tries');
   const w = B.clawWin(b, 'unicorn', 0, false, 12, '2026-12-18');
   check(B.clawToday(w.b, '2026-12-18').taken.includes(12) && B.clawToday(w.b, '2026-12-19').taken.length === 0, 'a won toy stays out today only');
   const v = (sp, g) => B.clawWin(b, sp, 0, g, 1, '2026-12-18').value;

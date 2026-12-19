@@ -187,7 +187,7 @@ export const TOY_VALUE = 8;
 export const GOLD_VALUE = 40;
 export const GOLD_CHANCE = 0.1;
 // Tries per day. The machine is restocked each morning, and a plush that has been won stays out until then.
-export const CLAW_DAILY = 10;
+export const CLAW_DAILY = Infinity;   // no daily limit on tries
 export const SPECIES_IDS = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn'];
 export const toyKey = (species, variant, golden) => (golden ? `gold:${species}` : `${species}:${variant}`);
 
@@ -218,7 +218,7 @@ export function clawWin(b, species, variant, golden, stockId, today = dayKey()) 
 }
 // ---- the spin-and-grab machine. Same toys and same rarity, its own tries each day.
 export const PEG_COST = 6;
-export const PEG_DAILY = 10;
+export const PEG_DAILY = Infinity;    // no daily limit on tries
 export function pegToday(b, today = dayKey()) {
   if (b.pegDay !== today) return { day: today, used: 0 };
   return { day: today, used: b.pegUsed || 0 };
@@ -239,7 +239,7 @@ export function pegWin(b, species, variant, golden) {
 }
 // ---- the rainbow toss. A round is five tokens, with its own rounds each day.
 export const RAINBOW_COST = 6;
-export const RAINBOW_DAILY = 6;
+export const RAINBOW_DAILY = Infinity; // no daily limit on rounds
 export function rainbowToday(b, today = dayKey()) {
   if (b.rbDay !== today) return { day: today, used: 0 };
   return { day: today, used: b.rbUsed || 0 };

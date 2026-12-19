@@ -91,7 +91,7 @@ export async function mountPeg(root, api) {
   let game = null;
 
   const triesLeft = () => (daily ? B.pegTriesLeft(api.getBuddy(), today) : Infinity);
-  const triesNote = () => (daily ? `<p class="tiny muted">${t('triesLeft', triesLeft(), B.PEG_DAILY)}</p>` : '');
+  const triesNote = () => (daily && Number.isFinite(B.PEG_DAILY) ? `<p class="tiny muted">${t('triesLeft', triesLeft(), B.PEG_DAILY)}</p>` : '');
   const canPlayNow = () => { const b = api.getBuddy(); return triesLeft() > 0 && (b.pegFree > 0 || b.coins >= B.PEG_COST); };
   const costLabel = () => (api.getBuddy().pegFree > 0 ? t('insertFree') : t('insert', B.PEG_COST));
   const updateCoins = () => { const e = $('#pegCoins'); if (e) e.innerHTML = `${api.CI} ${api.getBuddy().coins}`; };

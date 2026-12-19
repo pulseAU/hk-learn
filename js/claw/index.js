@@ -136,7 +136,7 @@ export async function mountClaw(root, api) {
   // ---- screens over the canvas -------------------------------------------------------------------------------
   const coinsNow = () => api.getBuddy().coins;
   const triesLeft = () => (daily ? B.clawTriesLeft(api.getBuddy(), today) : Infinity);
-  const triesNote = () => (daily ? `<p class="tiny muted">${t('triesLeft', triesLeft(), B.CLAW_DAILY)}</p>` : '');
+  const triesNote = () => (daily && Number.isFinite(B.CLAW_DAILY) ? `<p class="tiny muted">${t('triesLeft', triesLeft(), B.CLAW_DAILY)}</p>` : '');
   const canPlayNow = () => { const b = api.getBuddy(); return triesLeft() > 0 && (b.clawFree > 0 || b.coins >= B.CLAW_COST) && !(stock && sim.prizes.every((p) => p.collected)); };
   const costLabel = () => (api.getBuddy().clawFree > 0 ? t('insertFree') : t('insert', B.CLAW_COST));
   function showReady(extra = '') {

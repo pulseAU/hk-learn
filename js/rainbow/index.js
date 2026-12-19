@@ -100,7 +100,7 @@ export async function mountRainbow(root, api) {
 
   const roundsLeft = () => (daily ? B.rainbowRoundsLeft(api.getBuddy(), today) : Infinity);
   const canStart = () => { const b = api.getBuddy(); return roundsLeft() > 0 && (b.rbFree > 0 || b.coins >= B.RAINBOW_COST); };
-  const note = () => (daily ? `<p class="tiny muted">${t('roundsLeft', roundsLeft(), B.RAINBOW_DAILY)}</p>` : '');
+  const note = () => (daily && Number.isFinite(B.RAINBOW_DAILY) ? `<p class="tiny muted">${t('roundsLeft', roundsLeft(), B.RAINBOW_DAILY)}</p>` : '');
   const updateCoins = () => { const e = $('#rbCoins'); if (e) e.innerHTML = `${api.CI} ${api.getBuddy().coins}`; };
 
   // ---- the prize table under the board ----
