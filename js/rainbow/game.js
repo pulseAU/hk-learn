@@ -137,9 +137,9 @@ export function simulate(shot, rand = null) {
       vx *= k; vy *= k;
     }
     // the sides and the back of the table
-    if (x < 0.6) { x = 0.6; vx = Math.abs(vx) * 0.15; }
-    if (x > BOARD.w - 0.6) { x = BOARD.w - 0.6; vx = -Math.abs(vx) * 0.15; }
-    if (y < 0.6) { y = 0.6; vy = Math.abs(vy) * 0.15; }
+    if (x < 0.6) { x = 0.6; vx = Math.abs(vx) * 0.55; }
+    if (x > BOARD.w - 0.6) { x = BOARD.w - 0.6; vx = -Math.abs(vx) * 0.55; }
+    if (y < 0.6) { y = 0.6; vy = Math.abs(vy) * 0.55; }
     if (i % 4 === 3 || rest) path.push([t, x, y, h]);
   }
   return { path, land: land || { x, y, t, drop: 0 }, final: { x, y }, time: t, bounces };

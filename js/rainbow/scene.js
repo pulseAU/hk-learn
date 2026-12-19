@@ -236,55 +236,48 @@ export function createScene(canvas) {
   const spot = makeRing('#ffffff');
 
   // ---- the aiming guide ----
-  const dotGeo = new THREE.SphereGeometry(0.32, 10, 8);
-  const ARC_N = 46;
-  const arc = new THREE.InstancedMesh(dotGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }), ARC_N);
-  arc.frustumCulled = false;
-  arc.count = 0;
+  // the line that traces the throw through the air
+  const lineMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false });
+  const arc = new THREE.Mesh(new THREE.BufferGeometry(), lineMat);
+  arc.frustumCulled = false; arc.visible = false;
   scene.add(arc);
   const guideRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 56), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide }));
   guideRing.rotation.x = -Math.PI / 2; guideRing.visible = false;
   const guideFill = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.3, depthWrite: false }));
   guideFill.rotation.x = -Math.PI / 2; guideFill.visible = false;
   scene.add(guideRing, guideFill);
-  // a thin pin standing on the spot, so it can be seen from far away
-  const guidePin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false }));
-  const guideBall = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-  guidePin.visible = guideBall.visible = false;
-  scene.add(guidePin, guideBall);
   const guideDot = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: '#111111', transparent: true, opacity: 0.8, depthWrite: false }));
   guideDot.rotation.x = -Math.PI / 2; guideDot.visible = false; scene.add(guideDot);
 
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), ps = new THREE.Vector3();
-  function placeDots(mesh, pts, n) {
-    const k = Math.min(n, pts.length);
-    for (let i = 0; i < k; i++) { ps.set(pts[i][1], pts[i][3] + GLASS_Y + 0.25, pts[i][2]); m4.compose(ps, q, sc); mesh.setMatrixAt(i, m4); }
-    mesh.count = k; mesh.instanceMatrix.needsUpdate = true;
-  }
   function sample(points, n) {
     if (points.length <= n) return points;
     const out = [];
     for (let i = 0; i < n; i++) out.push(points[Math.round((i / (n - 1)) * (points.length - 1))]);
     return out;
   }
+  function drawLine(pts) {
+    arc.geometry.dispose();
+    if (pts.length < 2) { arc.visible = false; return; }
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[1], p[3] + GLASS_Y + 0.25, p[2])));
+    arc.geometry = new THREE.TubeGeometry(curve, 64, 0.16, 6, false);
+    arc.visible = true;
+  }
 
-  // The preview shows the flight (white dots) and the spot where the token will touch down (the ring, which is as
+  // The preview shows the flight as a line, and the spot where the token will touch down (the ring, which is as
   // wide as your hand's wobble). It does not say where the token ends up. That depends on the slide, which you
   // learn by playing.
   function setGuide(sim, ringR, tone) {
-    if (!sim) { arc.count = 0; guideRing.visible = guideFill.visible = guideDot.visible = guidePin.visible = guideBall.visible = false; return; }
+    if (!sim) { arc.visible = false; guideRing.visible = guideFill.visible = guideDot.visible = false; return; }
     const landT = sim.land.t;
-    const air = sim.path.filter((p) => p[0] <= landT + 1e-6);
-    placeDots(arc, sample(air, ARC_N), ARC_N);
+    drawLine(sample(sim.path.filter((p) => p[0] <= landT + 1e-6), 24));
     const { x, y } = sim.land;
     guideRing.position.set(x, GLASS_Y + 0.05, y);
     guideFill.position.set(x, GLASS_Y + 0.04, y);
     guideDot.position.set(x, GLASS_Y + 0.06, y);
-    guidePin.position.set(x, GLASS_Y + 2.5, y); guideBall.position.set(x, GLASS_Y + 5.2, y);
-    guidePin.material.color.set(tone); guideBall.material.color.set(tone);
+    lineMat.color.set(tone);
     guideRing.scale.setScalar(ringR); guideFill.scale.setScalar(ringR);
     guideRing.material.color.set(tone); guideFill.material.color.set(tone);
-    guideRing.visible = guideFill.visible = guideDot.visible = guidePin.visible = guideBall.visible = true;
+    guideRing.visible = guideFill.visible = guideDot.visible = true;
   }
 
   // ---- showing the tokens ----

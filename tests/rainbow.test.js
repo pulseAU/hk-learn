@@ -28,14 +28,15 @@ assert.equal(judge(c0.x + CIRCLE_R - COIN_R, c0.y).zone, 'line');
 assert(START.y > BOARD.h + 15, 'you stand well back from the board');
 const mk = (v, elev = ELEV_DEFAULT, yaw = 0) => simulate({ yaw, elev, v });
 assert(mk(150).land.y > mk(200).land.y, 'a harder throw lands further away');
-assert(mk(200).final.y < mk(200).land.y, 'the token slides on after it lands');
+assert(mk(150).final.y < mk(150).land.y, 'the token slides on after it lands');
+assert(mk(200).final.y > mk(200).land.y - 1, 'a hard throw bounces off the back wall');
 assert(mk(130).land.y - mk(130).final.y > 10, 'the acrylic is slippery, so the token glides a good way');
 assert(mk(130).time > mk(130).land.t + 0.15, 'the slide takes a visible moment');
 assert.deepEqual(mk(180).final, mk(180).final, 'no randomness without a random function');
 assert(simulate({ yaw: 0.1, elev: ELEV_DEFAULT, v: 180 }).final.x > START.x, 'a positive yaw sends it to the right');
 assert(mk(180, ELEV_MAX).time > mk(180, ELEV_MIN).time, 'a high lob stays in the air longer');
-const lowSlide = mk(190, ELEV_MIN).land.y - mk(190, ELEV_MIN).final.y;
-const highSlide = mk(190, ELEV_MAX).land.y - mk(190, ELEV_MAX).final.y;
+const lowSlide = mk(125, ELEV_MIN).land.y - mk(125, ELEV_MIN).final.y;
+const highSlide = mk(125, ELEV_MAX).land.y - mk(125, ELEV_MAX).final.y;
 assert(highSlide < lowSlide, 'a high lob slides less than a flat throw');
 assert(Math.abs(powerOf(speedOf(0.4)) - 0.4) < 1e-9 && speedOf(0) === V_MIN && speedOf(1) === V_MAX);
 // the guide: aimFor finds a throw that comes to rest where you want
