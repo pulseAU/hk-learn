@@ -19,6 +19,7 @@ import {
 
 import { questionVoice, speechText } from './question-speech.js';
 import * as Mi from './mission.js';
+import * as St from './streak.js';
 
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
@@ -63,7 +64,10 @@ const pickedPet = () => (roomMembers().includes(ui.pet) ? ui.pet : 'main');
 // ---- today's mission, the streak and the weekly log
 const todayKey = () => B.dayKey();
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return B.dayKey(d); };
-const streakShown = () => Mi.streakNow(S.days, todayKey(), yesterdayKey());
+const dayKeys = () => { const d = new Date(); d.setDate(d.getDate() - 2); return { today: todayKey(), yesterday: yesterdayKey(), dayBefore: B.dayKey(d) }; };
+const bank = () => S.streakBank || (S.streakBank = St.freshBank());
+const streakShown = () => St.shown(S.days, bank(), dayKeys());
+let pendingStreak = null;
 const latestPaper = (subject) => Object.values(S.assessments || {}).filter((r) => r.subject === subject).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0] || null;
 function mission() {
   const day = todayKey();
@@ -449,7 +453,7 @@ function statusBar() {
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const streak = streakShown(), m = mission(), n = Mi.doneCount(m);
   return `<div class="statusBar noprint" role="group" aria-label="${label('我的進度', 'My progress')}">
-    <a class="sbChip ${streak ? 'hot' : ''}" href="#home" aria-label="${label(`連續練習 ${streak} 日`, `${streak} day streak`)}"><span aria-hidden="true">🔥</span><b>${streak}</b><small>${label('日連續', 'day streak')}</small></a>
+    <a class="sbChip ${streak ? 'hot' : ''}" href="#home" aria-label="${label(`連續練習 ${streak} 日`, `${streak} day streak`)}"><span aria-hidden="true">🔥</span><b>${streak}</b><small>${label('日連續', 'day streak')}</small>${bank().freezes ? `<em class="sbFreeze" aria-hidden="true">❄️${bank().freezes}</em>` : ''}</a>
     <a class="sbChip ${Mi.isComplete(m) ? 'ok' : ''}" href="#home" aria-label="${label(`今日任務 ${n}/3`, `Today's mission ${n} of 3`)}"><span aria-hidden="true">${Mi.isComplete(m) ? '✅' : '🎯'}</span><b>${n}/3</b><small>${label('任務', 'mission')}</small></a>
     <a class="sbChip cash" href="#play" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI}<b>${S.buddy.coins}</b><small>${label('獎勵屋', 'rewards')}</small></a>
   </div>`;
@@ -749,6 +753,19 @@ function renderHome() {
 }
 
 // Every skill for the subject, and the stickers. It used to sit on the Learning page.
+// The streak and its milestones. Lives on the Progress page.
+function streakCard() {
+  const n = streakShown(), bk = bank();
+  const nx = St.nextMilestone(n);
+  const earned = new Set(bk.claimed);
+  return `<section class="card streakCard">
+    <div class="streakHead"><div><h2>🔥 ${label('連續練習', 'Streak')}</h2><p class="muted">${n ? label(`已經連續 ${n} 日`, `${n} ${n === 1 ? 'day' : 'days'} in a row`) : label('今日做一輪就開始', 'Finish a round today to start one')}</p></div>
+      <div class="freezeChip" title="${esc(L(bi('凍結卡可以保住一日冇練習嘅連續日數', 'A freeze covers one missed day')))}">❄️ <b>${bk.freezes}</b><small>${label('凍結卡', 'freezes')}</small></div></div>
+    <ol class="miles">${St.MILESTONES.slice(0, 4).map((m) => `<li class="${earned.has(m.days) && n >= m.days ? 'got' : n >= m.days ? 'got' : ''}"><b>${m.days}</b><small>${label('日', 'days')}</small><span>${CI} ${m.coins}${m.freeze ? ' ❄️' : ''}</span></li>`).join('')}</ol>
+    <p class="tiny muted">${nx ? label(`再 ${nx.days - n} 日就有 ${nx.coins} 金幣`, `${nx.days - n} more ${nx.days - n === 1 ? 'day' : 'days'} for ${nx.coins} coins`) : label('你已經去到最高目標！', 'You have reached every milestone!')} ${label('隔一日冇練習都唔緊要，凍結卡會幫你保住。', 'Miss a day and a freeze keeps your streak.')}</p>
+  </section>`;
+}
+
 function renderProgress() {
   const p = S.profile;
   const subj = SUBJECTS[S.subject];
@@ -765,6 +782,7 @@ function renderProgress() {
   const map = STAGES.map((st) => stageBlock('m', st, gradesOf(st).map(mapRows).join(''))).join('');
   shell(`
     <div class="pageBack noprint"><button class="linkbtn" data-act="home">← ${label('返回學習', 'Back to Learning')}</button></div>
+    ${streakCard()}
     ${subjectTabs()}
     <section class="card">
       <h2>${esc(t('skillMap'))}</h2>
@@ -1152,9 +1170,14 @@ function award() {
 function dailyBonus() {
   const before = S.days.last;
   if (B.mood(S.buddy, before) === 'sleepy') ui.welcomeBack = true;
-  S.days = touchDay(S.days);
-  if (S.days.last === before) return 0;
-  S.buddy = B.earn(S.buddy, B.DAILY_BONUS);
+  const r = St.advance(S.days, bank(), dayKeys());
+  if (!r.newDay) return 0;
+  const c = St.claim(r.days.count, St.resetClaims(r.bank, r.days.count));
+  S.days = r.days;
+  S.streakBank = c.bank;
+  const prize = c.won.reduce((n, m) => n + m.coins, 0);
+  S.buddy = B.earn(S.buddy, B.DAILY_BONUS + prize);
+  pendingStreak = { count: r.days.count, froze: r.froze, won: c.won, prize, freezes: c.bank.freezes };
   return B.DAILY_BONUS;
 }
 
@@ -1168,7 +1191,8 @@ function finishSession() {
     const daily = dailyBonus();
     const sticker = S.stickers.length ? null : award();
     const mi = mission().level ? missionStep('weak') : null;
-    lastResult = { type: 'placement', sum, sticker, daily, mission: mi };
+    lastResult = { type: 'placement', sum, sticker, daily, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   } else {
     const sum = roundSummary(e.results);
     S.rounds++;
@@ -1180,7 +1204,8 @@ function finishSession() {
     S.log = Mi.logRound(S.log || {}, todayKey(), sum.xp);
     // A drill on today's weak skill ticks the first step. A normal round ticks the second.
     const mi = session.only ? (mission().skill === session.only ? missionStep('weak') : null) : missionStep('mix');
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi };
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   }
   persist();
   session = null;
@@ -1339,6 +1364,17 @@ function missionLine(m) {
   return `<p class="missionLine ${m.complete ? 'done' : ''}">${m.complete ? labelHtml(`🎉 今日任務完成！${CI} +${m.bonus}`, `🎉 Mission complete! ${CI} +${m.bonus}`) : label(`🎯 任務 ${m.count}/3 完成`, `🎯 Mission ${m.count} of 3 done`)}</p>`;
 }
 
+// What the streak did on the first round of the day. Shown on the result pages.
+function streakLine(r) {
+  if (!r) return '';
+  const bits = [`<p class="streakLine">🔥 ${label(`連續練習 ${r.count} 日`, `${r.count} day streak`)}</p>`];
+  if (r.froze) bits.push(`<p class="streakFroze">❄️ ${label('用咗一張凍結卡，連續日數保住咗。', 'A freeze covered the day you missed. Your streak is safe.')}</p>`);
+  for (const m of r.won) {
+    bits.push(`<div class="streakWin"><span>🏆</span><div><b>${label(`連續 ${m.days} 日！`, `${m.days} days in a row!`)}</b><small>${labelHtml(`${CI} +${m.coins} 金幣${m.freeze ? '，另加一張凍結卡 ❄️' : ''}`, `${CI} +${m.coins} coins${m.freeze ? ', plus a freeze ❄️' : ''}`)}</small></div></div>`);
+  }
+  return bits.join('');
+}
+
 function renderResult() {
   const r = lastResult;
   if (r.type === 'placement') {
@@ -1355,6 +1391,7 @@ function renderResult() {
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
         ${r.daily ? `<p class="coinline">${CI} ${esc(bt('daily'))} +${r.daily}</p>` : ''}
+        ${streakLine(r.streak)}
         ${missionLine(r.mission)}
         <div class="actions col">
           <button class="btn primary big" data-act="start-practice">${esc(t('practice'))}</button>
@@ -1381,6 +1418,7 @@ function renderResult() {
       ${r.sticker ? stickerCard(r.sticker) : ''}
       ${answerReview(r.review)}
       <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
+      ${streakLine(r.streak)}
       ${missionLine(r.mission)}
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
