@@ -22,6 +22,8 @@ export function fresh() {
     xp: 0,
     rounds: 0,
     stickers: [],
+    mission: null, // today's mission, see mission.js
+    log: {}, // day -> { rounds, xp }, about five weeks
     days: { count: 0, last: null },
     buddy: newBuddy(),
   };

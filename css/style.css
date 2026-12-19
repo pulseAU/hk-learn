@@ -1466,3 +1466,62 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .petFor { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--garden-deep); }
 .petFor .bud.sm { --px: 30px; }
 .scene.big .roomMember.picked .roomShadow { background: radial-gradient(ellipse, rgba(255, 214, 64, .95) 0%, rgba(255, 214, 64, .55) 48%, transparent 74%); height: 18px; }
+
+/* ---------------------------------------------------------------- status bar, mission, weekly card, plan preview */
+.top { flex-direction: column; align-items: stretch; }
+.statusBar { display: flex; gap: 8px; padding: 6px 12px 8px; max-width: 1100px; margin: 0 auto; }
+.sbChip { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 2px solid #dbe4fb; color: #14306b; text-decoration: none; font-size: .95rem; white-space: nowrap; }
+.sbChip b { font-weight: 800; }
+.sbChip small { font-size: .72rem; color: #5a6b94; white-space: nowrap; }
+.sbChip { min-width: 0; }
+.sbChip.hot { background: #fff4e5; border-color: #ffc46b; }
+.sbChip.ok { background: var(--garden-soft); border-color: var(--garden); }
+.sbChip.cash { background: #fff9db; border-color: #f2d36b; }
+.sbChip svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 380px) { .sbChip small { display: none; } }
+
+.mission { border: 2px solid #cfe0ff; }
+.mission.done { border-color: var(--garden); background: linear-gradient(180deg, #f4fff8, #fff); }
+.missionHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.missionHead h2 { margin: 0; }
+.missionBar { height: 10px; border-radius: 999px; background: #e7eefc; overflow: hidden; margin: 10px 0 6px; }
+.missionBar i { display: block; height: 100%; background: linear-gradient(90deg, #4cc38a, #2f9d6b); border-radius: inherit; transition: width .5s ease; }
+.missionSteps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.missionSteps li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #f5f8ff; border: 2px solid transparent; }
+.missionSteps li.now { background: #fff; border-color: #7aa7ff; box-shadow: 0 2px 10px rgba(59, 130, 246, .18); }
+.missionSteps li.done { background: #eefaf3; }
+.missionSteps li.done .mText b { text-decoration: line-through; text-decoration-color: rgba(20, 48, 107, .35); }
+.mDot { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #dbe6ff; color: #14306b; }
+.missionSteps li.done .mDot { background: var(--garden); color: #fff; }
+.mText { flex: 1 1 auto; min-width: 0; display: grid; }
+.mText small { color: #5a6b94; overflow: hidden; text-overflow: ellipsis; }
+.missionNote { margin: 10px 0 4px; }
+.missionMore { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.missionLine { font-weight: 700; color: #14306b; background: #eef4ff; border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+.missionLine.done { background: #e6f8ee; color: var(--garden-deep); }
+.missionNoteCard { background: #eef4ff; }
+.progressLink { display: grid; gap: 10px; }
+.progressLink h2, .progressLink p { margin: 0; }
+.progressLink .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pageBack { padding: 4px 2px 0; }
+.rewardNote { margin: 4px 2px 10px; color: #4a5c85; font-size: .9rem; }
+
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 999px; background: #14306b; color: #fff; font-weight: 700; box-shadow: 0 8px 24px rgba(20, 48, 107, .35); animation: toastIn .3s ease; }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .missionBar i { transition: none; } }
+
+.weekCard h2 { margin-top: 0; }
+.wkBars { display: flex; align-items: flex-end; gap: 8px; height: 84px; margin: 8px 0; }
+.wkDay { flex: 1 1 0; display: grid; justify-items: center; align-content: end; gap: 4px; height: 100%; font-size: .78rem; color: #5a6b94; }
+.wkDay i { display: block; width: 100%; max-width: 28px; border-radius: 8px 8px 4px 4px; background: #dbe4fb; }
+.wkDay.on i { background: linear-gradient(180deg, #4cc38a, #2f9d6b); }
+.wkLine { margin: 4px 0; }
+
+.planCard { position: relative; border: 2px dashed #b9c8ee; background: #fbfcff; }
+.planTag { position: absolute; top: 12px; right: 12px; padding: 2px 10px; border-radius: 999px; background: #eef4ff; color: #3a5bb0; font-size: .75rem; font-weight: 800; }
+.planCols { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.plan { padding: 12px 14px; border-radius: 14px; background: #fff; border: 2px solid #dbe4fb; }
+.plan.pro { border-color: #f2d36b; background: #fffdf2; }
+.plan h3 { margin: 0 0 6px; }
+.plan h3 small { font-weight: 600; color: #6b5a1d; margin-left: 6px; }
+.plan ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

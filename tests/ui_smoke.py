@@ -104,7 +104,7 @@ try:
 
         # Placement. Answer right for grade 4 and below, wrong above, to exercise probing.
         page.set_viewport_size({'width': 320, 'height': 568})
-        page.click('[data-act="start-placement"]')
+        page.click('[data-act="mission-go"][data-id="weak"]')
         page.wait_for_selector('.qcard')
         check_quiz_controls(page, 'unsure', 'check')
         speaker = page.locator('.quizPrompt [data-act="read-question"]')
@@ -187,6 +187,8 @@ try:
         page.screenshot(path=f'{shots}/10-home-en.png', full_page=True)
 
         # Drill a single skill by tapping its tile.
+        page.click('[data-act="go-progress"]')
+        page.wait_for_selector('details.stage[open] .tile')
         page.click('details.stage[open] .tile >> nth=0', force=True)
         page.wait_for_selector('.qcard')
         check('Skill practice' in page.inner_text('.qhead'), 'drill mode label')
@@ -206,7 +208,7 @@ try:
         k.click('[data-act="welcome-go"]')
         leave_claw(k)
         k.screenshot(path=f'{shots}/12-home-k3.png', full_page=True)
-        k.click('[data-act="start-placement"]')
+        k.click('[data-act="mission-go"][data-id="weak"]')
         k.wait_for_selector('.qcard')
         n = 0
         while True:
@@ -245,12 +247,16 @@ try:
         sc.screenshot(path=f'{shots}/20-welcome-s5.png', full_page=True)
         sc.click('[data-act="welcome-go"]')
         leave_claw(sc)
+        sc.click('[data-act="go-progress"]')
+        sc.wait_for_selector('details.stage')
         check(sc.query_selector('details.stage[data-stage="ms"][open]') is not None, 'the secondary stage should be open for an S5 child')
+        sc.click('[data-act="home"]')
+        sc.wait_for_selector('.mission')
         check(sc.query_selector('details.stage[data-stage="mp"][open]') is None, 'the primary stage should start closed for an S5 child')
         check(sc.query_selector('.floaters span') is not None, 'floating background should be present')
         sc.wait_for_timeout(1800)
         sc.screenshot(path=f'{shots}/21-home-s5.png', full_page=True)
-        sc.click('[data-act="start-placement"]')
+        sc.click('[data-act="mission-go"][data-id="weak"]')
         sc.wait_for_selector('.qcard')
         n = 0
         while True:
@@ -267,6 +273,8 @@ try:
         # Directed numbers drill, so some answers are negative and need the minus key.
         sc.click('[data-act="home"]') if sc.query_selector('[data-act="home"]') else sc.click('.brand')
         sc.wait_for_selector('.hero')
+        sc.click('[data-act="go-progress"]')
+        sc.wait_for_selector('.tile[data-id="s1-directed"]')
         sc.click('.tile[data-id="s1-directed"]')
         sc.wait_for_selector('.qcard')
         typed_neg = False
@@ -335,7 +343,7 @@ try:
             lg.wait_for_selector('.hero')
             check(lg.query_selector(f'.subj.on[data-id="{subject}"]') is not None, f'{tag}: {subject} tab should be selected')
             lg.screenshot(path=f'{shots}/{shotn}-{tag}-home.png', full_page=True)
-            lg.click('[data-act="start-placement"]')
+            lg.click('[data-act="mission-go"][data-id="weak"]')
             lg.wait_for_selector('.qcard')
             n = 0
             while True:

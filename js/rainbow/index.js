@@ -137,6 +137,7 @@ export async function mountRainbow(root, api) {
     const r = daily ? B.rainbowTry(api.getBuddy(), today) : B.rainbowTry(api.getBuddy(), `lab-${Math.random()}`);
     if (!r.ok) { showReady(); return; }
     api.setBuddy(r.b);
+    api.played?.();
     updateCoins();
     Sfx.coin();
     Object.assign(S, { tokens: ROUND_TOKENS, wins: [], earned: 0, parked: [], flight: null, round: S.round + 1 });

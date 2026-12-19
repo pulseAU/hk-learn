@@ -185,6 +185,7 @@ export async function mountPeg(root, api) {
     const r = daily ? B.pegTry(api.getBuddy(), today) : B.pegTry(api.getBuddy(), `lab-${Math.random()}`);
     if (!r.ok) { showReady(); return; }
     api.setBuddy(r.b);
+    api.played?.();
     updateCoins();
     state.played = true;
     // The machine is reloaded for every try, so a prize that was won is replaced and the order changes.
