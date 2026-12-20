@@ -143,7 +143,7 @@ button:disabled { cursor: not-allowed; }
 .qhead .meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.82rem; color: var(--muted); }
 .qhead .mode { font-weight: 800; color: var(--blue); }
 .qcard.fix { outline: 3px solid #ffd166; }
-.qtext { font-size: 1.35rem; margin-bottom: 12px; }
+.qtext { font-size: 1.35rem; margin-bottom: 12px; white-space: pre-line; }
 .vis { display: grid; place-items: center; margin: 10px 0 14px; }
 .ansbox {
   display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 64px;

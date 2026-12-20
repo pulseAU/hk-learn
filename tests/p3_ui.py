@@ -25,7 +25,7 @@ try:
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
         pg.wait_for_selector('.hero, .firstDay')
-        for sid in ['en-p3-listen', 'cn-p3-listen', 'cn-p3-order', 'en-p3-card', 'en-p3-refers']:
+        for sid in ['en-p3-listen', 'cn-p3-listen', 'cn-p3-order', 'en-p3-card', 'en-p3-refers', 'p3-digit-clues', 'p3-fraction-same', 'p3-shape-facts']:
             pg.evaluate("sid => { const b = document.createElement('button'); b.dataset.act = 'drill'; b.dataset.id = sid; b.id = 'tmpdrill'; document.getElementById('app').appendChild(b); }", sid)
             pg.click('#tmpdrill')
             pg.wait_for_selector('.quizContent[data-phase="answer"]', timeout=15000)
@@ -36,7 +36,7 @@ try:
             if sid.endswith('listen'):
                 can = pg.evaluate("typeof window.SpeechSynthesisUtterance === 'function' && !!window.speechSynthesis")
                 check(cue == can and has_passage == (not can), f'{sid} hides the script only when it can be read aloud (can={can} cue={cue} passage={has_passage})')
-            else:
+            elif sid.startswith(('en-', 'cn-')):
                 check(has_passage and not cue, f'{sid} shows its passage')
             pg.screenshot(path=f'{shots}/{sid}.png')
             pg.evaluate("window.__hk.state && 0")

@@ -28,7 +28,11 @@ for (const subject of Object.keys(SUBJECTS)) {
     const paperCount = grade <= 0 ? 10 : 18;
     const printable = assessmentQuestions(subject, grade, paperCount, 50);
     assert.equal(printable.length, paperCount, `${subject} ${grade} printable paper length`);
-    assert.deepEqual(new Set(printable.map((q) => q.skillId)), new Set(skillsOfGrade(subject, grade).map((skill) => skill.id)));
+    const gradeSkills = new Set(skillsOfGrade(subject, grade).map((skill) => skill.id));
+    const printed = new Set(printable.map((q) => q.skillId));
+    // A short printable paper covers every skill when it can, and otherwise a different spread each time.
+    if (gradeSkills.size <= paperCount) assert.deepEqual(printed, gradeSkills);
+    else { assert.equal(printed.size, paperCount); assert([...printed].every((id) => gradeSkills.has(id))); }
     for (const lang of ['zh', 'en']) {
       setLang(lang);
       const html = paperView({ subject, grade, questions: printable, rich: (value) => value, hasKey: true });

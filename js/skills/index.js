@@ -8,6 +8,7 @@ import { CHINESE_SKILLS } from './chinese.js';
 import { ENGLISH_SKILLS } from './english.js';
 import { READING_CHINESE, READING_ENGLISH } from './functional_reading.js';
 import { EARLY_CHINESE, EARLY_ENGLISH } from './early_language.js';
+import { P3_MATHS_TSA } from './maths_p3_tsa.js';
 import { P3_ENGLISH_READING, P3_ENGLISH_WORDS, P3_ENGLISH_LISTEN, P3_CHINESE } from './p3_tsa_style.js';
 import { bi } from '../util.js';
 
@@ -26,7 +27,7 @@ export const SUBJECTS = {
     name: bi('數學', 'Maths'),
     emoji: '🔢',
     grades: GRADES,
-    skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS, ...JUNIOR_SKILLS, ...SENIOR_SKILLS, ...CURRICULUM_MATHS].sort(byGrade),
+    skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS, ...JUNIOR_SKILLS, ...SENIOR_SKILLS, ...CURRICULUM_MATHS, ...P3_MATHS_TSA].sort(byGrade),
   },
   chinese: {
     id: 'chinese',
