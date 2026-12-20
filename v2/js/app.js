@@ -956,7 +956,9 @@ function drawQuestion() {
     </div>
     <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
       <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
-        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+        ${q.listenOnly && canRead && answering
+          ? `<div class="passage listenCue">${label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.')}</div>`
+          : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
           ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}

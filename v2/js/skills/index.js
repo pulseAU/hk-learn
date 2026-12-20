@@ -8,6 +8,7 @@ import { CHINESE_SKILLS } from './chinese.js';
 import { ENGLISH_SKILLS } from './english.js';
 import { READING_CHINESE, READING_ENGLISH } from './functional_reading.js';
 import { EARLY_CHINESE, EARLY_ENGLISH } from './early_language.js';
+import { P3_ENGLISH_READING, P3_ENGLISH_WORDS, P3_ENGLISH_LISTEN, P3_CHINESE } from './p3_tsa_style.js';
 import { bi } from '../util.js';
 
 // One ladder from kindergarten to the end of secondary school. K1 is -2, K2 is -1,
@@ -32,14 +33,14 @@ export const SUBJECTS = {
     name: bi('中文', 'Chinese'),
     emoji: '📖',
     grades: GRADES,
-    skills: [...CHINESE_SKILLS, ...EARLY_CHINESE, ...READING_CHINESE].sort(byGrade),
+    skills: [...CHINESE_SKILLS, ...EARLY_CHINESE, ...READING_CHINESE, ...P3_CHINESE].sort(byGrade),
   },
   english: {
     id: 'english',
     name: bi('英文', 'English'),
     emoji: '🔤',
     grades: GRADES,
-    skills: [...ENGLISH_SKILLS, ...EARLY_ENGLISH, ...READING_ENGLISH].sort(byGrade),
+    skills: [...ENGLISH_SKILLS, ...EARLY_ENGLISH, ...READING_ENGLISH, ...P3_ENGLISH_READING, ...P3_ENGLISH_WORDS, ...P3_ENGLISH_LISTEN].sort(byGrade),
   },
 };
 
