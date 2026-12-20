@@ -16,6 +16,7 @@ export const LANG_TAGS = {
   'measure-mix': bi('量詞和名詞配錯了。', 'chooses the wrong measure word for a noun.'),
   'pos-mix': bi('分不清詞類，例如名詞、動詞和形容詞。', 'mixes up word classes such as nouns, verbs and adjectives.'),
   'punctuation-mix': bi('標點符號用錯了，例如問句用了句號。', 'uses the wrong punctuation, such as a full stop after a question.'),
+  'reference-miss': bi('分不清代詞指的是哪個人或哪件東西。', 'is unsure which person or thing a word such as he, it or they points back to.'),
   'read-detail-miss': bi('沒有回到短文中找出明確寫出來的細節。', 'misses details that are written plainly in the passage.'),
   'read-inference-miss': bi('需要推想的題目，答案和短文的意思不符。', 'gives answers that do not follow from the passage when an inference is needed.'),
   'rhetoric-mix': bi('分不清不同的修辭手法，例如比喻和擬人。', 'mixes up figures of speech, such as simile and personification.'),
