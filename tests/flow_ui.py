@@ -93,9 +93,9 @@ try:
         sel = {'#play/claw': '[data-claw="insert"]', '#play/peg': '[data-peg="insert"]', '#play/rainbow': '[data-rb="start"]'}[game]
         pg.wait_for_selector(sel, timeout=20000)
         pg.click(sel)
-        pg.wait_for_selector('.toast', timeout=10000)
-        check('<svg' not in pg.inner_text('.toast'), 'no raw markup in the toast')
-        check('完成' in pg.inner_text('.toast'), f'a toast says the mission is complete, got {pg.inner_text(".toast")!r}')
+        toast = pg.wait_for_function("document.querySelector('.toast')?.innerText || false", timeout=10000).json_value()
+        check('<svg' not in toast, 'no raw markup in the toast')
+        check('完成' in toast, f'a toast says the mission is complete, got {toast!r}')
         st = pg.evaluate('window.__hk.state')
         check(st['mission']['paid'] and all(st['mission']['done'].values()), 'all three steps done and paid')
         check(st['buddy']['coins'] >= coins + 10 - 6, f'the bonus is paid, coins {coins} -> {st["buddy"]["coins"]}')
