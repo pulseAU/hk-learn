@@ -25,6 +25,7 @@ import { mountBuddyFeeding } from './buddy-feeding.js';
 
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
 import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
+import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
 import { printHead } from './print-sheet.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
@@ -426,16 +427,19 @@ window.addEventListener('pagehide', stopQuestionReading);
 // Buttons along the banner. They reuse the same actions as the buttons on the home screen.
 function topNav() {
   const page0 = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
-  const page = page0 === 'progress' ? 'home' : page0;
+  const zoneId = page0 === 'zone' ? (location.hash.split('/')[1] || 'p3') : '';
+  const page = page0 === 'progress' ? 'home' : zoneId ? `zone-${zoneId}` : page0;
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const items = [
     ['home', 'home', '📚', '學習', 'Learning'],
-    ['go-play', 'play', '🎁', '獎勵', 'Rewards'],
+    ['go-zone', 'zone-p3', ZONES.p3.icon, L(ZONES.p3.short), L(ZONES.p3.short), 'p3'],
+    ['go-zone', 'zone-s1', ZONES.s1.icon, L(ZONES.s1.short), L(ZONES.s1.short), 's1'],
     ['assessments', 'assessments', '📝', '評估', 'Assessments'],
     ['report', 'report', '📊', '家長', 'Parents'],
+    ['go-play', 'play', '🎁', '獎勵', 'Rewards'],
   ];
-  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en]) =>
-    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en, arg]) =>
+    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${arg ? ` data-id="${arg}"` : ''}${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
 }
 
 function playNav(active) {
@@ -540,6 +544,7 @@ function route() {
     case 'report': return renderReport();
     case 'assessments': return renderAssessments();
     case 'progress': return renderProgress();
+    case 'zone': return renderZone();
     case 'play': return location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderBuddy();
     default: return renderHome();
   }
@@ -1511,6 +1516,17 @@ function renderAssessments(keepScroll = false) {
   }
 }
 
+function renderZone(keepScroll = false) {
+  const id = Object.hasOwn(ZONES, location.hash.split('/')[1]) ? location.hash.split('/')[1] : 'p3';
+  const z = ZONES[id];
+  const subject = (ui.zoneSubject ||= {})[id] || S.subject;
+  const latest = S.assessments[`${subject}:${z.grade}`];
+  return shell(zoneView({
+    zone: id, subject, stats: S.stats, draft: S.assessmentDraft,
+    summary: latest ? assessmentSummary(latest) : '',
+  }), 'zonePage', keepScroll);
+}
+
 function startExam() {
   ui.guidedComplete = false;
   if (!S.assessmentDraft) {
@@ -1868,6 +1884,19 @@ app.addEventListener('click', (ev) => {
       react(bud, 'ok'); burst(bud, 8, 1, 'heart'); Sfx.tap(); return;
     }
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
+    case 'go-zone': return go(`#zone/${Object.hasOwn(ZONES, el.dataset.id) ? el.dataset.id : 'p3'}`);
+    case 'zone-subject': {
+      const zoneId = location.hash.split('/')[1];
+      (ui.zoneSubject ||= {})[Object.hasOwn(ZONES, zoneId) ? zoneId : 'p3'] = el.dataset.id;
+      return renderZone(true);
+    }
+    case 'zone-exam':
+    case 'zone-print': {
+      const zoneId = Object.hasOwn(ZONES, el.dataset.zone) ? el.dataset.zone : 'p3';
+      ui.assessmentSettings = { subject: el.dataset.subject, grade: ZONES[zoneId].grade, seed: Date.now(), hasKey: true };
+      if (act === 'zone-print') return go('#assessments/papers');
+      return startExam();
+    }
     case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw' && location.hash !== '#play/peg' && location.hash !== '#play/rainbow') return go('#play'); return;
     case 'go-buddy': return go('#play');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
