@@ -5,20 +5,21 @@
 import { bi } from '../util.js';
 import { Q, itemSkill, readSkill } from './lang.js';
 import { C, fill } from './en_util.js';
+import { S1_MORE_READING } from './s1_more.js';
 
 const mk = (rows, e) => rows.map(([s, a, w, d]) => C(s, a, w.split('|'), d, { e: bi(`這裏用 ${a}。`, e ? e(s, a) : fill(s, a)) }));
 
 // ---------------------------------------------------------------- S1
 
 const PC = [
-  ['I ___ TV when the phone rang.', 'was watching', 'watched|am watching|watch', 1], ['She ___ in the park when it started to rain.', 'was walking', 'walked|is walking|walks', 1],
-  ['What ___ you doing at eight o\'clock last night?', 'were', 'was|did|are', 1], ['They ___ football when the teacher called them.', 'were playing', 'played|are playing|play', 1],
-  ['While I ___ breakfast, my brother came in.', 'was having', 'had|am having|have', 2], ['He ___ his bike when he fell off.', 'was riding', 'rode|rides|is riding', 2],
-  ['We ___ dinner when the lights went out.', 'were having', 'had|are having|have', 2], ['It ___ heavily when we left home.', 'was raining', 'rained|is raining|rains', 2],
-  ['Tom broke his arm while he ___ basketball.', 'was playing', 'played|plays|has played', 2], ['I saw an accident while I ___ home.', 'was walking', 'walked|walk|am walking', 3],
-  ['She ___ when I came into the room.', 'was sleeping', 'slept|sleeps|is sleeping', 2], ['The children ___ in the garden at four o\'clock yesterday.', 'were playing', 'played|plays|are playing', 3],
+  ['I ___ TV when the phone rang.', 'was watching', 'watched|have been watching|am watching', 1], ['She ___ in the park when it started to rain.', 'was walking', 'walked|has been walking|walks', 1],
+  ['What ___ you doing at eight o\'clock last night?', 'were', 'was|did|are', 1], ['They ___ football when the teacher called them.', 'were playing', 'played|have been playing|play', 1],
+  ['While I ___ breakfast, my brother came in.', 'was having', 'had|have been having|have', 2], ['He ___ his bike when he fell off.', 'was riding', 'rode|has been riding|is riding', 2],
+  ['We ___ dinner when the lights went out.', 'were having', 'had|are having|have', 2], ['It ___ heavily when we left home.', 'was raining', 'rained|has been raining|rains', 2],
+  ['Tom broke his arm while he ___ basketball.', 'was playing', 'played|plays|has been playing', 2], ['I saw an accident while I ___ home.', 'was walking', 'walked|walk|am walking', 3],
+  ['She ___ when I came into the room.', 'was sleeping', 'slept|sleeps|has been sleeping', 2], ['The children ___ in the garden at four o\'clock yesterday.', 'were playing', 'played|plays|are playing', 3],
   ['I ___ not listening when the teacher gave the instructions.', 'was', 'were|did|am', 3], ['What ___ she doing when you saw her?', 'was', 'were|did|is', 2],
-  ['The phone rang while Amy ___ a shower.', 'was taking', 'took|takes|has taken', 3], ['At this time yesterday, we ___ on the beach.', 'were lying', 'lay|lie|are lying', 3],
+  ['The phone rang while Amy ___ a shower.', 'was taking', 'took|takes|has been taking', 3], ['At this time yesterday, we ___ on the beach.', 'were lying', 'lay|lie|are lying', 3],
   ['He ___ a book when the bell rang.', 'was reading', 'read|reads|has read', 1], ['My parents ___ about holidays when I walked in.', 'were talking', 'talked|talk|are talking', 2],
   ['When I opened the door, the baby ___.', 'was crying', 'cried|cries|has cried', 2], ['The students ___ quietly when the principal arrived.', 'were working', 'worked|work|are working', 3],
 ];
@@ -55,17 +56,18 @@ const s1Read = readSkill({
   hint: bi('先看問題，再到短文中找出相關的句子。', 'Read the question first, then find the matching lines in the text.'),
   passages: [
     { title: 'A New School', text: 'On the first day of Secondary 1 at his new school in Sha Tin, Jason felt nervous. His new school was much bigger than his primary school, and he did not know anybody. During the break, a boy named Kevin asked him if he wanted to join a game of table tennis. Jason had never played before, but Kevin taught him the basic rules. By the end of the day, Jason had made two new friends. On the bus home, he thought, "Maybe secondary school won\'t be so bad after all."', qs: [
-      ['How did Jason feel on the first day?', 'Nervous', 'Excited|Angry|Bored', 1], ['Who taught Jason the rules of table tennis?', 'Kevin', 'His teacher|His brother|A girl in his class', 1],
-      ['Why did Jason think secondary school "won\'t be so bad"?', 'He made new friends', 'The school was small|He won the game|The lessons were easy', 2], ['What does "nervous" mean?', 'A little afraid or worried', 'Very sleepy|Very proud|Extremely happy', 3],
+      ['How did Jason feel on the first day?', 'Nervous', 'Excited|Very angry|Very bored', 1], ['Who taught Jason the rules of table tennis?', 'Kevin', 'His teacher|His older brother|A girl in his class', 1],
+      ['Why did Jason think secondary school "won\'t be so bad"?', 'He made new friends', 'The new school turned out to be small|He won every game of table tennis|The lessons were easier than before', 2], ['What does "nervous" mean?', 'A little afraid or worried', 'Very sleepy and ready for bed|Very proud of doing something well|Extremely happy about a surprise', 3],
     ] },
     { title: 'Recycling at School', text: 'Last month, the Green Club started a recycling programme at our school in Tsuen Wan. There are now three bins in every classroom, one for paper, one for plastic and one for cans. Each Friday, club members collect the full bins and take them to the recycling centre. In the first month, the school recycled over 300 kilograms of paper, which is about the weight of two adult pandas. The principal said she was proud of everyone and hoped to double the amount by the end of the year.', qs: [
-      ['Who started the recycling programme?', 'The Green Club', 'The principal|The teachers|The recycling centre', 1], ['How many bins are in each classroom?', 'Three', 'Two|Four|One', 1],
-      ['What does the writer compare the paper to?', 'The weight of two pandas', 'The size of a classroom|A bus|The number of students', 2], ['What does the principal hope to do?', 'Recycle twice as much by the end of the year', 'Stop the programme|Buy more bins|Close the Green Club', 2],
+      ['Who started the recycling programme?', 'The Green Club', 'The school principal|A group of parents|The recycling centre', 1], ['How many bins are in each classroom?', 'Three', 'Two|Four|One', 1],
+      ['What does the writer compare the paper to?', 'The weight of two pandas', 'The size of one whole classroom|The length of a school bus|The number of students there', 2], ['What does the principal hope to do?', 'Recycle twice as much by the end of the year', 'Stop the programme when the school year is over|Buy a much bigger set of bins for every classroom|Close the Green Club and start a new one instead', 2],
     ] },
     { title: 'Learning to Cook', text: 'My grandmother lives with us, and she is the best cook I know. Last summer, I asked her to teach me how to make dumplings. At first, I was terrible at it. The dough stuck to my fingers and the dumplings fell apart in the water. Grandma just laughed and showed me again, slowly. After a week, my dumplings looked almost as good as hers. She said that cooking takes patience, not only skill. Now I make dumplings for the whole family every Sunday.', qs: [
-      ['Why did the dumplings fall apart in the beginning?', 'The writer was not skilled yet', 'The water was too hot|Grandma made them|The dough was too dry', 2], ['How did Grandma react to the writer\'s mistakes?', 'She laughed and showed the writer again', 'She became angry|She stopped teaching|She told the writer to give up', 2],
-      ['What did Grandma say about cooking?', 'It needs patience as well as skill', 'It is only for adults|It needs expensive tools|It is easy to learn', 2], ['What can we say about the writer?', 'The writer improved by practising', 'The writer dislikes cooking|The writer is afraid of Grandma|The writer never cooks now', 3],
+      ['Why did the dumplings fall apart in the beginning?', 'The writer was not skilled yet', 'The water in the pot was far too hot|Grandma had made them the day before|The dough had been left out to dry', 2], ['How did Grandma react to the writer\'s mistakes?', 'She laughed and showed the writer again', 'She became angry and left the kitchen|She stopped teaching for the whole summer|She told the writer to give up cooking', 2],
+      ['What did Grandma say about cooking?', 'It needs patience as well as skill', 'It is something only adults should try|It needs a set of expensive tools|It can be learnt in a single afternoon', 2], ['What can we say about the writer?', 'The writer improved by practising', 'The writer has always disliked cooking|The writer is rather afraid of Grandma|The writer no longer cooks at all', 3],
     ] },
+    ...S1_MORE_READING,
   ],
 });
 

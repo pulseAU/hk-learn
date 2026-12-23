@@ -5,6 +5,7 @@
 
 import { bi } from '../util.js';
 import { Q, itemSkill, readSkill } from './lang.js';
+import { moreCards, moreLetters, moreStories, moreRefers, moreMeanings, moreEnListen, moreFindWord, moreOrder, moreZhStories, moreZhListen } from './p3_more.js';
 
 // ---------------------------------------------------------------- English reading
 
@@ -152,15 +153,15 @@ const hintRead = bi('回到短文，找出有關的一句，再選答案。', 'G
 export const P3_ENGLISH_READING = [
   readSkill({
     id: 'en-p3-card', grade: 3, strand: 'en-read', tag: 'read-detail-miss', secs: 70, hint: hintRead,
-    name: bi('閱讀校內卡片', 'Read a school card'), passages: toRead(cards),
+    name: bi('閱讀校內卡片', 'Read a school card'), passages: toRead([...cards, ...moreCards]),
   }),
   readSkill({
     id: 'en-p3-letter', grade: 3, strand: 'en-read', tag: 'read-detail-miss', secs: 80, hint: hintRead,
-    name: bi('閱讀書信', 'Read a letter'), passages: toRead(letters),
+    name: bi('閱讀書信', 'Read a letter'), passages: toRead([...letters, ...moreLetters]),
   }),
   readSkill({
     id: 'en-p3-story', grade: 3, strand: 'en-read', tag: 'read-inference-miss', secs: 90, hint: hintRead,
-    name: bi('閱讀短故事', 'Read a short story'), passages: toRead(stories),
+    name: bi('閱讀短故事', 'Read a short story'), passages: toRead([...stories, ...moreStories]),
   }),
 ];
 
@@ -199,7 +200,7 @@ export const P3_ENGLISH_WORDS = [
     id: 'en-p3-refers', grade: 3, strand: 'en-read', tag: 'reference-miss', secs: 40,
     name: bi('代詞指甚麼', 'What does the word refer to?'),
     hint: bi('代詞通常指前面剛提過的人或物。', 'A word like “he” or “it” usually points back to a person or thing named just before.'),
-    items: refers.map(([text, word, answer, wrongs]) => Q(
+    items: [...refers, ...moreRefers].map(([text, word, answer, wrongs]) => Q(
       `The word “${word}” refers to ____.`, answer, wrongs, 2, { p: text, e: bi(`「${word}」在這裏指「${answer}」。`, `Here “${word}” means ${answer}.`) },
     )),
   }),
@@ -207,7 +208,7 @@ export const P3_ENGLISH_WORDS = [
     id: 'en-p3-meaning', grade: 3, strand: 'en-vocab', tag: 'synonym-mix', secs: 40,
     name: bi('根據句子猜詞義', 'Work out a word from the sentence'),
     hint: bi('看看前後的句子，會有線索。', 'Look at the other words in the sentence for a clue.'),
-    items: meanings.map(([text, word, answer, wrongs]) => Q(
+    items: [...meanings, ...moreMeanings].map(([text, word, answer, wrongs]) => Q(
       `In the sentence, the word “${word}” means ____.`, answer, wrongs, 2, { p: text, e: bi(`「${word}」的意思是「${answer}」。`, `“${word}” means ${answer}.`) },
     )),
   }),
@@ -249,7 +250,7 @@ export const P3_ENGLISH_LISTEN = [itemSkill({
   id: 'en-p3-listen', grade: 3, strand: 'en-listen', tag: 'listening-context', secs: 60,
   name: bi('聽短段落，答問題', 'Listen to a short talk and answer'),
   hint: bi('再按一次喇叭，留心時間、地點和人物。', 'Press the speaker again and listen for times, places and people.'),
-  items: enListen.flatMap(([script, qs]) => qs.map(([q, a, w]) => Q(q, a, w, 2, {
+  items: [...enListen, ...moreEnListen].flatMap(([script, qs]) => qs.map(([q, a, w]) => Q(q, a, w, 2, {
     p: script, lo: true, listen: { lang: 'en', text: `${script} ${q}` },
     e: bi(`聽力原文：${script}`, `What was said: ${script}`),
   }))),
@@ -280,7 +281,7 @@ const orderStories = [
 ];
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const orderItems = orderStories.map(([title, events, shown]) => {
+const orderItems = [...orderStories, ...moreOrder].map(([title, events, shown]) => {
   // shown[i] is which event appears as option i, so the reader sees the events out of order.
   const letterOf = (eventIndex) => LETTERS[shown.indexOf(eventIndex)];
   const right = [0, 1, 2, 3].map(letterOf);
@@ -354,7 +355,7 @@ export const P3_CHINESE = [
     id: 'cn-p3-findword', grade: 3, strand: 'cn-word', tag: 'synonym-mix', secs: 50,
     name: bi('從短文找出合適的詞語', 'Find the right word in a paragraph'),
     hint: bi('先讀題目要找的意思，再回到短文逐個詞語核對。', 'Read what meaning is wanted, then check each word in the paragraph.'),
-    items: findWord.map(([text, question, answer, wrongs]) => Q(question, answer, wrongs, 2, {
+    items: [...findWord, ...moreFindWord].map(([text, question, answer, wrongs]) => Q(question, answer, wrongs, 2, {
       p: text, e: bi(`「${answer}」最能表達這個意思。`, `“${answer}” fits this meaning best.`),
     })),
   }),
@@ -368,13 +369,13 @@ export const P3_CHINESE = [
     id: 'cn-p3-story', grade: 3, strand: 'cn-read', tag: 'read-detail-miss', secs: 90,
     name: bi('閱讀分段故事', 'Read a story in sections'),
     hint: bi('先找出題目問的那一段，再重讀。', 'Find the section the question asks about, then read it again.'),
-    passages: zhStories.map(([title, text, qs]) => ({ title, text, qs: qs.map(([q, a, w]) => [q, a, w, 2]) })),
+    passages: [...zhStories, ...moreZhStories].map(([title, text, qs]) => ({ title, text, qs: qs.map(([q, a, w]) => [q, a, w, 2]) })),
   }),
   itemSkill({
     id: 'cn-p3-listen', grade: 3, strand: 'cn-listen', tag: 'listening-context', secs: 60,
     name: bi('聆聽短文，回答問題', 'Listen to a short talk and answer'),
     hint: bi('再按一次喇叭，留心人物、時間和原因。', 'Press the speaker again and listen for people, times and reasons.'),
-    items: zhListen.flatMap(([script, qs]) => qs.map(([q, a, w]) => Q(q, a, w, 2, {
+    items: [...zhListen, ...moreZhListen].flatMap(([script, qs]) => qs.map(([q, a, w]) => Q(q, a, w, 2, {
       p: script, lo: true, listen: { lang: 'zh', text: `${script} ${q}` },
       e: bi(`聽力原文：${script}`, `What was said: ${script}`),
     }))),

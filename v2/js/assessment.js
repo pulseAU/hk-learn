@@ -6,7 +6,8 @@ export const assessmentLength = (grade) => grade <= 0
   ? { count: 15, minutes: null }
   : { count: 36, minutes: 60 };
 
-export function assessmentQuestions(subject, grade, count, seed) {
+// `listening: false` leaves out questions that must be heard, for paper and for devices that cannot read aloud.
+export function assessmentQuestions(subject, grade, count, seed, { listening = true } = {}) {
   const rng = makeRng(seed);
   const skills = rng.shuffle(skillsOfGrade(subject, grade));
   const questions = [], seen = new Set();
@@ -16,6 +17,7 @@ export function assessmentQuestions(subject, grade, count, seed) {
       // Try alternate generated questions before moving on from a small bank.
       for (let retry = 0; retry < 6; retry++) {
         const q = generate(skill, (pass + retry) % 3 + 1, rng);
+        if (!listening && q.listenOnly) break;
         const choices = q.choices?.map((choice) => JSON.stringify(choice.label)).sort();
         const key = JSON.stringify([q.text, q.passage, q.visual, choices]);
         if (seen.has(key)) continue;
