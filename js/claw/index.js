@@ -261,6 +261,7 @@ export async function mountClaw(root, api) {
     const r = daily ? B.clawTry(api.getBuddy(), today) : B.clawTry(api.getBuddy(), `lab-${Date.now()}-${Math.random()}`);
     if (!r.ok) { showReady(r.reason === 'limit' ? '' : `<p>${t('needCoins', B.CLAW_COST)}</p>`); return; }
     api.setBuddy(r.b);
+    api.played?.();
     updateCoins();
     state.played = true;
     state.phase = 'playing';

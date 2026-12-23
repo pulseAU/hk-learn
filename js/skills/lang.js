@@ -61,6 +61,7 @@ export function itemSkill({ id, grade, strand, name, ask, hint, tag, items, secs
       if (it.v) q.visual = it.v;
       if (it.p) q.passage = toBi(it.p);
       if (it.listen) q.readAloud = it.listen;
+      if (it.lo) q.listenOnly = true;
       return q;
     },
   };

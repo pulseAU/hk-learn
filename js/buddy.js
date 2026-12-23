@@ -34,6 +34,26 @@ export const HATS = [
   { id: 'crown', emoji: '👑', cost: 60, pos: 'top', name: bi('皇冠', 'Crown') },
 ];
 
+// Worn at the neck or on the back. One outfit at a time, and each pet wears its own. Hats stay a separate slot.
+export const OUTFITS = [
+  { id: 'bowtie', emoji: '🎀', cost: 15, name: bi('蝴蝶領結', 'Bow tie') },
+  { id: 'bell', emoji: '🔔', cost: 18, name: bi('鈴鐺頸圈', 'Bell collar') },
+  { id: 'bandana', emoji: '🧣', cost: 20, name: bi('藍色頭巾', 'Bandana') },
+  { id: 'medal', emoji: '🏅', cost: 30, name: bi('金牌', 'Gold medal') },
+  { id: 'lei', emoji: '🌺', cost: 35, name: bi('花環', 'Flower garland') },
+  { id: 'wings', emoji: '🪽', cost: 60, name: bi('天使翅膀', 'Angel wings') },
+];
+
+// A badge sits beside the child's name, on every page. One badge at a time.
+export const BADGES = [
+  { id: 'star', emoji: '⭐', cost: 10, name: bi('閃亮之星', 'Shining star') },
+  { id: 'rocket', emoji: '🚀', cost: 15, name: bi('火箭', 'Rocket') },
+  { id: 'book', emoji: '📚', cost: 15, name: bi('小書蟲', 'Bookworm') },
+  { id: 'hk', emoji: '🏙️', cost: 20, name: bi('香港小市民', 'Hong Kong kid') },
+  { id: 'tram', emoji: '🚋', cost: 25, name: bi('叮叮', 'Ding ding tram') },
+  { id: 'trophy', emoji: '🏆', cost: 40, name: bi('冠軍', 'Champion') },
+];
+
 export const ROOMS = [
   { id: 'meadow', cost: 0, name: bi('草地', 'Meadow'), bg: 'linear-gradient(180deg,#cfeaff 0%,#e6f7ff 55%,#b8e6a8 56%,#9ad98a 100%)', decor: ['☁️', '🌳', '🌼'] },
   { id: 'beach', cost: 30, name: bi('沙灘', 'Beach'), bg: 'linear-gradient(180deg,#bfe9ff 0%,#8fd3f5 48%,#f6e3a4 49%,#efd58a 100%)', decor: ['☀️', '🌴', '🐚'] },
@@ -47,7 +67,7 @@ export const ROOMS = [
 export const BUDDY_SPECIES = ['panda', 'fox', 'tiger', 'rabbit', 'octopus', 'unicorn', 'cat', 'dog', 'penguin', 'dragon', 'owl', 'frog'];
 export const COMPANION_COST = 30;
 
-export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, room: 'meadow', companions: [], companionMeals: {}, pets: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0, rbFree: 1, rbRounds: 0 });
+export const newBuddy = () => ({ coins: 0, power: 0, full: 60, fedAt: 0, stage: 0, own: [], hat: null, outfit: null, badge: null, room: 'meadow', companions: [], companionMeals: {}, pets: {}, toys: [], clawFree: 1, clawPlays: 0, pegFree: 1, pegPlays: 0, rbFree: 1, rbRounds: 0 });
 
 // Older records have no buddy at all, so fill in whatever is missing.
 export function normalise(b) {
@@ -60,7 +80,7 @@ export function normalise(b) {
   const pets = Object.fromEntries(companions.map((id) => {
     const p = b?.pets?.[id] || {};
     const stage = Number.isInteger(p.stage) ? Math.max(0, Math.min(STAGES.length - 1, p.stage)) : 0;
-    return [id, { stage, hat: HATS.some((h) => h.id === p.hat) ? p.hat : null, power: Number.isFinite(p.power) && p.power > 0 ? p.power : 0 }];
+    return [id, { stage, hat: HATS.some((h) => h.id === p.hat) ? p.hat : null, outfit: OUTFITS.some((o) => o.id === p.outfit) ? p.outfit : null, power: Number.isFinite(p.power) && p.power > 0 ? p.power : 0 }];
   }));
   return {
     ...newBuddy(), ...b,
@@ -69,13 +89,15 @@ export function normalise(b) {
     companions,
     companionMeals,
     pets,
+    outfit: OUTFITS.some((o) => o.id === b?.outfit) ? b.outfit : null,
+    badge: BADGES.some((x) => x.id === b?.badge) ? b.badge : null,
   };
 }
 
 // One pet's own stage, hat and power. 'main' is the pet the child picked first, the rest are room pets.
-export const newPet = () => ({ stage: 0, hat: null, power: 0 });
+export const newPet = () => ({ stage: 0, hat: null, outfit: null, power: 0 });
 export function petOf(b, member = 'main') {
-  if (member === 'main') return { stage: b.stage || 0, hat: b.hat || null, power: b.power || 0 };
+  if (member === 'main') return { stage: b.stage || 0, hat: b.hat || null, outfit: b.outfit || null, power: b.power || 0 };
   return { ...newPet(), ...(b.pets?.[member] || {}) };
 }
 const setPet = (b, member, patch) => (member === 'main' ? { ...b, ...patch } : { ...b, pets: { ...(b.pets || {}), [member]: { ...petOf(b, member), ...patch } } });
@@ -173,6 +195,34 @@ export function wear(b, id, member = 'main') {
   return setPet(b, member, { hat: petOf(b, member).hat === id ? null : id });
 }
 
+export const outfit = (id) => find(OUTFITS, id);
+export function buyOutfit(b, id, member = 'main') {
+  const o = outfit(id);
+  if (!o) return { b, ok: false, reason: 'unknown' };
+  const key = 'outfit:' + id;
+  if (b.own.includes(key)) return { b, ok: false, reason: 'owned' };
+  if (b.coins < o.cost) return { b, ok: false, reason: 'coins' };
+  return { ok: true, b: setPet({ ...b, coins: b.coins - o.cost, own: [...b.own, key] }, member, { outfit: id }) };
+}
+export function wearOutfit(b, id, member = 'main') {
+  if (id !== null && !b.own.includes('outfit:' + id)) return b;
+  return setPet(b, member, { outfit: petOf(b, member).outfit === id ? null : id });
+}
+
+export const badge = (id) => find(BADGES, id);
+export function buyBadge(b, id) {
+  const x = badge(id);
+  if (!x) return { b, ok: false, reason: 'unknown' };
+  const key = 'badge:' + id;
+  if (b.own.includes(key)) return { b, ok: false, reason: 'owned' };
+  if (b.coins < x.cost) return { b, ok: false, reason: 'coins' };
+  return { ok: true, b: { ...b, coins: b.coins - x.cost, own: [...b.own, key], badge: id } };
+}
+export function pickBadge(b, id) {
+  if (id !== null && !b.own.includes('badge:' + id)) return b;
+  return { ...b, badge: b.badge === id ? null : id };
+}
+
 export function buyRoom(b, id) {
   const r = find(ROOMS, id);
   if (!r) return { b, ok: false, reason: 'unknown' };
@@ -256,8 +306,8 @@ export function pegWin(b, species, variant, golden) {
   const key = toyKey(species, variant, golden);
   return { b: { ...b, coins: b.coins + value, toys: [...b.toys, key] }, value, isNew: !b.toys.includes(key) };
 }
-// ---- the rainbow toss. A round is five tokens, with its own rounds each day.
-export const RAINBOW_COST = 6;
+// ---- the rainbow toss. A round is one token, with its own rounds each day.
+export const RAINBOW_COST = 1; // one throw a go
 export const RAINBOW_DAILY = Infinity; // no daily limit on rounds
 export function rainbowToday(b, today = dayKey()) {
   if (b.rbDay !== today) return { day: today, used: 0 };

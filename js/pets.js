@@ -420,9 +420,36 @@ export const hatIcon = (id) => {
   return `<svg class="hatIcon" viewBox="${view}" aria-hidden="true">${body}</svg>`;
 };
 
+// ---- outfits, worn at the neck and back. Drawn in the pet's own coordinates, centred on x = 100 -----------
+
+const OUTFIT_ART = {
+  bowtie: (y, w) => ({ front: `<g transform="translate(100 ${y + 8}) scale(${w / 30})"><path d="M0,0 L-24,-12 L-24,12Z" fill="url(#pgRed)" stroke="#7c1020" stroke-width="1.3" stroke-linejoin="round"/><path d="M0,0 L24,-12 L24,12Z" fill="url(#pgRed)" stroke="#7c1020" stroke-width="1.3" stroke-linejoin="round"/><rect x="-5.5" y="-7" width="11" height="14" rx="3.5" fill="#a31b1b" stroke="#7c1020" stroke-width="1.2"/></g>` }),
+  bell: (y, w) => ({ front: `<path d="M${100 - w},${y - 1} Q100,${y + 15} ${100 + w},${y - 1}" fill="none" stroke="#d94a4a" stroke-width="7" stroke-linecap="round"/><path d="M${100 - w},${y - 1} Q100,${y + 15} ${100 + w},${y - 1}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2" stroke-linecap="round"/><circle cx="100" cy="${y + 17}" r="8" fill="url(#pgGold)" stroke="#a96f00" stroke-width="1.3"/><path d="M92.5,${y + 19} L107.5,${y + 19}" stroke="#a96f00" stroke-width="1.3"/><circle cx="100" cy="${y + 22}" r="1.8" fill="#a96f00"/>` }),
+  bandana: (y, w) => ({ front: `<path d="M${100 - w - 2},${y - 3} Q100,${y + 10} ${100 + w + 2},${y - 3} L100,${y + 38}Z" fill="#2f6fd6" stroke="#1b4690" stroke-width="1.4" stroke-linejoin="round"/>${[[-14, 6], [0, 8], [14, 6], [-6, 18], [8, 18], [1, 28]].map(([dx, dy]) => `<circle cx="${100 + dx * w / 30}" cy="${y + dy}" r="2.3" fill="#fff"/>`).join('')}` }),
+  medal: (y, w) => ({ front: `<path d="M${100 - 13},${y - 3} L100,${y + 21} L${100 + 13},${y - 3}" fill="none" stroke="#2a6fdb" stroke-width="7" stroke-linejoin="round"/><circle cx="100" cy="${y + 27}" r="11" fill="url(#pgGold)" stroke="#a96f00" stroke-width="1.5"/><path d="M100,${y + 20} l2.6,5.2 5.7,.8 -4.1,4 1,5.7 -5.2,-2.7 -5.2,2.7 1,-5.7 -4.1,-4 5.7,-.8z" fill="#fff6c8" stroke="#a96f00" stroke-width=".8"/>` }),
+  lei: (y, w) => ({ front: `<path d="M${100 - w},${y - 2} Q100,${y + 22} ${100 + w},${y - 2}" fill="none" stroke="#3f9b4b" stroke-width="3"/>${Array.from({ length: 9 }, (_, i) => { const t = i / 8, x = 100 - w + 2 * w * t, yy = y - 2 + 24 * t * (1 - t) * 2 * 0.5 * 2; const c = ['#ff7aa8', '#ffd23f', '#ff9ec4'][i % 3]; return `<g transform="translate(${x.toFixed(1)} ${yy.toFixed(1)})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-4.2" rx="2.9" ry="4.2" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="2" fill="#fff3a6"/></g>`; }).join('')}` }),
+  wings: (y, w) => {
+    const wing = (s) => `<path d="M${100 + s * (w - 2)},${y + 12} C${100 + s * (w + 40)},${y - 34} ${100 + s * (w + 62)},${y + 18} ${100 + s * (w + 26)},${y + 48} C${100 + s * (w + 12)},${y + 42} ${100 + s * (w + 2)},${y + 32} ${100 + s * (w - 2)},${y + 12}Z" fill="#eef5ff" stroke="#7d9bd1" stroke-width="1.8" stroke-linejoin="round"/><path d="M${100 + s * (w + 4)},${y + 18} C${100 + s * (w + 30)},${y - 6} ${100 + s * (w + 42)},${y + 14} ${100 + s * (w + 22)},${y + 38}" fill="none" stroke="#b4c8ea" stroke-width="2"/>`;
+    return { back: wing(-1) + wing(1), front: '' };
+  },
+};
+
+// An outfit on its own, for the shop card.
+export const outfitIcon = (id) => {
+  const f = OUTFIT_ART[id];
+  if (!f) return '';
+  const a = f(0, 30);
+  const view = id === 'wings' ? '-102 -40 204 100' : id === 'medal' ? '-30 -12 60 54' : id === 'bandana' ? '-44 -14 88 58' : '-44 -16 88 54';
+  return `<svg class="hatIcon outfitIcon" viewBox="${view}" aria-hidden="true"><g transform="translate(-100 0)">${a.back || ''}${a.front || ''}</g></svg>`;
+};
+
 // ---- clothes that come with growing up ---------------------------------------------------------------------
 
-const stageGear = (stage, neck) => {
+const stageGear = (stage, neck, outfit = null) => {
+  if (outfit && OUTFIT_ART[outfit]) {
+    const o = OUTFIT_ART[outfit](neck.y, neck.w / 2);
+    return { back: o.back || '', front: o.front || '' };
+  }
   if (!stage) return { back: '', front: '' };
   const y = neck.y, w = neck.w / 2;
   const scarf = `<path d="M${100 - w},${y - 2} Q100,${y + 14} ${100 + w},${y - 2} L${100 + w - 4},${y + 8} Q100,${y + 22} ${100 - w + 4},${y + 8}Z" fill="url(#pgRed)" stroke="#7c1020" stroke-width="1.2"/>
@@ -438,13 +465,13 @@ let portraitId = 0;
 
 /**
  * @param {string} id species id
- * @param {{hat?: string|null, stage?: number, state?: string, delay?: number}} o
+ * @param {{hat?: string|null, outfit?: string|null, stage?: number, state?: string, delay?: number}} o
  */
 export function petSvg(id, o = {}) {
   const a = ANIMALS[id] || ANIMALS.panda;
   const stage = o.stage || 0;
   const h = a.head;
-  const gear = stageGear(stage, h.neck);
+  const gear = stageGear(stage, h.neck, o.outfit);
   const key = `pet-${++portraitId}`;
   let hat = '';
   if (o.hat && HAT_ART[o.hat]) {

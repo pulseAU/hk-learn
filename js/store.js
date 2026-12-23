@@ -3,10 +3,13 @@
 // and hklearn.profiles remembers which one is active.
 
 import { newBuddy, normalise } from './buddy.js';
+import { freshBank } from './streak.js';
 
-const LEGACY = 'hklearn.v1'; // the single profile record from before profiles existed
-const META = 'hklearn.profiles';
-const dataKey = (id) => `hklearn.p.${id}`;
+// A preview copy served from a /v2/ folder keeps its own profiles, so it never touches the live site's data.
+const NS = typeof location !== 'undefined' && /\/v2\//.test(location.pathname) ? 'hklearn2' : 'hklearn';
+const LEGACY = `${NS}.v1`; // the single profile record from before profiles existed
+const META = `${NS}.profiles`;
+const dataKey = (id) => `${NS}.p.${id}`;
 
 export function fresh() {
   return {
@@ -22,7 +25,10 @@ export function fresh() {
     xp: 0,
     rounds: 0,
     stickers: [],
+    mission: null, // today's mission, see mission.js
+    log: {}, // day -> { rounds, xp }, about five weeks
     days: { count: 0, last: null },
+    streakBank: freshBank(), // freezes and which milestones are paid, see streak.js
     buddy: newBuddy(),
   };
 }

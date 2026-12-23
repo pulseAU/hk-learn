@@ -8,6 +8,9 @@ import { CHINESE_SKILLS } from './chinese.js';
 import { ENGLISH_SKILLS } from './english.js';
 import { READING_CHINESE, READING_ENGLISH } from './functional_reading.js';
 import { EARLY_CHINESE, EARLY_ENGLISH } from './early_language.js';
+import { S1_MORE_ENGLISH, S1_MORE_CHINESE } from './s1_more.js';
+import { P3_MATHS_TSA } from './maths_p3_tsa.js';
+import { P3_ENGLISH_READING, P3_ENGLISH_WORDS, P3_ENGLISH_LISTEN, P3_CHINESE } from './p3_tsa_style.js';
 import { bi } from '../util.js';
 
 // One ladder from kindergarten to the end of secondary school. K1 is -2, K2 is -1,
@@ -25,21 +28,21 @@ export const SUBJECTS = {
     name: bi('數學', 'Maths'),
     emoji: '🔢',
     grades: GRADES,
-    skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS, ...JUNIOR_SKILLS, ...SENIOR_SKILLS, ...CURRICULUM_MATHS].sort(byGrade),
+    skills: [...K_SKILLS, ...MATHS_SKILLS, ...MORE_SKILLS, ...JUNIOR_SKILLS, ...SENIOR_SKILLS, ...CURRICULUM_MATHS, ...P3_MATHS_TSA].sort(byGrade),
   },
   chinese: {
     id: 'chinese',
     name: bi('中文', 'Chinese'),
     emoji: '📖',
     grades: GRADES,
-    skills: [...CHINESE_SKILLS, ...EARLY_CHINESE, ...READING_CHINESE].sort(byGrade),
+    skills: [...CHINESE_SKILLS, ...EARLY_CHINESE, ...READING_CHINESE, ...P3_CHINESE, ...S1_MORE_CHINESE].sort(byGrade),
   },
   english: {
     id: 'english',
     name: bi('英文', 'English'),
     emoji: '🔤',
     grades: GRADES,
-    skills: [...ENGLISH_SKILLS, ...EARLY_ENGLISH, ...READING_ENGLISH].sort(byGrade),
+    skills: [...ENGLISH_SKILLS, ...EARLY_ENGLISH, ...READING_ENGLISH, ...P3_ENGLISH_READING, ...P3_ENGLISH_WORDS, ...P3_ENGLISH_LISTEN, ...S1_MORE_ENGLISH].sort(byGrade),
   },
 };
 

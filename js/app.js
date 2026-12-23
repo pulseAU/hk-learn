@@ -18,11 +18,14 @@ import {
 } from './engine.js';
 
 import { questionVoice, speechText } from './question-speech.js';
+import * as Mi from './mission.js';
+import * as St from './streak.js';
 
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
 import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
+import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
 import { printHead } from './print-sheet.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
@@ -46,19 +49,59 @@ const buddy = (a, extra = '', opts = {}) => {
   const idx = Math.max(0, AVATARS.indexOf(a));
   const state = opts.sleepy ? 'sleepy' : opts.state || 'idle';
   const cls = `bud ${extra}${stage >= 2 ? ' aura' + (stage - 1) : ''}`;
-  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
+  return `<span class="${cls}" style="--s:${opts.stage === undefined ? 1 : B.STAGES[stage].scale}" aria-hidden="true">${Pets.petSvg(speciesOf(a), { hat: opts.hat, outfit: opts.outfit, stage, state, delay: -(idx * 1.3) })}${opts.sleepy ? '<i class="zzzz"><b>z</b><b>z</b><b>Z</b></i>' : ''}</span>`;
 };
-const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
+const myBuddy = (extra = '', state) => buddy(S.profile.avatar, extra, { hat: S.buddy.hat, outfit: S.buddy.outfit, stage: S.buddy.stage, sleepy: B.mood(S.buddy, S.days.last) === 'sleepy', state });
 // Any pet in the room, by member id ('main' for the first pet, otherwise the species), dressed for its own stage and hat.
 const memberSpecies = (member) => (member === 'main' ? speciesOf(S.profile.avatar) : member);
 const petArt = (member, extra = '', state) => {
   const p = B.petOf(S.buddy, member);
   const species = memberSpecies(member);
-  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
+  return buddy(AVATARS[Pets.SPECIES.indexOf(species)], extra, { hat: p.hat, outfit: p.outfit, stage: p.stage, sleepy: member === 'main' && B.mood(S.buddy, S.days.last) === 'sleepy', state });
 };
 // Everyone who lives in the room, and which one is picked for hats and growing up.
 const roomMembers = () => ['main', ...S.buddy.companions.filter((id) => id !== speciesOf(S.profile.avatar))];
 const pickedPet = () => (roomMembers().includes(ui.pet) ? ui.pet : 'main');
+// ---- today's mission, the streak and the weekly log
+const todayKey = () => B.dayKey();
+const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return B.dayKey(d); };
+const dayKeys = () => { const d = new Date(); d.setDate(d.getDate() - 2); return { today: todayKey(), yesterday: yesterdayKey(), dayBefore: B.dayKey(d) }; };
+const bank = () => S.streakBank || (S.streakBank = St.freshBank());
+const streakShown = () => St.shown(S.days, bank(), dayKeys());
+let pendingStreak = null;
+const latestPaper = (subject) => Object.values(S.assessments || {}).filter((r) => r.subject === subject).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0] || null;
+function mission() {
+  const day = todayKey();
+  const next = Mi.ensureMission(S.mission, {
+    day, subject: S.subject, placed: !!plc(),
+    pick: () => Mi.chooseSkill({ day, skills: SUBJECTS[S.subject].skills, stats: S.stats, status, latestPaper: latestPaper(S.subject), grade: S.profile.grade }),
+  });
+  if (next !== S.mission) { S.mission = next; persist(); }
+  return S.mission;
+}
+// Ticks a step off. Pays the bonus when it was the last one. Returns what happened, or null if nothing changed.
+function missionStep(step) {
+  if (!S.profile) return null;
+  const r = Mi.finishStep(mission(), step);
+  if (!r.changed) return null;
+  S.mission = r.m;
+  if (r.bonus) S.buddy = B.earn(S.buddy, r.bonus);
+  persist();
+  return { step, bonus: r.bonus, complete: Mi.isComplete(r.m), count: Mi.doneCount(r.m) };
+}
+let toastTimer = 0;
+function missionToast(r) {
+  if (!r) return;
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.textContent = r.complete ? label(`🎉 今日任務完成！+${r.bonus} 金幣`, `🎉 Mission complete! +${r.bonus} coins`) : label(`✅ 任務完成 ${r.count}/3`, `✅ Mission step done ${r.count}/3`);
+  document.body.appendChild(el);
+  if (r.complete) confetti(40, 1.3);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 3200);
+  app.querySelector('.statusBar')?.replaceWith(Object.assign(document.createElement('div'), { innerHTML: statusBar() }).firstElementChild || '');
+}
 const CI = Pets.coinIcon();
 const FI = Pets.flameIcon();
 
@@ -73,7 +116,7 @@ const BT = {
   coins: bi('金幣', 'Coins'),
   power: bi('力量', 'Power'),
   stage: bi('階段', 'Stage'),
-  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('服飾', 'Hats'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
+  tabs: { food: bi('食物', 'Food'), companions: bi('寵物', 'Pets'), hats: bi('帽子', 'Hats'), outfits: bi('服裝', 'Outfits'), badges: bi('徽章', 'Badges'), rooms: bi('房間', 'Rooms'), grow: bi('成長', 'Grow') },
   companionsNote: bi('用練習賺到的金幣買新夥伴，牠們會和你的小夥伴一起住。', 'Use coins earned from practice to buy more pets for your room.'),
   mainBuddy: bi('主要寵物', 'Main pet'),
   roomBuddy: bi('同住夥伴', 'In your room'),
@@ -310,6 +353,7 @@ setInterval(() => {
 }, 100);
 
 const label = (zh, en) => esc(L(bi(zh, en)));
+const labelHtml = (zh, en) => L(bi(zh, en)); // only for strings that carry trusted markup such as the coin icon
 
 const soundIcon = () => Sfx.isOn()
   ? '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -382,25 +426,41 @@ window.addEventListener('pagehide', stopQuestionReading);
 
 // Buttons along the banner. They reuse the same actions as the buttons on the home screen.
 function topNav() {
-  const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  const page0 = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  const zoneId = page0 === 'zone' ? (location.hash.split('/')[1] || 'p3') : '';
+  const page = page0 === 'progress' ? 'home' : zoneId ? `zone-${zoneId}` : page0;
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const items = [
     ['home', 'home', '📚', '學習', 'Learning'],
-    ['go-play', 'play', '🎮', '遊樂場', 'Play'],
+    ['go-zone', 'zone-p3', ZONES.p3.icon, L(ZONES.p3.short), L(ZONES.p3.short), 'p3'],
+    ['go-zone', 'zone-s1', ZONES.s1.icon, L(ZONES.s1.short), L(ZONES.s1.short), 's1'],
     ['assessments', 'assessments', '📝', '評估', 'Assessments'],
     ['report', 'report', '📊', '家長', 'Parents'],
+    ['go-play', 'play', '🎁', '獎勵', 'Rewards'],
   ];
-  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en]) =>
-    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en, arg]) =>
+    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${arg ? ` data-id="${arg}"` : ''}${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
 }
 
 function playNav(active) {
-  return `<nav class="playNav" aria-label="${label('遊樂場', 'Play')}">
+  return `<nav class="playNav" aria-label="${label('獎勵', 'Rewards')}">
     <a class="btn soft" href="#play" ${active === 'pets' ? 'aria-current="page"' : ''}>${esc(bt('title'))}</a>
     <a class="btn soft" href="#play/claw" ${active === 'claw' ? 'aria-current="page"' : ''}>${esc(bt('claw'))}</a>
     <a class="btn soft" href="#play/peg" ${active === 'peg' ? 'aria-current="page"' : ''}>${esc(bt('peg'))}</a>
     <a class="btn soft" href="#play/rainbow" ${active === 'rainbow' ? 'aria-current="page"' : ''}>${esc(bt('rainbow'))}</a>
   </nav>`;
+}
+
+// Streak, today's mission and coins, on every page. Each one is a way to the next thing to do.
+function statusBar() {
+  const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
+  const streak = streakShown(), m = mission(), n = Mi.doneCount(m);
+  return `<div class="statusBar noprint" role="group" aria-label="${label('我的進度', 'My progress')}">
+    <a class="sbChip ${streak ? 'hot' : ''}" href="#home" aria-label="${label(`連續練習 ${streak} 日`, `${streak} day streak`)}"><span aria-hidden="true">🔥</span><b>${streak}</b><small>${label('日連續', 'day streak')}</small>${bank().freezes ? `<em class="sbFreeze" aria-hidden="true">❄️${bank().freezes}</em>` : ''}</a>
+    <a class="sbChip ${Mi.isComplete(m) ? 'ok' : ''}" href="#home" aria-label="${label(`今日任務 ${n}/3`, `Today's mission ${n} of 3`)}"><span aria-hidden="true">${Mi.isComplete(m) ? '✅' : '🎯'}</span><b>${n}/3</b><small>${label('任務', 'mission')}</small></a>
+    <a class="sbChip cash" href="#play" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI}<b>${S.buddy.coins}</b><small>${label('獎勵屋', 'rewards')}</small></a>
+  </div>`;
 }
 
 let roomMotion = null, roomFeeding = null;
@@ -423,6 +483,7 @@ function shell(inner, cls = '', keepScroll = false) {
         ${topNav()}
         <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
       </div>
+      ${statusBar()}
     </header>
     <main class="screen ${cls}">${inner}</main>`;
   const scene = app.querySelector('[data-buddy-room]');
@@ -482,6 +543,8 @@ function route() {
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
     case 'assessments': return renderAssessments();
+    case 'progress': return renderProgress();
+    case 'zone': return renderZone();
     case 'play': return location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderBuddy();
     default: return renderHome();
   }
@@ -505,6 +568,7 @@ async function renderClaw() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      played: () => missionToast(missionStep('play')),
       onHome: () => go(welcome ? '#home' : '#play'),
       onBuddy: () => go('#play'),
     });
@@ -531,6 +595,7 @@ async function renderPeg() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      played: () => missionToast(missionStep('play')),
       onHome: () => go('#play'),
     });
     if (pegCtl !== mine) { ctl.dispose(); return; }
@@ -556,6 +621,7 @@ async function renderRainbow() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      played: () => missionToast(missionStep('play')),
       onHome: () => go('#play'),
     });
     if (rainbowCtl !== mine) { ctl.dispose(); return; }
@@ -571,7 +637,7 @@ async function renderRainbow() {
 // Chips along the top of the home screen. One chip per child, plus a button to add another.
 function profileStrip() {
   const list = listProfiles();
-  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
+  return `<section class="kids noprint">${list.map((c) => `<button class="kid ${c.active ? 'on' : ''}" aria-pressed="${c.active}" data-act="switch-child" data-id="${esc(c.id)}">${buddy(c.avatar, 'sm')}${esc(c.name || t('friend'))}${c.active && S.buddy.badge ? `<span class="kidBadge" aria-hidden="true">${B.badge(S.buddy.badge).emoji}</span>` : ''}</button>`).join('')}<button class="kid add" data-act="add-child">${esc(t('addChild'))}</button></section>`;
 }
 
 // Saves the child in use, swaps to another, and redraws from the top.
@@ -617,13 +683,122 @@ function subjectTabs() {
   return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>`;
 }
 
+// Today's mission. Three short steps and one button for the next one.
+function missionCard() {
+  const m = mission(), n = Mi.doneCount(m), next = Mi.nextStep(m), skill = m.skill ? SKILL_BY_ID[m.skill] : null;
+  const game = Mi.gameOfDay(m.day);
+  const steps = [
+    ['weak', m.level ? label('找出我的程度', 'Find my level') : label('溫習一個弱項', 'Fix a weak spot'), m.level ? label('約 10 條題目', 'About 10 questions') : skill ? L(skill.name) : label('5 條題目', '5 questions')],
+    ['mix', label('綜合練習', 'Mixed practice'), label('6 條題目', '6 questions')],
+    ['play', label('玩一次遊戲', 'Play one game'), bt(game)],
+  ];
+  const placed = !!plc();
+  return `<section class="card mission ${next ? '' : 'done'}" aria-label="${label('今日任務', "Today's mission")}">
+    <div class="missionHead"><h2>🎯 ${label('今日任務', "Today's mission")}</h2><span class="chip">${n}/3</span></div>
+    <div class="missionBar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${n}"><i style="width:${Math.round(100 * n / 3)}%"></i></div>
+    <ol class="missionSteps">${steps.map(([id, title, sub], i) => `<li class="${m.done[id] ? 'done' : id === next ? 'now' : ''}">
+      <span class="mDot" aria-hidden="true">${m.done[id] ? '✓' : i + 1}</span>
+      <div class="mText"><b>${esc(title)}</b><small>${esc(sub)}</small></div>
+      ${id === next ? `<button class="btn primary sm" data-act="mission-go" data-id="${id}">${label('開始', 'Start')}</button>` : ''}
+    </li>`).join('')}</ol>
+    <p class="tiny muted missionNote">${next ? labelHtml(`做完三步可得 ${CI} ${Mi.MISSION_BONUS} 金幣`, `Finish all three to earn ${CI} ${Mi.MISSION_BONUS} coins`) : labelHtml(`任務完成！已得 ${CI} ${Mi.MISSION_BONUS} 金幣。明天有新任務。`, `Mission complete. You earned ${CI} ${Mi.MISSION_BONUS} coins. A new one comes tomorrow.`)}</p>
+    <div class="missionMore"><button class="btn soft sm" data-act="start-practice">${label('多練習一回', 'Practise more')}</button>${placed ? `<button class="btn soft sm" data-act="start-placement">${esc(t('retest'))}</button>` : ''}</div>
+  </section>`;
+}
+
+// True for a child who hasn't done anything yet. They get a guided first screen instead of the full page.
+const isNewChild = () => !ui.explore && !S.rounds && !Object.keys(S.placements || {}).length && !Object.keys(S.assessments || {}).length;
+
+function renderFirstDay() {
+  const p = S.profile;
+  const steps = [
+    ['🎯', label('找出我的程度', 'Find my level'), label('約 10 條題目，答錯都冇問題', 'About 10 questions, and wrong answers are fine')],
+    ['✏️', label('做一輪練習', 'Do a practice round'), label('每輪 6 條，答啱就有金幣', 'Six questions a round, with coins for right answers')],
+    ['🎁', label('玩一次遊戲', 'Play a game'), label('用金幣玩轉盤、夾公仔和掟彩虹', 'Spend coins on the claw, spin and rainbow games')],
+  ];
+  shell(`
+    ${profileStrip()}
+    <section class="card firstDay">
+      <div class="fdBuddy petwrap">${myBuddy('lg', 'happy')}</div>
+      <div class="fdBubble">${p.name ? label(`你好 ${p.name}！我係你嘅新朋友。`, `Hi ${p.name}! I'm your new buddy.`) : label('你好！我係你嘅新朋友。', "Hi! I'm your new buddy.")}<br>${label('先做個小熱身，等我知道你學到邊度。冇合格同唔合格，慢慢嚟。', "Let's start with a short warm up so I know where you are. There's no pass or fail, so take your time.")}</div>
+      ${subjectTabs()}
+      <ol class="fdSteps">${steps.map(([e, a, b], i) => `<li><span class="fdNum">${i + 1}</span><span class="fdIcon" aria-hidden="true">${e}</span><div><b>${a}</b><small>${b}</small></div></li>`).join('')}</ol>
+      <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
+      <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
+      <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+    </section>`, 'homePage firstDayPage');
+}
+
 function renderHome() {
+  if (isNewChild()) return renderFirstDay();
   const p = S.profile;
   const placed = plc();
   const subj = SUBJECTS[S.subject];
-  const owned = STICKERS.filter((s) => S.stickers.includes(s.id));
-  const nxt = nextSticker(S.stickers);
 
+  shell(`
+    ${profileStrip()}
+    <section class="hero card">
+      <div class="heroText">
+        <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
+        <p class="muted">${label('選擇科目，然後完成今日任務。', "Pick a subject, then finish today's mission.")}</p>
+      </div>
+      ${subjectTabs()}
+      <p class="learningLevel"><b>${esc(L(subj.name))}</b> <span>${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</span></p>
+    </section>
+
+    ${missionCard()}
+
+    <div class="homeOverview">
+      <section class="card homeBuddy">
+        <div class="homeBuddyHead"><h2>${esc(bt('title'))}</h2><span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></div>
+        ${sceneHtml('home')}
+        <div class="homeBuddyActions">
+          <button class="btn soft sm" data-act="go-play">${label('前往獎勵屋', 'Go to Rewards')}${B.canGrowAny(S.buddy, S.xp, roomMembers()) ? ' ✨' : ''}</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
+      <div class="statRow">
+        <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
+        <div class="stat"><b data-to="${streakShown()}">${streakShown()}</b><span>${esc(t('days'))}</span></div>
+        <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
+      </div>
+    </section>
+
+    ${Object.values(S.stats).some((x) => x?.hist?.length) ? subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject) : ''}
+
+    <section class="card progressLink">
+      <div><h2>${label('我的進度', 'My progress')}</h2><p class="muted">${label('技能地圖和貼紙', 'Skill map and stickers')}</p></div>
+      <div class="row"><button class="btn soft" data-act="go-progress">${label('查看技能地圖', 'Open the skill map')}</button><button class="btn soft" data-act="report">${label(`${subj.name.zh}家長報告`, `${subj.name.en} parent report`)}</button></div>
+    </section>
+
+    <section class="footLinks">
+      <button class="linkbtn" data-act="edit-profile">${esc(t('changeProfile'))}</button>
+      ${ui.confirmReset
+        ? `<span class="confirm">${esc(t('resetAsk'))} <button class="linkbtn danger" data-act="reset-yes">${esc(t('resetYes'))}</button> <button class="linkbtn" data-act="reset-no">${esc(t('resetNo'))}</button></span>`
+        : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
+    </section>`, 'homePage');
+}
+
+// Every skill for the subject, and the stickers. It used to sit on the Learning page.
+// The streak and its milestones. Lives on the Progress page.
+function streakCard() {
+  const n = streakShown(), bk = bank();
+  const nx = St.nextMilestone(n);
+  const earned = new Set(bk.claimed);
+  return `<section class="card streakCard">
+    <div class="streakHead"><div><h2>🔥 ${label('連續練習', 'Streak')}</h2><p class="muted">${n ? label(`已經連續 ${n} 日`, `${n} ${n === 1 ? 'day' : 'days'} in a row`) : label('今日做一輪就開始', 'Finish a round today to start one')}</p></div>
+      <div class="freezeChip" title="${esc(L(bi('凍結卡可以保住一日冇練習嘅連續日數', 'A freeze covers one missed day')))}">❄️ <b>${bk.freezes}</b><small>${label('凍結卡', 'freezes')}</small></div></div>
+    <ol class="miles">${St.MILESTONES.slice(0, 4).map((m) => `<li class="${earned.has(m.days) && n >= m.days ? 'got' : n >= m.days ? 'got' : ''}"><b>${m.days}</b><small>${label('日', 'days')}</small><span>${CI} ${m.coins}${m.freeze ? ' ❄️' : ''}</span></li>`).join('')}</ol>
+    <p class="tiny muted">${nx ? label(`再 ${nx.days - n} 日就有 ${nx.coins} 金幣`, `${nx.days - n} more ${nx.days - n === 1 ? 'day' : 'days'} for ${nx.coins} coins`) : label('你已經去到最高目標！', 'You have reached every milestone!')} ${label('隔一日冇練習都唔緊要，凍結卡會幫你保住。', 'Miss a day and a freeze keeps your streak.')}</p>
+  </section>`;
+}
+
+function renderProgress() {
+  const p = S.profile;
+  const subj = SUBJECTS[S.subject];
+  const nxt = nextSticker(S.stickers);
   const mapRows = (g) => {
     const skills = subj.skills.filter((s) => s.grade === g);
     return `<div class="gradeRow ${g === p.grade ? 'mine' : ''}">
@@ -634,64 +809,21 @@ function renderHome() {
       }).join('')}</div></div>`;
   };
   const map = STAGES.map((st) => stageBlock('m', st, gradesOf(st).map(mapRows).join(''))).join('');
-
   shell(`
-    ${profileStrip()}
-    <div class="homeOverview">
-      <section class="hero card">
-        <div class="heroText">
-          <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
-          <p class="muted">${label('選擇科目開始練習。', 'Choose a subject to start practising.')}</p>
-        </div>
-        ${subjectTabs()}
-        <p class="learningLevel"><b>${esc(L(subj.name))}</b> <span>${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</span></p>
-        <div class="ctas">
-          ${placed
-            ? `<button class="btn primary big" data-act="start-practice"><b>${esc(t('practice'))}</b><small>${esc(t('practiceSub'))}</small></button>
-               <button class="btn soft" data-act="start-placement"><b>${esc(t('retest'))}</b></button>`
-            : `<button class="btn primary big" data-act="start-placement"><b>${esc(t('findLevel'))}</b><small>${esc(t('findLevelSub'))}</small></button>
-               <button class="btn soft" data-act="start-practice"><b>${esc(t('practice'))}</b></button>`}
-        </div>
-      </section>
-      <section class="card homeBuddy">
-        <div class="homeBuddyHead"><h2>${esc(bt('title'))}</h2><span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></div>
-        ${sceneHtml('home')}
-        <div class="homeBuddyActions">
-          <button class="btn soft sm" data-act="go-play">${label('前往遊樂場', 'Go to Play')}${B.growInfo(S.buddy, S.xp).ready ? ' ✨' : ''}</button>
-        </div>
-      </section>
-    </div>
-
-    <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
-      <div class="statRow">
-        <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
-        <div class="stat"><b data-to="${S.days.count || 0}">${S.days.count || 0}</b><span>${esc(t('days'))}</span></div>
-        <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
-      </div>
-      <button class="btn soft" data-act="report">${label(`查看${subj.name.zh}進度`, `View ${subj.name.en} progress`)}</button>
-    </section>
-
-    ${subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject)}
-
+    <div class="pageBack noprint"><button class="linkbtn" data-act="home">← ${label('返回學習', 'Back to Learning')}</button></div>
+    ${streakCard()}
+    ${subjectTabs()}
     <section class="card">
       <h2>${esc(t('skillMap'))}</h2>
       <p class="muted">${esc(t('skillMapSub'))}</p>
-      <div class="legend">${['strong', 'early', 'shaky', 'gap', 'unseen'].map((s) => `<span class="lg st-${s}">${esc(statusLabel(s))}</span>`).join('')}</div>
+      <div class="legend">${['strong', 'early', 'shaky', 'gap', 'unseen'].map((x) => `<span class="lg st-${x}">${esc(statusLabel(x))}</span>`).join('')}</div>
       ${map}
     </section>
-
     <section class="card">
       <h2>${esc(t('stickers'))}</h2>
-      <div class="stickers">${STICKERS.map((s) => `<div class="sticker ${S.stickers.includes(s.id) ? 'got' : ''}" title="${esc(L(s.name))}"><span>${S.stickers.includes(s.id) ? s.emoji : '❔'}</span><small>${S.stickers.includes(s.id) ? esc(L(s.name)) : ''}</small></div>`).join('')}</div>
+      <div class="stickers">${STICKERS.map((x) => `<div class="sticker ${S.stickers.includes(x.id) ? 'got' : ''}" title="${esc(L(x.name))}"><span>${S.stickers.includes(x.id) ? x.emoji : '❔'}</span><small>${S.stickers.includes(x.id) ? esc(L(x.name)) : ''}</small></div>`).join('')}</div>
       ${nxt ? `<p class="tiny muted">${esc(t('nextSticker'))}</p>` : ''}
-    </section>
-
-    <section class="footLinks">
-      <button class="linkbtn" data-act="edit-profile">${esc(t('changeProfile'))}</button>
-      ${ui.confirmReset
-        ? `<span class="confirm">${esc(t('resetAsk'))} <button class="linkbtn danger" data-act="reset-yes">${esc(t('resetYes'))}</button> <button class="linkbtn" data-act="reset-no">${esc(t('resetNo'))}</button></span>`
-        : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
-    </section>`, 'homePage');
+    </section>`, 'progressPage');
 }
 
 // ---------------------------------------------------------------- sessions
@@ -829,7 +961,9 @@ function drawQuestion() {
     </div>
     <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
       <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
-        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+        ${q.listenOnly && canRead && answering
+          ? `<div class="passage listenCue">${label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.')}</div>`
+          : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
           ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
@@ -1067,9 +1201,14 @@ function award() {
 function dailyBonus() {
   const before = S.days.last;
   if (B.mood(S.buddy, before) === 'sleepy') ui.welcomeBack = true;
-  S.days = touchDay(S.days);
-  if (S.days.last === before) return 0;
-  S.buddy = B.earn(S.buddy, B.DAILY_BONUS);
+  const r = St.advance(S.days, bank(), dayKeys());
+  if (!r.newDay) return 0;
+  const c = St.claim(r.days.count, St.resetClaims(r.bank, r.days.count));
+  S.days = r.days;
+  S.streakBank = c.bank;
+  const prize = c.won.reduce((n, m) => n + m.coins, 0);
+  S.buddy = B.earn(S.buddy, B.DAILY_BONUS + prize);
+  pendingStreak = { count: r.days.count, froze: r.froze, won: c.won, prize, freezes: c.bank.freezes };
   return B.DAILY_BONUS;
 }
 
@@ -1079,9 +1218,12 @@ function finishSession() {
     const sum = placementSummary(e.results, S.profile.grade);
     S.placements = { ...S.placements, [S.subject]: { date: Date.now(), grade: S.profile.grade, level: sum.level, foundation: sum.foundation, byGrade: sum.byGrade } };
     S.xp += 20;
+    S.log = Mi.logRound(S.log || {}, todayKey(), 20);
     const daily = dailyBonus();
     const sticker = S.stickers.length ? null : award();
-    lastResult = { type: 'placement', sum, sticker, daily };
+    const mi = mission().level ? missionStep('weak') : null;
+    lastResult = { type: 'placement', first: !Object.keys(S.placements).filter((k) => k !== S.subject).length && !S.rounds, sum, sticker, daily, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   } else {
     const sum = roundSummary(e.results);
     S.rounds++;
@@ -1090,7 +1232,11 @@ function finishSession() {
     const prev = S.best || 0;
     const isBest = !session.only && prev > 0 && sum.xp > prev;
     if (!session.only) S.best = Math.max(prev, sum.xp);
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review };
+    S.log = Mi.logRound(S.log || {}, todayKey(), sum.xp);
+    // A drill on today's weak skill ticks the first step. A normal round ticks the second.
+    const mi = session.only ? (mission().skill === session.only ? missionStep('weak') : null) : missionStep('mix');
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi, streak: pendingStreak };
+    pendingStreak = null;
   }
   persist();
   session = null;
@@ -1152,6 +1298,22 @@ function renderBuddy(message = '', keepScroll = false) {
         ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(h.cost, b.coins >= h.cost)}
       </button>`;
     }).join('')}</div>`;
+  } else if (tab === 'outfits') {
+    body = `${forWho('dressing')}<div class="shop">${B.OUTFITS.map((o) => {
+      const own = b.own.includes('outfit:' + o.id), on = pet.outfit === o.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < o.cost ? 'cant' : ''}" data-act="outfit" data-id="${o.id}">
+        <span class="ie hat">${Pets.outfitIcon(o.id)}</span><b>${esc(L(o.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(o.cost, b.coins >= o.cost)}
+      </button>`;
+    }).join('')}</div>`;
+  } else if (tab === 'badges') {
+    body = `<p class="muted tiny">${label('徽章會顯示喺你個名隔籬。', 'Your badge shows next to your name.')}</p><div class="shop">${B.BADGES.map((x) => {
+      const own = b.own.includes('badge:' + x.id), on = b.badge === x.id;
+      return `<button class="item ${on ? 'on' : ''} ${!own && b.coins < x.cost ? 'cant' : ''}" data-act="badge" data-id="${x.id}">
+        <span class="ie badgeIc">${x.emoji}</span><b>${esc(L(x.name))}</b>
+        ${own ? `<span class="price own">${on ? esc(bt('wearing')) : esc(bt('owned'))}</span>` : price(x.cost, b.coins >= x.cost)}
+      </button>`;
+    }).join('')}</div>`;
   } else if (tab === 'rooms') {
     body = `${members.length > 1 ? `<p class="muted tiny">${esc(bt('roomShared'))}</p>` : ''}<div class="shop rooms">${B.ROOMS.map((r) => {
       const own = B.ownsRoom(b, r.id), on = b.room === r.id;
@@ -1177,6 +1339,7 @@ function renderBuddy(message = '', keepScroll = false) {
       <h1>${esc(bt('title'))}</h1>
       <span class="chip cash big">${CI} ${b.coins}</span>
     </section>
+    <p class="rewardNote">${label('在「學習」賺金幣，在這裡買食物、服飾、房間、新寵物，或玩上面的遊戲。', 'Earn coins in Learning. Spend them here on food, hats, rooms, new pets and growing up, or on the games above.')} <button class="linkbtn" data-act="home">${label('去賺金幣', 'Earn coins')}</button></p>
 
     <section class="card buddyCard">
       ${sceneHtml('big')}
@@ -1242,6 +1405,23 @@ function resultFx() {
   Sfx.streak(4);
 }
 
+// A line on the result screen when the round ticked off a mission step.
+function missionLine(m) {
+  if (!m) return '';
+  return `<p class="missionLine ${m.complete ? 'done' : ''}">${m.complete ? labelHtml(`🎉 今日任務完成！${CI} +${m.bonus}`, `🎉 Mission complete! ${CI} +${m.bonus}`) : label(`🎯 任務 ${m.count}/3 完成`, `🎯 Mission ${m.count} of 3 done`)}</p>`;
+}
+
+// What the streak did on the first round of the day. Shown on the result pages.
+function streakLine(r) {
+  if (!r) return '';
+  const bits = [`<p class="streakLine">🔥 ${label(`連續練習 ${r.count} 日`, `${r.count} day streak`)}</p>`];
+  if (r.froze) bits.push(`<p class="streakFroze">❄️ ${label('用咗一張凍結卡，連續日數保住咗。', 'A freeze covered the day you missed. Your streak is safe.')}</p>`);
+  for (const m of r.won) {
+    bits.push(`<div class="streakWin"><span>🏆</span><div><b>${label(`連續 ${m.days} 日！`, `${m.days} days in a row!`)}</b><small>${labelHtml(`${CI} +${m.coins} 金幣${m.freeze ? '，另加一張凍結卡 ❄️' : ''}`, `${CI} +${m.coins} coins${m.freeze ? ', plus a freeze ❄️' : ''}`)}</small></div></div>`);
+  }
+  return bits.join('');
+}
+
 function renderResult() {
   const r = lastResult;
   if (r.type === 'placement') {
@@ -1258,6 +1438,9 @@ function renderResult() {
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
         ${r.daily ? `<p class="coinline">${CI} ${esc(bt('daily'))} +${r.daily}</p>` : ''}
+        ${r.first ? `<p class="firstNote">${label('我而家知道由邊度開始啦。今日仲有兩步，跟住做一輪練習！', 'Now I know where to start. Two more steps today, so let’s do a practice round next.')}</p>` : ''}
+        ${streakLine(r.streak)}
+        ${missionLine(r.mission)}
         <div class="actions col">
           <button class="btn primary big" data-act="start-practice">${esc(t('practice'))}</button>
           <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
@@ -1283,6 +1466,8 @@ function renderResult() {
       ${r.sticker ? stickerCard(r.sticker) : ''}
       ${answerReview(r.review)}
       <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
+      ${streakLine(r.streak)}
+      ${missionLine(r.mission)}
       <div class="actions col">
         <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
         <button class="btn soft" data-act="go-buddy">🐾 ${esc(bt('visit'))}</button>
@@ -1319,7 +1504,7 @@ function renderAssessments(keepScroll = false) {
       return shell(assessmentNav('past') + pastPapersView(), 'assessmentPage');
     case '#assessments/papers': {
       const paper = assessmentSettings();
-      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed);
+      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed, { listening: false });
       return shell(assessmentNav('papers') + paperView({ ...paper, questions, rich }), 'assessmentPage paperPage', keepScroll);
     }
     default: {
@@ -1331,13 +1516,24 @@ function renderAssessments(keepScroll = false) {
   }
 }
 
+function renderZone(keepScroll = false) {
+  const id = Object.hasOwn(ZONES, location.hash.split('/')[1]) ? location.hash.split('/')[1] : 'p3';
+  const z = ZONES[id];
+  const subject = (ui.zoneSubject ||= {})[id] || S.subject;
+  const latest = S.assessments[`${subject}:${z.grade}`];
+  return shell(zoneView({
+    zone: id, subject, stats: S.stats, draft: S.assessmentDraft,
+    summary: latest ? assessmentSummary(latest) : '',
+  }), 'zonePage', keepScroll);
+}
+
 function startExam() {
   ui.guidedComplete = false;
   if (!S.assessmentDraft) {
     const { subject, grade } = assessmentSettings();
     const { count, minutes } = assessmentLength(grade);
     const now = Date.now();
-    const questions = assessmentQuestions(subject, grade, count, now);
+    const questions = assessmentQuestions(subject, grade, count, now, { listening: canRead });
     S.assessmentDraft = { subject, grade, questions, answers: Array(questions.length).fill(''), index: 0, deadline: minutes === null ? null : now + minutes * 60000 };
     persist();
   }
@@ -1366,7 +1562,9 @@ function renderExam() {
       <small>${d.index + 1} / ${d.questions.length}${guided ? '' : ' · ' + done + ' ' + label('已答', 'answered')}</small></div>
     <div class="quizContent" tabindex="0" role="region" aria-label="${label('評估題目', 'Assessment question')}">
       <section class="card qcard">
-        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+        ${q.listenOnly
+          ? `<div class="passage listenCue">${canRead ? label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.') : label('此裝置不能播放，請成人朗讀或略過本題。', 'This device cannot play sound. Skip this question.')}</div>`
+          : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
           ${canRead && q.readAloud ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
@@ -1457,12 +1655,48 @@ function renderExamResult() {
     <div class="card"><h2>${label('評估結果', 'Assessment results')}</h2><p class="muted">${esc(L(SUBJECTS[result.subject].name))}</p></div>
     ${assessmentSummary(result)}
     <p class="card">${guidance}</p>
+    ${gaps.length ? `<p class="card missionNoteCard">🎯 ${label('這些弱項會放進「今日任務」。', 'These weak spots feed Today’s mission.')} <button class="linkbtn" data-act="home">${label('去看今日任務', 'See today’s mission')}</button></p>` : ''}
     ${gaps.length ? `<section class="card"><h2>${label('建議複習', 'Suggested practice')}</h2><ul class="parentNext">
     ${gaps.map(([id, score]) => `<li><span><b>${esc(L(SKILL_BY_ID[id].name))}</b><small>${score.correct}/${score.total}</small></span><button class="btn soft" data-act="assessment-drill" data-id="${id}">${label('練習', 'Practise')}</button></li>`).join('')}</ul></section>` : ''}
     <div class="paperButtons noprint"><button class="btn primary" data-act="${ready ? 'practice-papers' : 'assessments'}" data-subject="${result.subject}" data-grade="${ready ? nextGrade : result.grade}">${ready ? label('下一年級試卷', 'Next-year practice paper') : label('返回評估', 'Back to assessments')}</button><button class="btn soft" data-act="report">${label('學習進度', 'Progress')}</button></div>`, 'assessmentPage');
 }
 
 // ---------------------------------------------------------------- report
+
+// The last seven days, for the parent.
+function weeklyCard() {
+  const w = Mi.weekSummary(S.log || {}, todayKey());
+  const top = Math.max(1, ...w.days.map((d) => d.rounds));
+  const names = getLang() === 'zh' ? ['日', '一', '二', '三', '四', '五', '六'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const bars = [...w.days].reverse().map((d) => {
+    const dow = new Date(`${d.key}T00:00:00`).getDay();
+    return `<div class="wkDay ${d.rounds ? 'on' : ''}" title="${esc(d.key)} · ${d.rounds}"><i style="height:${d.rounds ? Math.max(14, Math.round(60 * d.rounds / top)) : 6}px"></i><span>${names[dow]}</span></div>`;
+  }).join('');
+  const weak = focusSkills(S.subject, S.stats, 2);
+  return `<section class="card weekCard">
+    <h2>${label('這一週', 'This week')}</h2>
+    <div class="wkBars" role="img" aria-label="${label(`過去七日練習了 ${w.active} 日`, `Practised on ${w.active} of the last 7 days`)}">${bars}</div>
+    <p class="wkLine"><b>${w.active}</b> ${label('日有練習', 'of 7 days practised')} · <b>${w.rounds}</b> ${label('回', 'rounds')} · <b>${w.xp}</b> XP · 🔥 <b>${streakShown()}</b> ${label('日連續', 'day streak')}</p>
+    ${weak.length ? `<p class="muted">${label('下星期可以多練', 'Worth more practice next week')} ${weak.map((x) => `<b>${esc(L(x.name))}</b>`).join(label('、', ', '))}</p>` : ''}
+  </section>`;
+}
+
+// Three numbers a parent can read in a few seconds, before anything else.
+function glanceCard(pl) {
+  const week = Mi.weekSummary(S.log || {}, todayKey());
+  const skills = SUBJECTS[S.subject].skills;
+  const strong = skills.filter((x) => status(S.stats[x.id]) === 'strong').length;
+  const weak = focusSkills(S.subject, S.stats, 2);
+  const tile = (v, l) => `<div class="gl"><b>${v}</b><span>${l}</span></div>`;
+  return `<section class="card glanceCard">
+    <div class="glanceRow">
+      ${tile(pl ? esc(gradeName(pl.level)) : '–', label('現時程度', 'Working level'))}
+      ${tile(`${week.active}/7`, label('今週練習日數', 'Days practised this week'))}
+      ${tile(`${strong}`, label('已掌握技能', 'Skills mastered'))}
+    </div>
+    ${weak.length ? `<p class="glanceFocus">${label('建議重點', 'Focus next')} <b>${weak.map((x) => esc(L(x.name))).join('、')}</b></p>` : ''}
+  </section>`;
+}
 
 function renderReport() {
   const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
@@ -1517,30 +1751,39 @@ function renderReport() {
       <div class="rhead"><div><h1>${esc(t('reportTitle'))}</h1><p class="muted">${esc(t('reportFor', childName()))} · ${esc(L(subj.name))}${date ? ' · ' + esc(date) : ''}</p></div>
         ${framed ? '' : `<button class="btn soft sm noprint" data-act="print">🖨 ${esc(t('printIt'))}</button>`}</div>
     </section>
+    ${glanceCard(pl)}
+    ${weeklyCard()}
     ${subjectTabs()}
     ${evidenceCard(S.subject, reportGrade, S.stats)}
     ${latest ? assessmentSummary(latest) : ''}
-    <section class="card">
-      <h2>${label('程度測試摘要', 'Placement summary')}</h2>
+    <details class="card repMore" data-more="placement">
+      <summary>${label('程度測試摘要', 'Placement summary')}${pl ? `<small>${esc(gradeName(pl.level))}</small>` : ''}</summary>
       ${levelBlock}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>${esc(t('slips'))}</h2>
+    <details class="card repMore" data-more="slips">
+      <summary>${esc(t('slips'))}${slips.length ? `<small>${slips.length}</small>` : ''}</summary>
       ${slips.length ? `<ul class="plain">${slips.map((x) => `<li><b>${esc(L(SKILL_BY_ID[x.skillId].name))}</b><br>${esc(childName())}${getLang() === 'zh' ? '' : ' '}${esc(L(TAGS[x.tag]))} <small class="muted">(${esc(t('slipTimes', x.n))})</small></li>`).join('')}</ul>` : `<p class="muted">${esc(t('slipsEmpty'))}</p>`}
-    </section>
+    </details>
 
-    <section class="card">
-      <h2>⏱ ${esc(t('speedTitle'))}</h2>
+    <details class="card repMore" data-more="speed">
+      <summary>⏱ ${esc(t('speedTitle'))}</summary>
       <p class="muted">${esc(t('speedSub'))}</p>
       ${speedBlock}
-    </section>
+    </details>
 
-    <section class="card reportSkills"><h2>${esc(t('skillsByArea'))}</h2>${rows}</section>
+    <details class="card repMore reportSkills" data-more="skills">
+      <summary>${esc(t('skillsByArea'))}</summary>${rows}
+    </details>
 
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
     <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
+
+// Closed sections still print. They open for the printer and close again afterwards.
+let reopened = [];
+window.addEventListener('beforeprint', () => { reopened = [...document.querySelectorAll('details.repMore:not([open])')]; reopened.forEach((d) => d.setAttribute('open', '')); });
+window.addEventListener('afterprint', () => { reopened.forEach((d) => d.removeAttribute('open')); reopened = []; });
 
 // ---------------------------------------------------------------- events
 
@@ -1596,6 +1839,14 @@ app.addEventListener('click', (ev) => {
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
     case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
+    case 'explore': ui.explore = true; return route();
+    case 'mission-go': {
+      const m = mission();
+      if (el.dataset.id === 'weak') return m.level || !m.skill ? startSession(m.level ? 'placement' : 'practice') : startSession('practice', m.skill);
+      if (el.dataset.id === 'mix') return startSession('practice');
+      return go(`#play/${Mi.gameOfDay(m.day)}`);
+    }
+    case 'go-progress': return go('#progress');
     case 'start-placement': return startSession('placement');
     case 'start-practice': return startSession('practice');
     case 'drill': return startSession('practice', el.dataset.id);
@@ -1614,6 +1865,19 @@ app.addEventListener('click', (ev) => {
       react(bud, 'ok'); burst(bud, 8, 1, 'heart'); Sfx.tap(); return;
     }
     case 'sound': Sfx.setOn(!Sfx.isOn()); el.innerHTML = soundIcon(); el.setAttribute('aria-pressed', Sfx.isOn()); if (Sfx.isOn()) Sfx.tap(); return;
+    case 'go-zone': return go(`#zone/${Object.hasOwn(ZONES, el.dataset.id) ? el.dataset.id : 'p3'}`);
+    case 'zone-subject': {
+      const zoneId = location.hash.split('/')[1];
+      (ui.zoneSubject ||= {})[Object.hasOwn(ZONES, zoneId) ? zoneId : 'p3'] = el.dataset.id;
+      return renderZone(true);
+    }
+    case 'zone-exam':
+    case 'zone-print': {
+      const zoneId = Object.hasOwn(ZONES, el.dataset.zone) ? el.dataset.zone : 'p3';
+      ui.assessmentSettings = { subject: el.dataset.subject, grade: ZONES[zoneId].grade, seed: Date.now(), hasKey: true };
+      if (act === 'zone-print') return go('#assessments/papers');
+      return startExam();
+    }
     case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw' && location.hash !== '#play/peg' && location.hash !== '#play/rainbow') return go('#play'); return;
     case 'go-buddy': return go('#play');
     case 'buddy-tab': ui.btab = el.dataset.id; return renderBuddy();
@@ -1637,6 +1901,19 @@ app.addEventListener('click', (ev) => {
       const who = pickedPet();
       if (S.buddy.own.includes(id)) S.buddy = B.wear(S.buddy, id, who);
       else { const r = B.buyHat(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'outfit': {
+      const id = el.dataset.id;
+      const who = pickedPet();
+      if (S.buddy.own.includes('outfit:' + id)) S.buddy = B.wearOutfit(S.buddy, id, who);
+      else { const r = B.buyOutfit(S.buddy, id, who); if (!r.ok) return shake(el); S.buddy = r.b; }
+      persist(); return renderBuddy();
+    }
+    case 'badge': {
+      const id = el.dataset.id;
+      if (S.buddy.own.includes('badge:' + id)) S.buddy = B.pickBadge(S.buddy, id);
+      else { const r = B.buyBadge(S.buddy, id); if (!r.ok) return shake(el); S.buddy = r.b; }
       persist(); return renderBuddy();
     }
     case 'room': { const r = B.buyRoom(S.buddy, el.dataset.id); if (!r.ok) return shake(el); S.buddy = r.b; persist(); return renderBuddy(); }
