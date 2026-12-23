@@ -114,7 +114,7 @@ try:
         check(pg.evaluate("document.documentElement.scrollHeight") < 3300, 'the report is short on a phone')
         pg.click('details[data-more="skills"] > summary'); check(pg.is_visible('details.stage[open] .rskill >> nth=0'), 'opening the skill list shows skills')
         pg.click('details[data-more="skills"] > summary')
-        check(pg.query_selector('.planCard') is not None and 'HK$78' in pg.inner_text('.planCard') and pg.query_selector('.planCard button, .planCard a[href]') is None, 'a plan preview with no buy button')
+        check(pg.query_selector('.planCard') is None, 'no price preview')
         pg.wait_for_timeout(1500); pg.screenshot(path=f'{shots}/parents.png', full_page=True)
 
         # rewards page

@@ -1589,3 +1589,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .zoneSkill .zsScore { font-size: .8rem; font-weight: 700; color: var(--garden, #2f7d4f); background: var(--garden-soft, #e6f3ea); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .zoneSkill .btn { flex: none; }
 .zoneLinks a.btn { text-decoration: none; }
+
+/* Data tables inside printable papers must fit a phone screen. */
+.writtenSheet .v-table { width: 100%; table-layout: fixed; font-size: .8rem; }
+.writtenSheet .v-table th, .writtenSheet .v-table td { padding: 6px 2px; overflow-wrap: anywhere; }

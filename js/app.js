@@ -766,7 +766,7 @@ function renderHome() {
       </div>
     </section>
 
-    ${subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject)}
+    ${Object.values(S.stats).some((x) => x?.hist?.length) ? subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject) : ''}
 
     <section class="card progressLink">
       <div><h2>${label('我的進度', 'My progress')}</h2><p class="muted">${label('技能地圖和貼紙', 'Skill map and stickers')}</p></div>
@@ -1504,7 +1504,7 @@ function renderAssessments(keepScroll = false) {
       return shell(assessmentNav('past') + pastPapersView(), 'assessmentPage');
     case '#assessments/papers': {
       const paper = assessmentSettings();
-      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed);
+      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed, { listening: false });
       return shell(assessmentNav('papers') + paperView({ ...paper, questions, rich }), 'assessmentPage paperPage', keepScroll);
     }
     default: {
@@ -1533,7 +1533,7 @@ function startExam() {
     const { subject, grade } = assessmentSettings();
     const { count, minutes } = assessmentLength(grade);
     const now = Date.now();
-    const questions = assessmentQuestions(subject, grade, count, now);
+    const questions = assessmentQuestions(subject, grade, count, now, { listening: canRead });
     S.assessmentDraft = { subject, grade, questions, answers: Array(questions.length).fill(''), index: 0, deadline: minutes === null ? null : now + minutes * 60000 };
     persist();
   }
@@ -1562,7 +1562,9 @@ function renderExam() {
       <small>${d.index + 1} / ${d.questions.length}${guided ? '' : ' · ' + done + ' ' + label('已答', 'answered')}</small></div>
     <div class="quizContent" tabindex="0" role="region" aria-label="${label('評估題目', 'Assessment question')}">
       <section class="card qcard">
-        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
+        ${q.listenOnly
+          ? `<div class="passage listenCue">${canRead ? label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.') : label('此裝置不能播放，請成人朗讀或略過本題。', 'This device cannot play sound. Skip this question.')}</div>`
+          : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
           ${canRead && q.readAloud ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
@@ -1679,26 +1681,6 @@ function weeklyCard() {
   </section>`;
 }
 
-// What a paid plan could look like. A preview only. Nothing is sold, so there is no button.
-function planCard() {
-  return `<section class="card planCard noprint">
-    <div class="planTag">${label('預覽', 'Preview')}</div>
-    <h2>${label('家庭計劃', 'Family plan')}</h2>
-    <p class="muted">${label('這是日後收費計劃的構想，現時全部功能都免費，沒有任何收費。', 'This is how a paid plan could look. Everything is free right now and nothing is for sale.')}</p>
-    <div class="planCols">
-      <div class="plan"><h3>${label('免費', 'Free')}</h3><ul>
-        <li>${label('全部題目，三個科目', 'Every question, all three subjects')}</li>
-        <li>${label('今日任務與連續日數', "Today's mission and streak")}</li>
-        <li>${label('用賺到的金幣玩遊戲', 'Games with the coins you earn')}</li></ul></div>
-      <div class="plan pro"><h3>${label('家庭', 'Family')} <small>${label('約 HK$78／月', 'about HK$78 a month')}</small></h3><ul>
-        <li>${label('最多 3 位小朋友', 'Up to 3 children')}</li>
-        <li>${label('家長報告與可列印試卷', 'Parent reports and printable papers')}</li>
-        <li>${label('評估與歷屆試卷', 'Assessments and past papers')}</li>
-        <li>${label('更多寵物、服飾和房間', 'More pets, outfits and rooms')}</li></ul></div>
-    </div>
-  </section>`;
-}
-
 // Three numbers a parent can read in a few seconds, before anything else.
 function glanceCard(pl) {
   const week = Mi.weekSummary(S.log || {}, todayKey());
@@ -1794,7 +1776,6 @@ function renderReport() {
       <summary>${esc(t('skillsByArea'))}</summary>${rows}
     </details>
 
-    ${planCard()}
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
     <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
