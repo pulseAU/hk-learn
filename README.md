@@ -16,7 +16,26 @@ npm test             # generator and engine checks, no dependencies
 python3 tests/ui_smoke.py   # drives the real UI in headless Chrome (needs playwright)
 ```
 
-To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is kept in the browser only (localStorage), so nothing is sent anywhere. Several children can share one browser, each with their own profile and progress (the chips at the top of the home screen).
+To publish, turn on GitHub Pages for the `main` branch, root folder. Progress is kept in the browser (localStorage). On GitHub Pages nothing is sent anywhere. Several children can share one browser, each with their own profile and progress (the chips at the top of the home screen).
+
+## Parent accounts (optional)
+
+Hosted on Vercel with a Postgres database such as Neon, a parent can sign in with Google and carry progress between devices. Without the two settings below the sign in link stays hidden and the site behaves as above.
+
+| Vercel environment variable | What it is |
+|---|---|
+| `DATABASE_URL` | The Neon connection string. Keep it secret and never commit it. |
+| `GOOGLE_CLIENT_ID` | An OAuth client ID of type Web application from Google Cloud. It is not a secret. Add the site's address under Authorised JavaScript origins. |
+
+The tables are created on first use. The server code is in `api/` and `server/`, the browser side in `js/account.js` and `js/sync.js`. `privacy.html` is a draft and has not been checked by a lawyer.
+
+When two devices have changed the same child since they last synced, the record that got further (rounds, then XP) is kept. A child set up separately on two devices appears twice.
+
+```bash
+TEST_DATABASE_URL=postgres://... npm run test:account   # API and two device sync, wipes that database's account tables
+TEST_DATABASE_URL=postgres://... node tests/account_server.mjs 8400 &
+python3 tests/account_ui.py http://127.0.0.1:8400        # the sign in screens in a browser
+```
 
 ## How it works
 

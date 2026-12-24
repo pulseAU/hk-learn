@@ -1593,3 +1593,9 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 /* Data tables inside printable papers must fit a phone screen. */
 .writtenSheet .v-table { width: 100%; table-layout: fixed; font-size: .8rem; }
 .writtenSheet .v-table th, .writtenSheet .v-table td { padding: 6px 2px; overflow-wrap: anywhere; }
+
+/* Parent account */
+.accountCard { display: grid; gap: 10px; max-width: 520px; margin-inline: auto; justify-items: start; }
+.accountCard p { margin: 0; }
+.googleButton { min-height: 44px; }
+.accountSlot:empty { display: none; }

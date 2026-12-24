@@ -1,6 +1,7 @@
 // The interface. One page, hash routing, no build step.
 
 import { load, save, removeActive, listProfiles, switchProfile, addProfile } from './store.js';
+import { account, startAccount, signOut, deleteAccount, googleButton } from './account.js';
 import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
 import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.js';
@@ -210,6 +211,69 @@ const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 
 function persist() { save(S); }
+
+// ---------------------------------------------------------------- parent account
+// Shown only where there is a server to save to. The slot is filled in once that is known.
+const accountLink = () => (account.clientId
+  ? `<button class="linkbtn" data-act="account">${account.parent ? label('家長帳戶（已登入）', 'Parent account (signed in)') : label('家長登入，儲存進度', 'Parent sign in to save progress')}</button>`
+  : '');
+const accountSlot = () => `<span class="accountSlot" data-account-slot>${accountLink()}</span>`;
+const saveState = () => ({
+  saving: label('正在儲存……', 'Saving…'),
+  saved: label('進度已儲存到你的帳戶。', 'Progress is saved to your account.'),
+  offline: label('暫時未能連線。進度仍儲存在這部裝置，稍後會再試。', "Can't connect just now. Progress is still saved on this device and will be sent later."),
+}[account.state] || '');
+
+function renderAccount(message = '') {
+  if (!account.clientId) return go(S.profile ? '#home' : '#welcome');
+  const signedIn = !!account.parent;
+  shell(`
+    <section class="card accountCard">
+      <h1>${label('家長帳戶', 'Parent account')}</h1>
+      ${signedIn ? `
+        <p>${label('已登入', 'Signed in as')} <b>${esc(account.parent.email)}</b></p>
+        <p class="muted" data-save-state role="status">${saveState()}</p>
+        <p class="muted">${label('在其他裝置用同一個 Google 帳戶登入，便可繼續進度。', 'Sign in with the same Google account on another device to carry on.')}</p>
+        <div class="row"><button class="btn soft" data-act="sign-out">${label('登出', 'Sign out')}</button></div>
+        <p class="tiny muted">${label('登出後，這部裝置上的進度仍會保留。', 'Progress stays on this device after you sign out.')}</p>`
+      : `
+        <p>${label('登入後，小朋友的進度會儲存到你的帳戶，換手機或平板也可以繼續。', "Sign in to save your child's progress to your account and carry on from another phone or tablet.")}</p>
+        <p class="muted">${label('這部裝置上所有未屬於其他帳戶的小朋友資料，會上載到你的帳戶。', "Children's records on this device that don't belong to another account will be uploaded to yours.")}</p>
+        <div id="googleButton" class="googleButton"></div>`}
+      <p class="tiny" data-account-error role="alert">${message}</p>
+      <p class="tiny"><a href="privacy.html" target="_blank" rel="noopener">${label('私隱說明', 'Privacy notice')}</a></p>
+      ${signedIn ? (ui.confirmDelete
+        ? `<p class="confirm">${label('刪除帳戶和伺服器上的所有進度？這部裝置上的紀錄會保留。', 'Delete your account and all progress on the server? Records on this device are kept.')} <button class="linkbtn danger" data-act="account-delete-yes">${label('刪除', 'Delete')}</button> <button class="linkbtn" data-act="account-delete-no">${label('取消', 'Cancel')}</button></p>`
+        : `<button class="linkbtn danger" data-act="account-delete-ask">${label('刪除帳戶', 'Delete account')}</button>`) : ''}
+      <div class="row"><button class="btn ghost" data-act="account-back">${label('返回', 'Back')}</button></div>
+    </section>`, 'accountPage');
+  if (!signedIn) {
+    const failed = () => {
+      const out = app.querySelector('[data-account-error]');
+      if (out) out.innerHTML = label('登入失敗，請檢查網絡後再試。', "Sign in didn't work. Check your connection and try again.");
+    };
+    googleButton(document.getElementById('googleButton'), getLang(), () => { if (location.hash === '#account') route(); }, failed);
+  }
+}
+
+// Another device's progress has arrived, so read the record again before anything saves over it.
+function pulled() {
+  const lang = getLang();
+  S = load();
+  if (!S.profile) S.lang = lang;
+  setLang(S.lang);
+  session = null; lastResult = null; // a half finished round belongs to the old record
+  ui.welcome = null; ui.editing = false; ui.q = null;
+  if (location.hash === '#welcome' && S.profile) return go('#home');
+  route();
+}
+
+function accountChanged() {
+  document.querySelectorAll('[data-account-slot]').forEach((el) => { el.innerHTML = accountLink(); });
+  const state = document.querySelector('[data-save-state]');
+  if (state) state.innerHTML = saveState();
+}
+
 
 // The placement for the subject on screen. Each subject has its own.
 const plc = () => (S.placements && S.placements[S.subject]) || null;
@@ -536,8 +600,9 @@ function route() {
   ui.enter = true;
   floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
-  if (!S.profile && page !== 'welcome') return go('#welcome');
+  if (!S.profile && page !== 'welcome' && page !== 'account') return go('#welcome');
   switch (page) {
+    case 'account': return renderAccount();
     case 'welcome': return renderWelcome();
     case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
     case 'result': return lastResult ? renderResult() : go('#home');
@@ -673,6 +738,7 @@ function renderWelcome() {
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
       </div>
+      ${accountSlot()}
     </section>`);
 }
 
@@ -726,6 +792,7 @@ function renderFirstDay() {
       <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
       <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
       <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+      ${accountSlot()}
     </section>`, 'homePage firstDayPage');
 }
 
@@ -778,6 +845,7 @@ function renderHome() {
       ${ui.confirmReset
         ? `<span class="confirm">${esc(t('resetAsk'))} <button class="linkbtn danger" data-act="reset-yes">${esc(t('resetYes'))}</button> <button class="linkbtn" data-act="reset-no">${esc(t('resetNo'))}</button></span>`
         : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
+      ${accountSlot()}
     </section>`, 'homePage');
 }
 
@@ -1777,7 +1845,7 @@ function renderReport() {
     </details>
 
     <section class="card note"><h3>${esc(t('noteTitle'))}</h3><p class="muted">${esc(t('note'))}</p></section>
-    <div class="actions col noprint"><button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
+    <div class="actions col noprint">${accountSlot()}<button class="linkbtn" data-act="home">${esc(t('toHome'))}</button></div>`, 'reportPage');
 }
 
 // Closed sections still print. They open for the printer and close again afterwards.
@@ -1840,6 +1908,17 @@ app.addEventListener('click', (ev) => {
     case 'reset-no': ui.confirmReset = false; return renderHome();
     case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
     case 'explore': ui.explore = true; return route();
+    case 'account': return go('#account');
+    case 'account-back': ui.confirmDelete = false; return go(S.profile ? '#home' : '#welcome');
+    case 'sign-out':
+      el.disabled = true;
+      return signOut().then(() => route(), () => renderAccount(label('未能登出，請稍後再試。', "Couldn't sign out. Please try again.")));
+    case 'account-delete-ask': ui.confirmDelete = true; return renderAccount();
+    case 'account-delete-no': ui.confirmDelete = false; return renderAccount();
+    case 'account-delete-yes':
+      ui.confirmDelete = false;
+      return deleteAccount().then(() => renderAccount(label('帳戶已刪除。', 'Your account has been deleted.')),
+        () => renderAccount(label('未能刪除，請稍後再試。', "Couldn't delete it. Please try again.")));
     case 'mission-go': {
       const m = mission();
       if (el.dataset.id === 'weak') return m.level || !m.skill ? startSession(m.level ? 'placement' : 'practice') : startSession('practice', m.skill);
@@ -2036,3 +2115,4 @@ if (location.search.includes('debug')) {
 
 floaters();
 route();
+startAccount({ canApply: () => !/^#(quiz|play|result)/.test(location.hash) && !ui.editing, onPulled: pulled, onStatus: accountChanged });

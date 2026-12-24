@@ -1,4 +1,5 @@
-// Progress lives in the browser (localStorage) for now. Nothing leaves the device.
+// Progress lives in the browser (localStorage). Nothing leaves the device unless a parent signs in, when
+// sync.js keeps a copy on the server as well.
 // Several children can share one browser. Each has their own record under hklearn.p.<id>,
 // and hklearn.profiles remembers which one is active.
 
@@ -38,6 +39,17 @@ const put = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private m
 const drop = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
+// What has and has not reached the server. For each child: owner is the account it was saved to, version is
+// the server version last seen, rev counts changes made here and clean is the last rev the server has.
+const SYNC = `${NS}.sync`;
+let onChange = () => {};
+export const onStoreChange = (fn) => { onChange = fn; };
+export function readSync() {
+  const empty = { kids: {}, deletions: [] };
+  try { return { ...empty, ...JSON.parse(get(SYNC) || '{}') }; } catch { return empty; }
+}
+export const writeSync = (s) => put(SYNC, JSON.stringify(s));
+
 function readData(id) {
   try {
     const raw = get(dataKey(id));
@@ -75,7 +87,16 @@ export function load() {
 }
 
 export function save(state) {
-  put(dataKey(meta().active), JSON.stringify(state));
+  const id = meta().active;
+  const next = JSON.stringify(state);
+  if (next === get(dataKey(id))) return;
+  put(dataKey(id), next);
+  const sync = readSync();
+  const kid = sync.kids[id] || { owner: null, version: 0, rev: 0, clean: 0 };
+  kid.rev += 1;
+  sync.kids[id] = kid;
+  writeSync(sync);
+  onChange();
 }
 
 export function listProfiles() {
@@ -112,15 +133,52 @@ export function addProfile() {
   return prev;
 }
 
+function forget(id) {
+  const m = meta();
+  drop(dataKey(id));
+  m.ids = m.ids.filter((x) => x !== id);
+  if (m.active === id || !m.ids.length) {
+    const next = m.ids.find((x) => readData(x) && readData(x).profile);
+    if (next) m.active = next;
+    else { m.active = newId(); m.ids = [...m.ids, m.active]; }
+  }
+  writeMeta(m);
+}
+
 // Removes the active child's record and moves to another child if there is one.
 export function removeActive() {
+  const id = meta().active;
+  const sync = readSync();
+  const kid = sync.kids[id];
+  if (kid && kid.owner) sync.deletions.push({ id, owner: kid.owner });
+  delete sync.kids[id];
+  writeSync(sync);
+  forget(id);
+  onChange();
+}
+
+// The next four are for sync.js. They work on any child, not only the one in use.
+export const childIds = () => meta().ids.filter((id) => readData(id)?.profile);
+export const readChild = (id) => readData(id);
+
+export function writeChild(id, data) {
   const m = meta();
-  drop(dataKey(m.active));
-  m.ids = m.ids.filter((id) => id !== m.active);
-  const next = m.ids.find((id) => readData(id) && readData(id).profile);
-  if (next) m.active = next;
-  else { m.active = newId(); m.ids = [m.active]; }
+  put(dataKey(id), JSON.stringify(data));
+  if (!m.ids.includes(id)) m.ids.push(id);
+  if (!readData(m.active)?.profile) m.active = id;
   writeMeta(m);
+}
+
+export function dropChild(id) {
+  const sync = readSync();
+  delete sync.kids[id];
+  writeSync(sync);
+  forget(id);
+}
+
+// After an account is deleted the records stay on this device, but belong to nobody.
+export function disown() {
+  writeSync({ kids: {}, deletions: [] });
 }
 
 export const today = () => {
