@@ -999,7 +999,7 @@ button:disabled { cursor: not-allowed; }
 }
 .topNav .navBtn.on { background: var(--garden); border-color: var(--garden); color: #fff; }
 .topNav .navBtn:not(.on):hover { background: var(--garden-soft); }
-@media (min-width: 760px) {
+@media (min-width: 1024px) {
   .top-inner { flex-wrap: nowrap; }
   .topNav { order: 0; width: auto; flex: 0 1 auto; padding: 0; margin-inline: auto; }
   .topNav .navBtn { flex: none; padding-inline: 14px; }
@@ -1599,3 +1599,12 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .accountCard p { margin: 0; }
 .googleButton { min-height: 44px; }
 .accountSlot:empty { display: none; }
+
+/* Six English menu words don't fit one phone row, so they sit three to a row. */
+@media screen and (max-width: 759px) {
+  html[lang^="en"] .topNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The streak, mission and coin chips wrap rather than run off a narrow screen. */
+.statusBar { flex-wrap: wrap; justify-content: center; }
+.statusBar .sbChip { flex: 1 1 auto; min-width: max-content; }
