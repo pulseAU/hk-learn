@@ -1606,5 +1606,14 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 }
 
 /* The streak, mission and coin chips wrap rather than run off a narrow screen. */
-.statusBar { flex-wrap: wrap; justify-content: center; }
-.statusBar .sbChip { flex: 1 1 auto; min-width: max-content; }
+.statusBar { flex-wrap: wrap; justify-content: center; gap: 5px; }
+.statusBar .sbChip { flex: 1 1 auto; min-width: max-content; padding-inline: 6px; }
+
+/* Account button and page. */
+.meButton { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; overflow: hidden; position: relative; border-radius: 50%; border: 2px solid var(--garden); background: var(--garden-soft); cursor: pointer; }
+.meButton > :first-child { width: 36px; height: 36px; margin: 0; pointer-events: none; }
+.meButton.signedIn { box-shadow: 0 0 0 3px #7cc48d; }
+.meButton[aria-current="page"] { background: var(--garden); }
+.meCard { display: grid; gap: 10px; justify-items: start; }
+.meCard h1, .meCard h2, .meCard p { margin: 0; }
+.meWho { display: flex; align-items: center; gap: 14px; }

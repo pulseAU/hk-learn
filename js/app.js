@@ -256,6 +256,29 @@ function renderAccount(message = '') {
   }
 }
 
+// ---------------------------------------------------------------- account menu
+// The child's own buddy sits top right and opens everything about who is using the site.
+function meButton() {
+  const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
+  if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
+  return `<button class="meButton ${account.parent ? 'signedIn' : ''}" data-act="me" aria-label="${label('我的帳戶', 'My account')}"${page === 'me' ? ' aria-current="page"' : ''}>${buddy(S.profile.avatar, 'sm')}</button>`;
+}
+
+function renderMe() {
+  shell(`
+    <section class="card meCard">
+      <div class="meWho">${myBuddy('lg')}<div><h1>${esc(childName())}</h1><p class="muted">${esc(gradeName(S.profile.grade))}</p></div></div>
+      <button class="btn soft" data-act="edit-profile">${label('更改名字、年級或夥伴', 'Change name, grade or buddy')}</button>
+    </section>
+    ${profileStrip()}
+    <section class="card meCard">
+      <h2>${label('家長', 'For parents')}</h2>
+      ${account.parent ? `<p class="muted">${label('已登入', 'Signed in as')} <b>${esc(account.parent.email)}</b></p>` : ''}
+      ${accountSlot()}
+      <button class="linkbtn" data-act="report">${label('查看學習報告', 'See the learning report')}</button>
+    </section>`, 'mePage');
+}
+
 // Another device's progress has arrived, so read the record again before anything saves over it.
 function pulled() {
   const lang = getLang();
@@ -270,6 +293,7 @@ function pulled() {
 
 function accountChanged() {
   document.querySelectorAll('[data-account-slot]').forEach((el) => { el.innerHTML = accountLink(); });
+  document.querySelector('.meButton')?.classList.toggle('signedIn', !!account.parent);
   const state = document.querySelector('[data-save-state]');
   if (state) state.innerHTML = saveState();
 }
@@ -545,7 +569,7 @@ function shell(inner, cls = '', keepScroll = false) {
       <div class="top-inner">
         <a class="brand" href="#home" aria-label="學習樂園 Learning Garden"><span class="logo" aria-hidden="true"><span class="gardenSprout"></span><span class="gardenBook"></span></span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">Learning Garden</small></span></a>
         ${topNav()}
-        <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
+        <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button>${meButton()}</div>
       </div>
       ${statusBar()}
     </header>
@@ -603,6 +627,7 @@ function route() {
   if (!S.profile && page !== 'welcome' && page !== 'account') return go('#welcome');
   switch (page) {
     case 'account': return renderAccount();
+    case 'me': return renderMe();
     case 'welcome': return renderWelcome();
     case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
     case 'result': return lastResult ? renderResult() : go('#home');
@@ -1909,6 +1934,7 @@ app.addEventListener('click', (ev) => {
     case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
     case 'explore': ui.explore = true; return route();
     case 'account': return go('#account');
+    case 'me': return go('#me');
     case 'account-back': ui.confirmDelete = false; return go(S.profile ? '#home' : '#welcome');
     case 'sign-out':
       el.disabled = true;
