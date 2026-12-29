@@ -2,10 +2,17 @@ import { L, getLang, gradeName } from './i18n.js';
 import { GRADES, STRANDS, SUBJECTS } from './skills/index.js';
 import { TOPICS } from './skills/topics.js';
 import { bi } from './util.js';
-import { assessmentTopics, practiceEvidence, topicEvidence } from './assessment.js';
+import { RETEST_DAYS, assessmentTopics, practiceEvidence, practiceLevel, topicEvidence, weakTopics } from './assessment.js';
+import { SKILL_BY_ID } from './skills/index.js';
 
 const tr = (zh, en) => L(bi(zh, en));
 const topicName = (id) => L(TOPICS[id] || STRANDS[id] || bi(id, id));
+const LEVELS = { building: bi('仍在打基礎', 'Building'), developing: bi('漸見掌握', 'Developing'), secure: bi('掌握穩固', 'Secure') };
+const levelTag = (correct, total) => {
+  const id = practiceLevel(correct, total);
+  return id ? `<span class="pLevel pLevel-${id}">${esc(L(LEVELS[id]))}</span>` : `<small>${esc(tr('題數太少', 'Too few to say'))}</small>`;
+};
+const day = (time) => new Date(time).toLocaleDateString(getLang() === 'zh' ? 'zh-HK' : 'en-HK', { day: 'numeric', month: 'short' });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function labelLines(label, limit) {
@@ -109,7 +116,7 @@ export function evidenceCard(subject, grade, stats) {
           ${hasPrevious ? `<th>${esc(tr('較早', 'Earlier'))}</th>` : ''}
           <th>${esc(tr('技能覆蓋', 'Skills tried'))}</th></tr></thead>
         <tbody>${rows.map((row) => `<tr${row.revision ? ' class="revision"' : row.upcoming ? ' class="outsideGrade"' : ''}><th scope="row">${esc(row.label)}${row.revision ? ` <small>${esc(tr('溫習', 'revision'))}</small>` : row.upcoming ? ` <small>${esc(tr('之後學習', 'later'))}</small>` : ''}</th>
-          <td>${row.value ?? 0}% <small>· ${row.value === null ? esc(tr('未評估', 'Unassessed')) : `${row.answers} ${esc(tr('題', 'answers'))}`}</small></td>
+          <td>${row.value ?? 0}% <small>· ${row.value === null ? esc(tr('未評估', 'Unassessed')) : `${row.answers} ${esc(tr('題', 'answers'))}`}</small>${row.value !== null && row.answers >= 3 ? ' ' + levelTag(row.value, 100) : ''}</td>
           ${hasPrevious ? `<td>${row.previous === null ? '—' : `${row.previous}%`}</td>` : ''}
           <td>${row.upcoming ? '—' : `${row.seen}/${row.total}`}</td></tr>`).join('')}</tbody></table>
         ${!graphic ? `<p class="tiny muted">${esc(tr('這個年級的範疇太少，正確率以表格顯示。', 'This year has fewer than three topics, so scores are shown in the table.'))}</p>` : ''}
@@ -129,12 +136,27 @@ export function evidenceCard(subject, grade, stats) {
   </section>`;
 }
 
+function nextSteps(result) {
+  const weak = weakTopics(result);
+  const due = result.completedAt + RETEST_DAYS * 86400000;
+  const ready = Date.now() >= due;
+  return `<h3>${esc(tr('下一步', 'What to do next'))}</h3>
+    ${weak.length ? `<ol class="nextSteps">${weak.map((w) => `<li><span><b>${esc(topicName(w.id))}</b><small>${w.correct}/${w.total} · ${esc(L(SKILL_BY_ID[w.skillId].name))}</small></span><button class="btn soft noprint" data-act="assessment-drill" data-id="${w.skillId}">${esc(tr('練習', 'Practise'))}</button></li>`).join('')}</ol>`
+    : `<p>${esc(tr('這次全部答對。可以試做下一年級的試卷。', 'Every question was right. Try a paper from the next year.'))}</p>`}
+    <p>${esc(ready ? tr('現在可以重測，看看有沒有進步。', 'It’s time to retest and see what has changed.') : tr(`先練習，${day(due)}後重測。`, `Practise first, then retest from ${day(due)}.`))}</p>
+    <button class="btn ${ready ? 'primary' : 'ghost'} noprint" data-act="retest" data-subject="${result.subject}" data-grade="${result.grade}">${esc(ready ? tr('開始重測', 'Start the retest') : tr('現在重測', 'Retest now'))}</button>`;
+}
+
 export function assessmentSummary(result) {
   const rows = Object.entries(assessmentTopics(result));
+  const before = result.previous;
   return `<section class="card assessmentSummary">
     <h2>${esc(tr('最近全年級評估', 'Latest year assessment'))} · ${esc(gradeName(result.grade))}</h2>
     <p class="parentScore"><strong>${result.correct}/${result.total}</strong><span>${esc(tr(`已答 ${result.answered} 題`, `${result.answered} answered`))} · ${esc(new Date(result.completedAt).toLocaleDateString(getLang() === 'zh' ? 'zh-HK' : 'en-HK'))}</span></p>
-    <table class="parentTable"><thead><tr><th>${esc(tr('範疇', 'Topic'))}</th><th>${esc(tr('答對題數', 'Correct'))}</th></tr></thead>
-    <tbody>${rows.map(([id, row]) => `<tr><th scope="row">${esc(topicName(id))}</th><td>${row.correct}/${row.total}</td></tr>`).join('')}</tbody></table>
+    <p>${levelTag(result.correct, result.total)}${before ? ` <span class="muted">${esc(tr(`上次（${day(before.completedAt)}）${before.correct}/${before.total}`, `Last time (${day(before.completedAt)}) ${before.correct}/${before.total}`))}</span>` : ''}</p>
+    <table class="parentTable"><thead><tr><th>${esc(tr('範疇', 'Topic'))}</th><th>${esc(tr('答對題數', 'Correct'))}</th>${before ? `<th>${esc(tr('上次', 'Last time'))}</th>` : ''}<th>${esc(tr('練習水平', 'Practice level'))}</th></tr></thead>
+    <tbody>${rows.map(([id, row]) => `<tr><th scope="row">${esc(topicName(id))}</th><td>${row.correct}/${row.total}</td>${before ? `<td>${before.topics[id] ? `${before.topics[id].correct}/${before.topics[id].total}` : '—'}</td>` : ''}<td>${levelTag(row.correct, row.total)}</td></tr>`).join('')}</tbody></table>
+    <p class="tiny muted">${esc(tr('練習水平只反映本網站的練習結果，並非學校派位組別。', 'Practice levels reflect results on this site only. They are not a school banding.'))}</p>
+    ${nextSteps(result)}
   </section>`;
 }

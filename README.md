@@ -83,15 +83,11 @@ Practice earns coins, and coins look after the buddy.
 
 Game rules are in `js/buddy.js` and checked by `tests/buddy.test.js`. Prices, items, stage thresholds and milestones are all in that one file. The animals are drawn, not photographed, so they are polished illustrations rather than photo realistic.
 
-### Bands and HKDSE levels
+### Practice levels, next steps and exam papers
 
-The parent report has two rough guides, shown for secondary classes only. For Chinese and English they use the same method, but they only reflect the multiple choice items on this site, so they say nothing about writing, listening or speaking, and those are a large part of the real HKDSE grade.
+After a year assessment each topic gets a practice level: Secure at 80% or more, Developing at 55% or more, otherwise Building. A topic with fewer than three questions gets no level. The levels reflect results on this site only and are not a school banding. The summary lists up to three weak topics with a button to practise each, suggests a retest after 14 days and shows the previous score next to the new one (`weakTopics` and `practiceLevel` in `js/assessment.js`).
 
-- **School Band 1, 2, 3** (S1 to S6). Each skill gets a mastery score, which is the first try accuracy weighted by the level of question (level 1 counts 0.6, level 2 counts 0.85, level 3 counts 1). The mean over the skills of the child's own class gives Band 1 at 0.8 or more, Band 2 at 0.55 or more, otherwise Band 3.
-- **HKDSE level 1 to 5\*\*** (S4 to S6). The same mastery score, averaged over S4 to the child's current class, is mapped to 1, 2, 3, 4, 5, 5\*, 5\*\* at thresholds of 0.4, 0.55, 0.7, 0.82, 0.9 and 0.95.
-- Both need at least 3 answers per skill and at least half of the skills counted. Until then the report says there is not enough practice yet.
-
-The cut points are judgement calls and have not been calibrated against real Band allocations or DSE results. They describe how the child is doing on this site and are not predictions. See `bandGuide` and `dseGuide` in `js/engine.js`.
+"Make a paper" (`examPaper`) builds a printable exam for any year and subject from the chosen topics, with 10 to 40 questions, a section per strand, marks (2 for level 3 questions, otherwise 1) and worked answers. It does not include listening.
 
 ## Claw machine
 

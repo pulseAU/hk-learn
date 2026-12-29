@@ -1,5 +1,6 @@
 import { L, getLang, gradeName } from './i18n.js';
-import { GRADES, SUBJECTS } from './skills/index.js';
+import { GRADES, STRANDS, SUBJECTS } from './skills/index.js';
+import { TOPICS } from './skills/topics.js';
 import { fmtNum, bi } from './util.js';
 import { renderVisual } from './visuals.js';
 import { printHead, nameDateScore } from './print-sheet.js';
@@ -13,7 +14,7 @@ export function assessmentNav(active) {
   const tabs = [
     ['exams', '#assessments', '年級評估', 'Year assessments'],
     ['written', '#assessments/written', '模擬練習', 'Exam-style papers'],
-    ['papers', '#assessments/papers', '練習卷', 'Practice papers'],
+    ['papers', '#assessments/papers', '出試卷', 'Make a paper'],
     ['past', '#assessments/past-papers', '歷屆試卷', 'Past papers'],
   ];
   return `<header class="card assessmentHeader noprint">
@@ -85,36 +86,69 @@ export function pastPapersView() {
   </section>`;
 }
 
-export function paperView({ subject, grade, questions, rich, hasKey }) {
+export const PAPER_SIZES = [10, 20, 30, 40];
+
+export function paperView({ subject, grade, paper, topics, selected, count, rich, hasKey }) {
   const subjectName = L(SUBJECTS[subject].name);
+  const scored = grade > 0;
+  const marks = (n) => tr(n + ' 分', n + (n === 1 ? ' mark' : ' marks'));
+  const sectionName = (s, i) => `${tr('甲乙丙丁戊己庚辛'[i] + '部', 'Section ' + 'ABCDEFGH'[i])} · ${L(STRANDS[s.strand])}`;
+  let number = 0;
+  const body = paper.sections.map((section, i) => {
+    let shown = '';
+    const first = number + 1;
+    const items = section.questions.map((q) => {
+      number++;
+      const passage = q.passage && JSON.stringify(q.passage) !== shown ? `<div class="passage">${rich(L(q.passage))}</div>` : '';
+      shown = q.passage ? JSON.stringify(q.passage) : '';
+      return `<li>${passage}
+        <p>${rich(L(q.text))}${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}</p>
+        ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+        ${q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>`
+    : `${subject === 'maths' && grade > 0 ? `<p class="paperWorking">${esc(tr('列式：', 'Working:'))}</p><div class="writtenLine"></div><div class="writtenLine"></div>` : ''}<p class="paperBlank">${esc(tr('答案：', 'Answer:'))} ____________________ ${q.unit ? esc(L(q.unit)) : ''}</p>`}
+      </li>`;
+    }).join('');
+    return `<section class="writtenSection"><h3>${esc(sectionName(section, i))}${scored ? ` <span class="writtenMarks">(${esc(marks(section.marks))})</span>` : ''}</h3>
+      <ol class="paperQuestions" start="${first}">${items}</ol></section>`;
+  }).join('');
+  let answer = 0;
+  const key = paper.sections.map((section, i) => {
+    const first = answer + 1;
+    const items = section.questions.map((q) => {
+      answer++;
+      let right;
+      if (q.kind === 'number') right = `${esc(fmtNum(q.answer))} ${q.unit ? esc(L(q.unit)) : ''}`;
+      else {
+        const at = q.choices.findIndex((c) => c.correct);
+        right = `${String.fromCharCode(65 + at)}. ${rich(L(q.choices[at].label))}`;
+      }
+      return `<li><b>${right}</b>${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}${q.explain ? `<br><small>${rich(L(q.explain))}</small>` : ''}</li>`;
+    }).join('');
+    return `<h3>${esc(sectionName(section, i))}</h3><ol start="${first}">${items}</ol>`;
+  }).join('');
   return `
     <section class="card paperControls noprint">
-      <h2>${esc(tr('列印練習卷', 'Printable practice paper'))}</h2>
+      <h2>${esc(tr('自訂試卷', 'Make an exam paper'))}</h2>
       ${assessmentFilters(subject, grade)}
-      <p>${esc(tr(`${questions.length} 題原創練習題，可列印或儲存為 PDF。`, `${questions.length} original questions. Print or save as PDF.`))}</p>
-      <label class="paperKey"><input type="checkbox" id="paperKey" ${hasKey ? 'checked' : ''}> ${esc(tr('包括答案', 'Include answer key'))}</label>
+      <div class="paperFilters"><label>${esc(tr('題數', 'Questions'))}<select id="paperCount">${PAPER_SIZES.map((n) => `<option value="${n}" ${n === count ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <fieldset class="paperTopics"><legend>${esc(tr('範圍', 'Topics'))}</legend>${topics.map((id) =>
+    `<label><input type="checkbox" id="paperTopic-${id}" ${selected.includes(id) ? 'checked' : ''}> ${esc(L(TOPICS[id] || STRANDS[id]))}</label>`).join('')}</fieldset>
+      <p>${esc(tr(`${paper.count} 題原創題目，可列印或儲存為 PDF。`, `${paper.count} original questions. Print or save as PDF.`))}
+      ${paper.count < count ? esc(tr('所選範圍的題目不足，可多選幾個範圍。', 'These topics don’t have enough different questions. Tick more topics for a longer paper.')) : ''}</p>
+      <label class="paperKey"><input type="checkbox" id="paperKey" ${hasKey ? 'checked' : ''}> ${esc(tr('包括答案及解說', 'Include worked answers'))}</label>
       <div class="paperButtons"><button class="btn primary" data-act="print">${esc(tr('列印試卷', 'Print paper'))}</button><button class="btn" data-act="new-paper">${esc(tr('換一份', 'New paper'))}</button></div>
     </section>
-    <article class="card paperSheet">
+    <article class="card paperSheet writtenSheet">
       ${printHead({
-        title: `${subjectName} · ${tr('練習卷', 'Practice paper')}`,
-        sub: gradeName(grade),
-        fields: nameDateScore(questions.length),
-        note: tr('請在每題下方作答。完成後交由家長或老師核對。', 'Answer each question below it. An adult can check the answers afterwards.'),
+        title: `${subjectName} · ${tr('模擬試卷', 'Practice exam')}`,
+        sub: scored ? `${gradeName(grade)} · ${tr('建議時間 ' + paper.minutes + ' 分鐘 · 共 ' + paper.marks + ' 分', 'Suggested time ' + paper.minutes + ' minutes · ' + paper.marks + ' marks')}` : gradeName(grade),
+        fields: nameDateScore(scored ? paper.marks : 0),
+        note: tr('請回答所有題目。', 'Answer all questions.'),
       })}
       ${grade <= 0 && subject !== 'maths' ? `<p>${esc(adultReads())}</p>` : ''}
-      <ol class="paperQuestions">${questions.map((q) => `<li>
-        ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-        <p>${rich(L(q.text))}</p>
-        ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
-        ${q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>` : `<p class="paperBlank">____________________ ${q.unit ? esc(L(q.unit)) : ''}</p>`}
-      </li>`).join('')}</ol>
+      ${body}
       ${subject !== 'maths' ? languageActivity(subject, grade) : ''}
-      ${hasKey ? `<section class="paperAnswers">${printHead({ title: tr('答案', 'Answer key'), sub: `${subjectName} · ${gradeName(grade)}` })}<ol>${questions.map((q) => {
-        if (q.kind === 'number') return `<li>${esc(fmtNum(q.answer))} ${q.unit ? esc(L(q.unit)) : ''}</li>`;
-        const key = q.choices.findIndex((c) => c.correct);
-        return `<li>${String.fromCharCode(65 + key)}. ${rich(L(q.choices[key].label))}</li>`;
-      }).join('')}</ol></section>` : ''}
+      ${hasKey ? `<section class="paperAnswers">${printHead({ title: tr('答案及解說', 'Worked answers'), sub: `${subjectName} · ${gradeName(grade)}` })}${key}</section>` : ''}
     </article>`;
 }
 

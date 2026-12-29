@@ -7,16 +7,17 @@ export const assessmentLength = (grade) => grade <= 0
   : { count: 36, minutes: 60 };
 
 // `listening: false` leaves out questions that must be heard, for paper and for devices that cannot read aloud.
-export function assessmentQuestions(subject, grade, count, seed, { listening = true } = {}) {
+// `topics` limits the skills to those topics. `mix` spreads easy and hard questions across a short paper.
+export function assessmentQuestions(subject, grade, count, seed, { listening = true, topics = null, mix = false } = {}) {
   const rng = makeRng(seed);
-  const skills = rng.shuffle(skillsOfGrade(subject, grade));
+  const skills = rng.shuffle(skillsOfGrade(subject, grade).filter((skill) => !topics || topics.includes(topicOf(skill))));
   const questions = [], seen = new Set();
   for (let pass = 0; pass < count && questions.length < count; pass++) {
-    for (const skill of skills) {
+    for (const [at, skill] of skills.entries()) {
       if (questions.length === count) break;
       // Try alternate generated questions before moving on from a small bank.
       for (let retry = 0; retry < 6; retry++) {
-        const q = generate(skill, (pass + retry) % 3 + 1, rng);
+        const q = generate(skill, ((mix ? at : 0) + pass + retry) % 3 + 1, rng);
         if (!listening && q.listenOnly) break;
         const choices = q.choices?.map((choice) => JSON.stringify(choice.label)).sort();
         const key = JSON.stringify([q.text, q.passage, q.visual, choices]);
@@ -155,4 +156,61 @@ export function assessmentTopics(result) {
     tally.total += score.total;
   }
   return topics;
+}
+
+// The topics a paper can be built from. Listening is left out because a printed paper cannot be heard.
+export const paperTopics = (subject, grade) => [...new Set(skillsOfGrade(subject, grade)
+  .filter((skill) => !/-listen$/.test(skill.id) || grade < 3).map(topicOf))]
+  .sort((a, b) => TOPIC_ORDER.indexOf(a) - TOPIC_ORDER.indexOf(b));
+
+// A paper laid out like a school paper: one section per strand, easier questions first, marks on each.
+export function examPaper({ subject, grade, topics = null, count, seed }) {
+  const questions = assessmentQuestions(subject, grade, count, seed, { listening: false, topics, mix: true });
+  const byStrand = new Map();
+  for (const q of questions) {
+    const strand = SKILL_BY_ID[q.skillId].strand;
+    if (!byStrand.has(strand)) byStrand.set(strand, []);
+    byStrand.get(strand).push({ ...q, marks: q.level === 3 ? 2 : 1 });
+  }
+  const sections = [...byStrand].map(([strand, list]) => {
+    list.sort((a, b) => a.level - b.level);
+    // questions that share a reading passage stay together, so the passage is printed once
+    const groups = new Map();
+    for (const q of list) {
+      const key = q.passage ? JSON.stringify(q.passage) : q.id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(q);
+    }
+    const ordered = [...groups.values()].flat();
+    return { strand, questions: ordered, marks: ordered.reduce((sum, q) => sum + q.marks, 0) };
+  });
+  return {
+    sections,
+    count: questions.length,
+    marks: sections.reduce((sum, s) => sum + s.marks, 0),
+    minutes: Math.max(10, Math.ceil(questions.length * 1.5 / 5) * 5),
+  };
+}
+
+// Practice levels describe results on this site only. They are not a school banding.
+export function practiceLevel(correct, total) {
+  if (total < 3) return null;
+  const ratio = correct / total;
+  return ratio >= 0.8 ? 'secure' : ratio >= 0.55 ? 'developing' : 'building';
+}
+
+export const RETEST_DAYS = 14;
+
+// Up to three topics that lost marks, weakest first, each with the skill to practise.
+export function weakTopics(result, limit = 3) {
+  return Object.entries(assessmentTopics(result))
+    .filter(([, t]) => t.correct < t.total)
+    .sort(([, a], [, b]) => a.correct / a.total - b.correct / b.total || b.total - a.total)
+    .slice(0, limit)
+    .map(([id, tally]) => {
+      const [skillId] = Object.entries(result.skills)
+        .filter(([key, score]) => SKILL_BY_ID[key] && topicOf(SKILL_BY_ID[key]) === id && score.correct < score.total)
+        .sort(([, a], [, b]) => a.correct / a.total - b.correct / b.total)[0];
+      return { id, ...tally, skillId };
+    });
 }

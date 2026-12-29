@@ -24,7 +24,7 @@ import * as St from './streak.js';
 
 import { mountBuddyFeeding } from './buddy-feeding.js';
 
-import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands } from './assessment.js';
+import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, assessmentTopics, examPaper, paperTopics } from './assessment.js';
 import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-view.js';
 import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
@@ -1576,7 +1576,7 @@ const stickerCard = (s) => `<div class="newSticker"><span>${s.emoji}</span><div>
 // ---------------------------------------------------------------- exams and papers
 
 function assessmentSettings() {
-  return ui.assessmentSettings ||= { subject: S.subject, grade: S.profile.grade, seed: Date.now(), hasKey: true };
+  return ui.assessmentSettings ||= { subject: S.subject, grade: S.profile.grade, seed: Date.now(), hasKey: true, count: 20, topics: null };
 }
 
 function writtenPaperId() {
@@ -1597,8 +1597,11 @@ function renderAssessments(keepScroll = false) {
       return shell(assessmentNav('past') + pastPapersView(), 'assessmentPage');
     case '#assessments/papers': {
       const paper = assessmentSettings();
-      const questions = assessmentQuestions(paper.subject, paper.grade, paper.grade <= 0 ? 10 : 18, paper.seed, { listening: false });
-      return shell(assessmentNav('papers') + paperView({ ...paper, questions, rich }), 'assessmentPage paperPage', keepScroll);
+      const topics = paperTopics(paper.subject, paper.grade);
+      const kept = (paper.topics || topics).filter((id) => topics.includes(id));
+      const selected = kept.length ? kept : topics;
+      const built = examPaper({ ...paper, topics: selected });
+      return shell(assessmentNav('papers') + paperView({ ...paper, paper: built, topics, selected, rich }), 'assessmentPage paperPage', keepScroll);
     }
     default: {
       const settings = assessmentSettings();
@@ -1721,6 +1724,8 @@ function finishExam() {
   }
   const result = assessmentResult(draft, Date.now());
   const key = `${result.subject}:${result.grade}`;
+  const old = S.assessments[key];
+  if (old) result.previous = { completedAt: old.completedAt, correct: old.correct, total: old.total, topics: assessmentTopics(old) };
   S.assessments[key] = result;
   S.lastAssessmentKey = key;
   S.subject = result.subject;
@@ -1749,8 +1754,6 @@ function renderExamResult() {
     ${assessmentSummary(result)}
     <p class="card">${guidance}</p>
     ${gaps.length ? `<p class="card missionNoteCard">🎯 ${label('這些弱項會放進「今日任務」。', 'These weak spots feed Today’s mission.')} <button class="linkbtn" data-act="home">${label('去看今日任務', 'See today’s mission')}</button></p>` : ''}
-    ${gaps.length ? `<section class="card"><h2>${label('建議複習', 'Suggested practice')}</h2><ul class="parentNext">
-    ${gaps.map(([id, score]) => `<li><span><b>${esc(L(SKILL_BY_ID[id].name))}</b><small>${score.correct}/${score.total}</small></span><button class="btn soft" data-act="assessment-drill" data-id="${id}">${label('練習', 'Practise')}</button></li>`).join('')}</ul></section>` : ''}
     <div class="paperButtons noprint"><button class="btn primary" data-act="${ready ? 'practice-papers' : 'assessments'}" data-subject="${result.subject}" data-grade="${ready ? nextGrade : result.grade}">${ready ? label('下一年級試卷', 'Next-year practice paper') : label('返回評估', 'Back to assessments')}</button><button class="btn soft" data-act="report">${label('學習進度', 'Progress')}</button></div>`, 'assessmentPage');
 }
 
@@ -2049,6 +2052,9 @@ app.addEventListener('click', (ev) => {
     case 'practice-papers':
       if (el.dataset.grade !== undefined) Object.assign(assessmentSettings(), { subject: el.dataset.subject || S.subject, grade: Number(el.dataset.grade) });
       return go(act === 'practice-papers' ? '#assessments/papers' : '#assessments');
+    case 'retest':
+      Object.assign(assessmentSettings(), { subject: el.dataset.subject, grade: Number(el.dataset.grade) });
+      return S.assessmentDraft ? go('#assessments') : startExam();
     case 'new-paper': assessmentSettings().seed = Date.now(); return renderAssessments(true);
     case 'start-exam': return startExam();
     case 'exam-choice':
@@ -2107,8 +2113,16 @@ app.addEventListener('change', (event) => {
     document.getElementById(id)?.focus({ preventScroll: true });
     return;
   }
-  if (!['paperSubject', 'paperGrade', 'paperKey'].includes(id)) return;
+  if (!['paperSubject', 'paperGrade', 'paperKey', 'paperCount'].includes(id) && !id.startsWith('paperTopic-')) return;
   const paper = assessmentSettings();
+  if (id === 'paperSubject' || id === 'paperGrade') paper.topics = null;
+  if (id === 'paperCount') paper.count = Number(value);
+  if (id.startsWith('paperTopic-')) {
+    const all = paperTopics(paper.subject, paper.grade);
+    const topic = id.slice('paperTopic-'.length);
+    const next = all.filter((x) => (x === topic ? checked : (paper.topics || all).includes(x)));
+    if (next.length) paper.topics = next; // at least one topic stays ticked
+  }
   if (id === 'paperSubject') paper.subject = value;
   if (id === 'paperGrade') paper.grade = Number(value);
   if (id === 'paperKey') paper.hasKey = checked;

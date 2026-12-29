@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { topicEvidence } from '../js/assessment.js';
+import { topicEvidence, examPaper, paperTopics, practiceLevel, weakTopics } from '../js/assessment.js';
+import { topicOf } from '../js/skills/topics.js';
+import { SKILL_BY_ID } from '../js/skills/index.js';
+import { assessmentSummary } from '../js/parent-view.js';
 import { TOPIC_OF } from '../js/skills/topics.js';
 import { ALL_SKILLS } from '../js/skills/index.js';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
@@ -36,7 +39,14 @@ for (const subject of Object.keys(SUBJECTS)) {
     else { assert.equal(printed.size, paperCount); assert([...printed].every((id) => gradeSkills.has(id))); }
     for (const lang of ['zh', 'en']) {
       setLang(lang);
-      const html = paperView({ subject, grade, questions: printable, rich: (value) => value, hasKey: true });
+      const topics = paperTopics(subject, grade);
+      const paper = examPaper({ subject, grade, topics, count: 20, seed: 50 });
+      assert(paper.count >= 10, `${subject} ${grade} exam paper has only ${paper.count} questions`);
+      assert.equal(paper.marks, paper.sections.reduce((sum, s) => sum + s.questions.reduce((n, q) => n + q.marks, 0), 0));
+      const one = examPaper({ subject, grade, topics: [topics[0]], count: 10, seed: 3 });
+      assert(one.sections.every((s) => s.questions.every((q) => topicOf(SKILL_BY_ID[q.skillId]) === topics[0] && !q.listenOnly)), 'only the ticked topic');
+      const html = paperView({ subject, grade, paper, topics, selected: topics, count: 20, rich: (value) => value, hasKey: true });
+      assert.doesNotMatch(html, /undefined|NaN/);
       assert.match(html, /class="paperAnswers"/);
       assert.doesNotMatch(html, /NaN|>undefined</);
       assert.equal(html.includes('class="paperActivity"'), subject !== 'maths');
@@ -138,3 +148,18 @@ const s4 = topicEvidence('maths', 10, {});
 assert(s4.rows.some((r) => r.revision) && s4.rows.some((r) => !r.revision), 'a senior year mixes its own topics with revision');
 const own = topicEvidence('english', 12, { 'en-s6-read': { hist: [1, 1, 0, 1, 1] } }).rows.find((r) => r.id === 'e-read');
 assert.equal(own.value, 80);
+
+{
+  const [first, second] = skillsOfGrade('maths', 3).filter((s, i, all) => all.findIndex((x) => topicOf(x) === topicOf(s)) === i);
+  const result = { subject: 'maths', grade: 3, completedAt: Date.now(), correct: 4, answered: 8, total: 8,
+    skills: { [first.id]: { correct: 4, total: 4 }, [second.id]: { correct: 0, total: 4 } } };
+  assert.deepEqual(weakTopics(result).map((w) => w.skillId), [second.id]);
+  assert.equal(practiceLevel(1, 2), null);
+  assert.deepEqual([practiceLevel(4, 4), practiceLevel(3, 5), practiceLevel(1, 4)], ['secure', 'developing', 'building']);
+  setLang('en');
+  const html = assessmentSummary({ ...result, previous: { completedAt: 1, correct: 2, total: 8, topics: {} } });
+  assert.match(html, /What to do next/);
+  assert.match(html, /data-act="retest"/);
+  assert.match(html, /Last time/);
+  console.log('Next steps and exam paper checks passed');
+}
