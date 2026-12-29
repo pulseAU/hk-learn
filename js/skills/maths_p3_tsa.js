@@ -220,7 +220,8 @@ export const sameDenominator = {
         choices: makeChoices(r, { label: frac(s, d) }, [{ label: frac(s, 3 * d), tag: 'add-denominators' }, { label: frac(s + 1, d) }, { label: frac(s - 1, d) }, { label: frac(s, d + 1) }]),
         hint: bi('分母相同時，只把分子相加，分母不變。', 'With the same denominator, add the tops and keep the bottom.'), explain: bi(`${a} + ${b} + ${c} = ${s}，所以是 ${frac(s, d)}。`, `${a} + ${b} + ${c} = ${s}, so ${frac(s, d)}.`) };
     }
-    const n = nm(r), m = nm(r);
+    const n = nm(r); let m = nm(r);
+    while (m.zh === n.zh) m = nm(r);
     const lil = r.int(5, 8), nick = r.int(1, lil - 2);
     return { kind: 'choice', text: bi(`${n.zh}喝了一盒果汁的 ${frac(lil, 10)}，${m.zh}喝了 ${frac(nick, 10)}。${n.zh}比${m.zh}多喝了這盒果汁的幾分之幾？`, `${n.en} drinks ${frac(lil, 10)} of a carton of juice and ${m.en} drinks ${frac(nick, 10)}. How much more of the carton does ${n.en} drink?`),
       choices: makeChoices(r, { label: frac(lil - nick, 10) }, [{ label: frac(lil + nick, 10), tag: 'plus-minus-mixup' }, { label: frac(lil - nick, 0 + 20), tag: 'add-denominators' }, { label: frac(lil - nick + 1, 10) }, { label: frac(lil - nick - 1 || 1, 10) }]),

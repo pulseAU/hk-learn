@@ -1617,3 +1617,6 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .meCard { display: grid; gap: 10px; justify-items: start; }
 .meCard h1, .meCard h2, .meCard p { margin: 0; }
 .meWho { display: flex; align-items: center; gap: 14px; }
+
+/* Four pairs of lines side by side need the full width of the card on a phone. */
+.v-geo.v-pairs { width: 100%; max-width: 520px; height: auto; }

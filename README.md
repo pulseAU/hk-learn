@@ -1,6 +1,6 @@
 # HK Learn (working title)
 
-Interactive placement and practice for Hong Kong students. This version covers Maths, Chinese and English from K1 to S6, with the interface in Traditional Chinese and English. That is 197 skills across fifteen classes (K1 to K3, P1 to P6, S1 to S6), 113 in Maths, 37 in Chinese and 47 in English.
+Interactive placement and practice for Hong Kong students. This version covers Maths, Chinese and English from K1 to S6, with the interface in Traditional Chinese and English. That is 273 skills across fifteen classes (K1 to K3, P1 to P6, S1 to S6), 144 in Maths, 62 in Chinese and 67 in English.
 
 A child finds their working level with a short adaptive quiz, gets a map of strong and weak skills, then practises in short game style rounds. A wrong answer leads to a hint, a second try, and a fresh question a couple of turns later to check it stuck. Parents get a plain language report that names the slips that keep repeating.
 
@@ -41,8 +41,8 @@ python3 tests/account_ui.py http://127.0.0.1:8400        # the sign in screens i
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| Skills | `js/skills/maths_k.js`, `maths.js`, `maths_more.js`, `maths_junior.js`, `maths_s23.js`, `maths_senior.js` | 113 maths skills (19 kindergarten, 48 primary, 46 secondary). Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
-| Language skills | `js/skills/chinese*.js`, `english*.js`, helpers in `lang.js` and `en_util.js` | 84 skills. Each one draws from a hand written bank of items (a question, the right answer, wrong answers with slip tags, a tier from 1 to 3). Level 1 uses tiers 1 and 2, level 2 uses all, level 3 uses tiers 2 and 3. Reading skills hold short passages with four or five questions each. |
+| Skills | `js/skills/maths_k.js`, `maths.js`, `maths_more.js`, `maths_junior.js`, `maths_s23.js`, `maths_senior.js`, `maths_edb.js` and others | 144 maths skills. Each has a generator `gen(rng, level)` that makes a fresh question at level 1, 2 or 3. |
+| Language skills | `js/skills/chinese*.js`, `english*.js`, helpers in `lang.js` and `en_util.js` | 129 skills. Each one draws from a hand written bank of items (a question, the right answer, wrong answers with slip tags, a tier from 1 to 3). Level 1 uses tiers 1 and 2, level 2 uses all, level 3 uses tiers 2 and 3. Reading skills hold short passages with four or five questions each. |
 | Slip tags | `js/tags.js` | Names the common wrong answers, e.g. forgetting to borrow when counting back across the hour. |
 | Placement | `js/engine.js` | Asks one question per skill at the child's year, probes the year above or below depending on the result, then re-asks anything missed so one slip is not read as a gap. Usually 10 to 14 questions, never more than 16. |
 | Practice | `js/engine.js` | Six questions weighted towards gaps and shaky skills, difficulty follows recent results. |

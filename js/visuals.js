@@ -305,6 +305,19 @@ function para(v) {
   </svg>`;
 }
 
+// Four labelled pairs of lines: parallel, perpendicular, crossing at a slant, or closing in on each other.
+function linePairs(v) {
+  const seg = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="seg"/>`;
+  const art = {
+    parallel: seg(-38, -14, 38, -14) + seg(-38, 14, 38, 14),
+    perpendicular: seg(-38, 0, 38, 0) + seg(0, -38, 0, 38),
+    slant: seg(-38, 0, 38, 0) + seg(-23, -30, 23, 30),
+    converge: seg(-38, -28, 38, -7) + seg(-38, 28, 38, 7),
+  };
+  const cells = v.pairs.map(({ k, turn }, i) => `<g transform="translate(${60 + i * 120} 62)"><g transform="rotate(${turn})">${art[k]}</g></g><text x="${60 + i * 120}" y="132" class="plbl" text-anchor="middle">${'ABCD'[i]}</text>`).join('');
+  return `<svg class="v-geo v-pairs" viewBox="0 0 480 140" role="img" aria-label="pairs of lines A to D">${cells}</svg>`;
+}
+
 // Coordinate grid with points, lines and a parabola y = ax^2 + bx + c.
 function coord(v) {
   const [x0, x1] = v.xr || [-5, 5], [y0, y1] = v.yr || [-5, 5];
@@ -459,6 +472,7 @@ export function renderVisual(v, lang) {
     case 'tri': return tri(v);
     case 'para': return para(v);
     case 'coord': return coord(v);
+    case 'linepairs': return linePairs(v);
     case 'circ': return circ(v);
     case 'sector': return sector(v);
     case 'table': return table(v, lang);

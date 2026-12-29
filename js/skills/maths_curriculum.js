@@ -182,7 +182,7 @@ const mapPlaces = [
   bi('泳池', 'Swimming pool'), bi('學校', 'School'), bi('球場', 'Sports ground'), bi('郵局', 'Post office'),
 ];
 
-const compass = {
+export const compass = {
   id: 'p3-compass', grade: 3, strand: 'shape', name: bi('地圖上的四個方向', 'Four compass directions on a map'),
   gen(r, level) {
     const [centre, ...surrounding] = r.shuffle(mapPlaces).slice(0, 5);
