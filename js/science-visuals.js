@@ -13,12 +13,12 @@ function shadowScene(lang, blocked) {
     <rect x="1" y="1" width="326" height="130" rx="12" fill="#f0f6ee"/>
     <path d="M64 55L284 27V89L64 66Z" fill="#ffe58b"/>
     <path d="M285 22l20 12v56l-20-9z" fill="#fff6cf" stroke="#64786b" stroke-width="2"/>
-    ${blocked ? '<path d="M155 46L285 44l19 11v20l-19-11-130 10Z" fill="#5e616e" opacity=".67"/>' : ''}
+    ${blocked ? '<path d="M158 53L285 45l19 3v26l-19 3-127-8Z" fill="#5e616e" opacity=".67"/>' : ''}
     <rect x="20" y="51" width="34" height="20" rx="5" fill="#32666b"/>
     <path d="M50 53l14-7v30l-14-7z" fill="#427b80" stroke="#244336" stroke-width="2"/>
-    <rect x="148" y="${blocked ? 45 : 83}" width="10" height="30" rx="2" fill="#a76241" stroke="#744127" stroke-width="2"/>
+    <rect x="148" y="${blocked ? 53 : 84}" width="10" height="16" rx="2" fill="#a76241" stroke="#744127" stroke-width="2"/>
     ${caption(42, 119, local(lang, '手電筒', 'Torch'))}
-    ${caption(153, blocked ? 105 : 79, local(lang, '卡紙', 'Card'))}
+    ${caption(153, blocked ? 101 : 117, local(lang, '卡紙', 'Card'))}
     ${caption(292, 119, local(lang, '屏幕', 'Screen'))}
   `);
 }
@@ -71,8 +71,9 @@ export function eclipseDiagram(lang, solar) {
     <path d="M86 38L294 49M86 76L294 65" stroke="#ca851e" stroke-width="2" stroke-dasharray="5 4"/>
     <circle cx="57" cy="57" r="29" fill="#ffd266" stroke="#ca851e" stroke-width="2"/>
     ${solar ? globe(278) : satellite(278)}
-    <path d="${solar ? 'M165 50l109 5v4l-109 5Z' : 'M165 42l125 11v8l-125 11Z'}" fill="#343c57" opacity=".72"/>
+    <path d="${solar ? 'M165 50l109 5v4l-109 5Z' : 'M165 42L290 48v18l-125 6Z'}" fill="#343c57" opacity=".72"/>
     ${solar ? satellite(165) : globe(165)}
+    <text x="164" y="18" text-anchor="middle" fill="#5b6b63" font-size="11">${local(lang, '不按比例', 'Not to scale')}</text>
     ${caption(57, 102, sun)}${caption(165, 102, solar ? moon : earth)}${caption(278, 102, solar ? earth : moon)}
   `);
 }
