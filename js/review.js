@@ -50,7 +50,8 @@ function body(q) {
     ${q.choices ? `<ul>${q.choices.map((c) => `<li class="${c.correct ? 'right' : ''}">${rich(L(c.label))}${c.correct ? ' ✓' : ''}</li>`).join('')}</ul>` : ''}
     ${q.items ? `<p>Items: ${q.items.map((i) => esc(L(i))).join(', ')}</p>` : ''}
     ${q.choices ? '' : `<p class="right">Answer: ${rich(answerOf(q))}</p>`}
-    <p class="muted">${rich(L(q.explain))}</p>`;
+    <p class="muted">${rich(L(q.explain))}</p>
+    ${q.followUp ? `<p>Written part (printed papers): ${rich(L(q.followUp.text))}<br><span class="right">Model answer: ${rich(L(q.followUp.key))}</span></p>` : ''}`;
 }
 
 function row(skill, { seed, q }) {

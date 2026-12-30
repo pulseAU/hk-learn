@@ -1,6 +1,7 @@
 // Primary Humanities (and kindergarten beginnings), following the learning foci for each year in the
 // Curriculum Development Council's Primary Humanities documents. Every question is written for this site.
 import { sortSkill, matchSkill, orderSkill, pickSkill } from './kit.js';
+import { mapSkill, budgetSkill } from './humanities_tasks.js';
 import { bi } from '../util.js';
 
 const N = (zh, en) => bi(zh, en);
@@ -149,9 +150,18 @@ export const HUMANITIES_SKILLS = [
   match('hum-p4-society', 4, C, '中華文化和世界文化', 'Chinese and world culture', [
     ['🖌️', '文房四寶之一=one of the four treasures of the study', '毛筆=writing brush'], ['🎭', '廣東傳統戲曲=Cantonese traditional theatre', '粵劇=Cantonese opera'],
     ['🗼', '艾菲爾鐵塔=Eiffel Tower', '法國=France'], ['🔺', '金字塔=pyramids', '埃及=Egypt'], ['🗻', '富士山=Mount Fuji', '日本=Japan'], ['🕌', '泰姬陵=Taj Mahal', '印度=India']]),
-  order('hum-p4-china', 4, H, '朝代次序', 'Order of the dynasties', [
-    ['🏺', '商=Shang'], ['🔔', '周=Zhou'], ['🏯', '秦=Qin'], ['🐫', '漢=Han'], ['🏮', '唐=Tang'], ['🖨️', '宋=Song'], ['🏇', '元=Yuan'], ['🏛️', '明=Ming'], ['🚂', '清=Qing']],
-  '按朝代先後點選。=Tap the dynasties from earliest to latest.'),
+  pick('hum-p4-china', 4, H, '唐、宋、元', 'Tang, Song and Yuan', [
+    ['哪一個是唐、宋、元的正確先後次序？', 'Which is the right order, earliest first?', '唐、宋、元=Tang, Song, Yuan|宋、唐、元=Song, Tang, Yuan|元、唐、宋=Yuan, Tang, Song'],
+    ['唐朝的首都是哪一座城市？', 'Which city was the Tang capital?', '長安=Chang’an|臨安=Lin’an|大都=Dadu'],
+    ['哪一位是唐朝著名詩人？', 'Who was a famous poet of the Tang dynasty?', '李白=Li Bai|孔子=Confucius|司馬遷=Sima Qian'],
+    ['前往天竺取經的唐朝僧人是誰？', 'Which Tang monk travelled to India to bring back scriptures?', '玄奘=Xuanzang|鄭和=Zheng He|張騫=Zhang Qian'],
+    ['畢昇在哪一個朝代發明活字印刷術？', 'In which dynasty did Bi Sheng invent movable type?', '宋朝=Song|唐朝=Tang|元朝=Yuan'],
+    ['世界上較早使用的紙幣「交子」出現在哪一個朝代？', 'Jiaozi, an early paper money, appeared in which dynasty?', '宋朝=Song|唐朝=Tang|元朝=Yuan', null, ['紙幣比大量銅錢有甚麼方便？=Why is paper money easier than lots of coins?', '較輕，攜帶和交易較方便。=It is lighter and easier to carry and trade with.']],
+    ['哪一位建立元朝？', 'Who founded the Yuan dynasty?', '忽必烈=Kublai Khan|秦始皇=Qin Shi Huang|李世民=Li Shimin'],
+    ['元朝的首都稱為甚麼？', 'What was the Yuan capital called?', '大都=Dadu|長安=Chang’an|臨安=Lin’an'],
+    ['意大利旅行家馬可孛羅在哪一個朝代來到中國？', 'In which dynasty did the Italian traveller Marco Polo come to China?', '元朝=Yuan|唐朝=Tang|宋朝=Song'],
+  ]),
+  mapSkill({ id: 'hum-p4-map', grade: 4, strand: W, name: N('看地圖', 'Reading a map') }),
   pick('hum-p4-world', 4, W, '香港地理和自然災害', 'Hong Kong geography and natural disasters', [
     ['香港分為哪三個主要部分？', 'What are the three main areas of Hong Kong?', '香港島、九龍、新界=Hong Kong Island, Kowloon, New Territories|澳門、珠海、深圳=Macao, Zhuhai, Shenzhen|北京、上海、天津=Beijing, Shanghai, Tianjin'],
     ['分隔香港島和九龍的是甚麼？', 'What separates Hong Kong Island from Kowloon?', '維多利亞港=Victoria Harbour|深圳河=Shenzhen River|吐露港=Tolo Harbour'],
@@ -175,6 +185,7 @@ export const HUMANITIES_SKILLS = [
     ['⛵', '鄭和=Zheng He', '率領船隊遠航=led fleets on great voyages'], ['🌿', '李時珍=Li Shizhen', '編寫《本草綱目》=wrote the Compendium of Materia Medica'],
     ['🚀', '神舟飛船=Shenzhou', '載人航天=crewed space flight'], ['🌕', '嫦娥工程=Chang’e programme', '探測月球=explores the Moon'],
     ['🛰️', '北斗系統=BeiDou', '衞星導航=satellite navigation'], ['🚄', '高速鐵路=high-speed rail', '快速連接城市=links cities fast']]),
+  budgetSkill({ id: 'hum-p5-budget', grade: 5, strand: C, name: N('做預算', 'Planning a budget') }),
   pick('hum-p5-world', 5, W, '香港經濟、國家地理和急救', 'Economy, geography and first aid', [
     ['香港被稱為國際甚麼中心？', 'Hong Kong is known as an international centre of…', '金融=finance|畜牧=cattle farming|採礦=mining'],
     ['以下哪一項是香港的四大支柱行業之一？', 'Which is one of Hong Kong’s four key industries?', '旅遊=Tourism|捕鯨=Whaling|伐木=Logging'],
@@ -194,8 +205,8 @@ export const HUMANITIES_SKILLS = [
     ['🏛️', '立法會=Legislative Council', '制定法律=makes laws'], ['⚖️', '法院=the courts', '審理案件=judges cases'], ['🏢', '政府=the Government', '執行政策=carries out policy'],
     ['👤', '行政長官=Chief Executive', '特區首長=heads the Region'], ['📜', '《中華人民共和國憲法》=PRC Constitution', '國家的根本大法=the country’s highest law'], ['📘', '《基本法》=Basic Law', '訂明特區的制度=sets out the Region’s systems']]),
   order('hum-p6-china', 6, H, '近現代大事', 'Modern history in order', [
-    ['⚔️', '鴉片戰爭=the First Opium War (1840)'], ['🚩', '辛亥革命=the 1911 Revolution'], ['📣', '五四運動=the May Fourth Movement (1919)'], ['🛡️', '全面抗日戰爭爆發=full-scale war against Japan (1937)'],
-    ['🇨🇳', '中華人民共和國成立=founding of the PRC (1949)'], ['🚪', '實行改革開放=reform and opening up (1978)'], ['🌺', '香港回歸祖國=Hong Kong returns to China (1997)'], ['🚀', '首次載人航天=first crewed space flight (2003)']]),
+    ['⚔️', '鴉片戰爭=the First Opium War'], ['🚩', '辛亥革命=the Xinhai Revolution'], ['📣', '五四運動=the May Fourth Movement'], ['🛡️', '全面抗日戰爭爆發=full-scale war against Japan'],
+    ['🇨🇳', '中華人民共和國成立=founding of the PRC'], ['🚪', '實行改革開放=reform and opening up'], ['🌺', '香港回歸祖國=Hong Kong returns to China'], ['🚀', '首次載人航天=first crewed space flight']]),
   pick('hum-p6-world', 6, W, '保育和全球議題', 'Conservation and global issues', [
     ['「可持續發展」的意思是甚麼？', 'What does “sustainable development” mean?', '滿足今天需要而不損害後代=Meeting today’s needs without harming future generations|盡快用盡資源=Using up resources quickly|停止所有發展=Stopping all development'],
     ['減廢的首要做法是甚麼？', 'What is the first step in cutting waste?', '源頭減廢=Making less waste to begin with|多建堆填區=Building more landfills|全部燒掉=Burning everything'],

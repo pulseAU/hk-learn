@@ -84,6 +84,7 @@ export const STRANDS = {
   'hum-china': bi('國家與歷史', 'Country and history'),
   'hum-world': bi('環境與世界', 'Environment and world'),
   'pth-listen': bi('聆聽', 'Listening'),
+  'pth-talk': bi('對話理解', 'Dialogues'),
   'pth-pinyin': bi('拼音', 'Pinyin'),
   'pth-word': bi('詞語', 'Words'),
   'pth-say': bi('句子', 'Sentences'),

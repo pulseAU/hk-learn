@@ -121,7 +121,7 @@ export const TOPIC_OF = {
   ...T('e-read', 'en-p3-card en-p3-letter en-p3-story en-p3-refers en-p5-read en-p6-read en-s1-read en-s4-read en-s5-read en-s6-read'),
 };
 
-export const TOPIC_ORDER = [...Object.keys(TOPICS), 'sci-life', 'sci-matter', 'sci-earth', 'sci-tech', 'hum-self', 'hum-society', 'hum-china', 'hum-world', 'pth-listen', 'pth-pinyin', 'pth-word', 'pth-say'];
+export const TOPIC_ORDER = [...Object.keys(TOPICS), 'sci-life', 'sci-matter', 'sci-earth', 'sci-tech', 'hum-self', 'hum-society', 'hum-china', 'hum-world', 'pth-listen', 'pth-talk', 'pth-pinyin', 'pth-word', 'pth-say'];
 // Any skill added later without a topic still shows up, under its strand.
 export const topicOf = (skill) => TOPIC_OF[skill.id] || skill.strand;
 export const topicLabel = (id, strands) => TOPICS[id] || strands[id];

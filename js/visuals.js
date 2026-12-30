@@ -41,6 +41,23 @@ function clock(v) {
   return `<svg class="v-clock" viewBox="0 0 200 200" role="img" aria-label="clock"><circle cx="100" cy="100" r="96" class="face"/>${ticks}${nums}${hand(ha, 44, 'hand hour')}${hand(ma, 70, 'hand minute')}<circle cx="100" cy="100" r="5" class="hub"/></svg>`;
 }
 
+// A small street map with north at the top.
+function townMap(v, lang) {
+  const spots = v.spots.map((s) => {
+    const x = 50 + s.x * 90, y = 45 + s.y * 80;
+    return `<rect x="${x - 38}" y="${y - 30}" width="76" height="62" rx="10" fill="#fff" stroke="#7a9a86"/><text x="${x}" y="${y}" text-anchor="middle" font-size="24">${s.e}</text><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="13" fill="#1d3557">${esc(s[lang] || s.en)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 330 260" style="max-width:330px;width:100%" role="img" aria-label="${lang === 'zh' ? '地圖' : 'map'}"><rect width="330" height="260" rx="12" fill="#eef4e8"/><path d="M50 125H230M140 45V205" stroke="#cbd5c0" stroke-width="12"/>${spots}<g transform="translate(298 40)"><path d="M0-22 8 4 0-2-8 4Z" fill="#c0453a"/><text y="22" text-anchor="middle" font-size="14" fill="#1d3557">${lang === 'zh' ? '北' : 'N'}</text></g></svg>`;
+}
+
+// A plant cell has a thick wall, green chloroplasts and a large vacuole. An animal cell has none of the wall or chloroplasts.
+function cell(v) {
+  const body = v.plant
+    ? `<rect x="20" y="15" width="200" height="130" rx="10" fill="#e9f3df" stroke="#557a3c" stroke-width="8"/><rect x="28" y="23" width="184" height="114" rx="6" fill="none" stroke="#8a6d3b" stroke-width="2"/><ellipse cx="135" cy="80" rx="50" ry="36" fill="#dceefa" stroke="#6b9ac4"/><circle cx="60" cy="55" r="16" fill="#8e6bb0"/>${[[55, 105], [95, 122], [190, 45], [185, 115], [100, 38]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="7" fill="#4f9d55"/>`).join('')}`
+    : `<path d="M45 40C80 5 170 12 205 50S205 140 140 145 25 130 25 92 25 60 45 40Z" fill="#fbe9e2" stroke="#8a6d3b" stroke-width="2"/><circle cx="118" cy="80" r="23" fill="#8e6bb0"/>${[[65, 60], [170, 105], [75, 115], [170, 55]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#d9a441"/>`).join('')}`;
+  return `<svg viewBox="0 0 240 160" style="max-width:260px;width:100%" role="img" aria-label="cell">${body}</svg>`;
+}
+
 // Price tags, e.g. bread and a drink.
 function prices(v) {
   return `<div class="mShop" role="img" aria-label="prices">${v.items.map((i) => tagHtml(i.v, i.e)).join('')}</div>`;
@@ -448,6 +465,8 @@ export function renderVisual(v, lang) {
     case 'pie-study': return pieStudy(v, lang);
     case 'clock': return clock(v);
     case 'hk-scene': return hongKongScene(v, lang);
+    case 'townmap': return townMap(v, lang);
+    case 'cell': return cell(v);
     case 'coins': return coinsHtml(v.coins, lang);
     case 'prices': return prices(v);
     case 'cash': return cash(v, lang);

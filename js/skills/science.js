@@ -1,6 +1,6 @@
 // Primary Science (and the kindergarten steps into it), following the topics in the Curriculum Development
 // Council's Science (Primary 1 to 6) framework. Every question is written for this site.
-import { sortSkill, matchSkill, orderSkill, pickSkill } from './kit.js';
+import { sortSkill, matchSkill, orderSkill, pickSkill, chainSkill } from './kit.js';
 import { bi } from '../util.js';
 
 const N = (zh, en) => bi(zh, en);
@@ -116,9 +116,32 @@ export const SCIENCE_SKILLS = [
     ['🔊', '揚聲器=speaker', '電能變成聲能=electricity to sound'], ['🌀', '風扇=fan', '電能變成動能=electricity to movement']]),
 
   // P4
-  order('sci-p4-life', 4, L_, '食物鏈', 'Food chains', [
-    ['🌿', '水草=water plants'], ['🦐', '蝦=shrimp'], ['🐟', '小魚=small fish'], ['🐠', '大魚=big fish'], ['🦅', '魚鷹=osprey']],
-  '按食物鏈次序點選，由製造食物的開始。=Tap in food chain order, starting with the food maker.'),
+  chainSkill({
+    id: 'sci-p4-life', grade: 4, strand: L_, name: N('食物鏈', 'Food chains'),
+    ask: '按食物鏈次序點選，由製造食物的開始。=Tap in food chain order, starting with the food maker.',
+    hint: '植物能自己製造食物。=Plants make their own food.',
+    chains: [
+      [['🌿', '水草=water plants'], ['🦐', '蝦=shrimp'], ['🐟', '小魚=small fish'], ['🦅', '魚鷹=osprey']],
+      [['🌱', '草=grass'], ['🦗', '蚱蜢=grasshopper'], ['🐸', '青蛙=frog'], ['🐍', '蛇=snake']],
+      [['🍃', '樹葉=leaves'], ['🐛', '毛蟲=caterpillar'], ['🐦', '小鳥=small bird'], ['🦅', '鷹=eagle']],
+      [['🌾', '稻穀=rice grain'], ['🐭', '田鼠=field mouse'], ['🐍', '蛇=snake'], ['🦅', '鷹=eagle']],
+    ],
+    followUp: (first, second) => ({
+      text: N(`如果${first.zh}消失了，${second.zh}會怎樣？為甚麼？`, `What happens to the ${second.en} if the ${first.en} disappears? Why?`),
+      key: N(`${second.zh}會因缺少食物而減少。`, `The ${second.en} would lose its food, so its numbers would fall.`),
+    }),
+  }),
+  pick('sci-p4-fair', 4, T, '公平測試', 'Fair tests', [
+    ['比較哪一種紙巾吸水較多，哪一項應保持相同？', 'You are comparing which paper towel soaks up more water. What should stay the same?', '紙巾的大小=The size of each piece|紙巾的種類=The type of towel|吸到的水量=The amount of water soaked up', null, ['為甚麼要保持這一項相同？=Why must it stay the same?', '否則無法知道差別是由紙巾種類還是大小造成。=Otherwise we cannot tell whether the type or the size caused the difference.']],
+    ['比較哪一種紙巾吸水較多，應改變哪一項？', 'You are comparing which paper towel soaks up more water. What should you change?', '紙巾的種類=The type of towel|水的份量=How much water you pour out|浸泡的時間=How long it soaks'],
+    ['比較金屬匙和木匙哪一個傳熱較快，哪一項應保持相同？', 'You are testing whether a metal or a wooden spoon passes on heat faster. What should stay the same?', '熱水的温度=The temperature of the water|匙的材料=What the spoon is made of|手感到熱的時間=The time taken to feel warm'],
+    ['測試光照對植物生長的影響，哪一項應該改變？', 'You are testing how light affects plant growth. What should you change?', '光照多少=The amount of light|澆水多少=The amount of water|植物的種類=The kind of plant', null, ['說出一項應保持相同的事，並解釋原因。=Name one thing to keep the same and say why.', '例如水量相同，這樣生長的差別才是由光造成。=For example the same water, so any difference in growth comes from the light.']],
+    ['測試水温對糖溶解快慢的影響，哪一項應保持相同？', 'You are testing how water temperature affects how fast sugar dissolves. What should stay the same?', '糖的份量=The amount of sugar|水的温度=The water temperature|溶解所需時間=The time taken to dissolve'],
+    ['在不同斜度的斜板上放玩具車，想知道斜度的影響。哪一項應保持相同？', 'You roll a toy car down ramps of different steepness. What should stay the same?', '使用同一輛車=Use the same car|斜板的斜度=The steepness|車走的距離結果=How far the car goes'],
+    ['為甚麼實驗最好重複做幾次？', 'Why is it a good idea to repeat a test several times?', '令結果更可靠=It makes the result more reliable|令實驗更快=It makes the test quicker|令結果一定相同=It forces the results to match'],
+    ['小明比較兩種肥料時，一盆放窗邊，一盆放櫃內。問題在哪裏？', 'Ming compares two plant foods with one pot by the window and one in a cupboard. What is wrong?', '兩盆的光照不同=The pots get different light|用了兩盆植物=He used two pots|用了兩種肥料=He used two plant foods'],
+    ['比較哪種杯保温較好，量度甚麼最合適？', 'You are testing which cup keeps water warm best. What should you measure?', '一段時間後的水温=The water temperature after a set time|杯的顏色=The colour of each cup|杯的價錢=The price of each cup'],
+  ], '一次只改變一項。=Change only one thing at a time.'),
   sort('sci-p4-matter', 4, M, '物理變化和化學變化', 'Physical or chemical change', ['物理變化=Physical', '化學變化=Chemical'], [
     ['🧊', '冰塊融化=ice melting', 0], ['✂️', '把紙剪開=cutting paper', 0], ['🧂', '鹽溶在水裏=salt dissolving in water', 0], ['💨', '水沸騰=water boiling', 0],
     ['🔥', '紙燃燒=paper burning', 1], ['🔩', '鐵釘生鏽=a nail rusting', 1], ['🥚', '煮熟雞蛋=boiling an egg', 1], ['🍞', '麵包烤焦=toast burning', 1]]),
@@ -162,6 +185,17 @@ export const SCIENCE_SKILLS = [
     ['🎸', '彈結他=plucking a guitar', '動能→聲能=movement to sound'], ['🌀', '電風扇=electric fan', '電能→動能=electricity to movement']]),
 
   // P6
+  pick('sci-p6-cells', 6, L_, '細胞和顯微鏡', 'Cells and microscopes', [
+    ['生物的基本單位是甚麼？', 'What is the basic unit of living things?', '細胞=Cell|器官=Organ|系統=System'],
+    ['圖中是哪一種細胞？', 'Which kind of cell is shown?', '植物細胞=A plant cell|動物細胞=An animal cell|兩者都不是=Neither', { type: 'cell', plant: true }, ['寫出一個你的判斷根據。=Give one reason for your answer.', '它有細胞壁（或葉綠體）。=It has a cell wall (or chloroplasts).']],
+    ['圖中是哪一種細胞？', 'Which kind of cell is shown?', '動物細胞=An animal cell|植物細胞=A plant cell|兩者都不是=Neither', { type: 'cell', plant: false }, ['寫出一個你的判斷根據。=Give one reason for your answer.', '它沒有細胞壁和葉綠體。=It has no cell wall and no chloroplasts.']],
+    ['植物細胞有而動物細胞沒有的是甚麼？', 'What do plant cells have that animal cells do not?', '細胞壁=Cell wall|細胞膜=Cell membrane|細胞核=Nucleus'],
+    ['控制細胞活動的是哪一部分？', 'Which part controls what the cell does?', '細胞核=Nucleus|細胞壁=Cell wall|細胞膜=Cell membrane'],
+    ['控制物質進出細胞的是哪一部分？', 'Which part controls what goes in and out of the cell?', '細胞膜=Cell membrane|細胞核=Nucleus|葉綠體=Chloroplast'],
+    ['植物細胞中哪一部分幫助製造食物？', 'Which part of a plant cell helps make food?', '葉綠體=Chloroplast|細胞核=Nucleus|細胞膜=Cell membrane'],
+    ['用甚麼儀器觀察細胞？', 'Which instrument do we use to see cells?', '顯微鏡=Microscope|望遠鏡=Telescope|指南針=Compass'],
+    ['用顯微鏡時，應先用哪一個物鏡？', 'Which lens should you start with on a microscope?', '放大倍數最低的=The lowest power|放大倍數最高的=The highest power|隨便一個=Any one'],
+  ], '想想細胞各部分的工作。=Think about the job of each part of a cell.'),
   sort('sci-p6-life', 6, L_, '身體系統', 'Which body system?', ['循環系統=Circulatory', '泌尿系統=Urinary', '神經系統=Nervous'], [
     ['❤️', '心臟=heart', 0], ['🩸', '血管=blood vessels', 0], ['🔴', '血液=blood', 0], ['🫘', '腎臟=kidneys', 1], ['💧', '膀胱=bladder', 1], ['🚰', '輸尿管=ureters', 1],
     ['🧠', '腦=brain', 2], ['🦴', '脊髓=spinal cord', 2], ['⚡', '神經=nerves', 2]]),

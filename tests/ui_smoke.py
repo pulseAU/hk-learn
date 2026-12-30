@@ -428,6 +428,13 @@ try:
               'the three vouchers should show but not be claimable yet')
         bp.screenshot(path=f'{shots}/45-shop.png', full_page=True)
 
+        bp.goto('http://localhost:8123/index.html#speak')
+        bp.wait_for_selector('.speakLine')
+        first_line = bp.locator('.speakLine').inner_text()
+        bp.click('[data-act="s-next"]')
+        check(bp.locator('.speakLine').inner_text() != first_line, 'the next speaking line should show')
+        bp.screenshot(path=f'{shots}/46-speak.png', full_page=True)
+
         # Charts keep their real heights. A stray stylesheet rule once squashed every bar to the same thin strip.
         bp.goto('http://localhost:8123/index.html?debug')
         bp.wait_for_selector('.rewardsCard')

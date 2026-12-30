@@ -1699,3 +1699,5 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .starterPic { display: flex; gap: 14px; align-items: center; }
 .vouchers .picCard .voucherValue { font-size: 22px; color: var(--garden-deep); }
 .vouchers progress { width: 85%; accent-color: var(--garden); }
+.speakLine { font-size: 26px; line-height: 1.6; text-align: center; margin: 22px 0; }
+.speakPage audio { width: 100%; margin-top: 12px; }

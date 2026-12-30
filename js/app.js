@@ -29,6 +29,7 @@ import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
 import { printHead } from './print-sheet.js';
 import { createWriting } from './writing.js';
+import { createSpeaking } from './speaking.js';
 import { CATALOG, STARTER, TIERS, VOUCHERS, stickerFor, tierOf } from './stickershop.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
 
@@ -177,6 +178,13 @@ function awardPoints(points) {
   persist();
   toast(label(`⭐ +${points} 分`, `⭐ +${points} points`));
 }
+const speaking = createSpeaking({
+  getState: () => S,
+  shell: (...args) => shell(...args),
+  esc: (x) => esc(x),
+  label: (zh, en) => label(zh, en),
+  say: (text) => { if (canRead) speakQuestion({ readAloud: { text, lang: 'pth' } }); else toast(label('這部裝置未能朗讀', 'This device can’t read aloud')); },
+});
 const writing = createWriting({
   getState: () => S,
   persist,
@@ -607,6 +615,7 @@ function route() {
     case 'assessments': return renderAssessments();
     case 'progress': return renderProgress();
     case 'writing': return writing.render();
+    case 'speak': return speaking.render();
     case 'zone': return renderZone();
     case 'play': return location.hash === '#play/shop' ? renderShop() : location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderRewards();
     default: return renderHome();
@@ -832,6 +841,7 @@ function renderHome() {
     </div>
 
     ${writing.homeCard()}
+    ${speaking.homeCard()}
 
     <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
       <div class="statRow">
@@ -1768,6 +1778,7 @@ app.addEventListener('click', (ev) => {
   const act = el.dataset.act;
   const w = ui.welcome;
   if (act.startsWith('w-')) return writing.click(act, el.dataset.id);
+  if (act.startsWith('s-')) return speaking.click(act, el.dataset.id);
   switch (act) {
     case 'lang':
       S.lang = getLang() === 'zh' ? 'en' : 'zh';

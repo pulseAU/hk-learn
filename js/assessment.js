@@ -163,7 +163,7 @@ export function assessmentTopics(result) {
 
 // The topics a paper can be built from. Listening is left out because a printed paper cannot be heard.
 export const paperTopics = (subject, grade) => [...new Set(skillsOfGrade(subject, grade)
-  .filter((skill) => !/-listen$/.test(skill.id) || (grade < 3 && !skill.id.startsWith('pth-'))).map(topicOf))]
+  .filter((skill) => !/-(listen|talk)$/.test(skill.id) || (grade < 3 && !skill.id.startsWith('pth-'))).map(topicOf))]
   .sort((a, b) => TOPIC_ORDER.indexOf(a) - TOPIC_ORDER.indexOf(b));
 
 // A paper laid out like a school paper: one section per strand, easier questions first, marks on each.
@@ -173,10 +173,13 @@ export function examPaper({ subject, grade, topics = null, count, seed }) {
   for (const q of questions) {
     const strand = SKILL_BY_ID[q.skillId].strand;
     if (!byStrand.has(strand)) byStrand.set(strand, []);
-    byStrand.get(strand).push({ ...q, marks: q.level === 3 ? 2 : 1 });
+    // A question that states its own marks is marked on the task. Others earn two marks at the hardest level.
+    // A written second part adds one.
+    const marks = (q.marks ?? (q.level === 3 ? 2 : 1)) + (q.followUp ? 1 : 0);
+    byStrand.get(strand).push({ ...q, marks, order: q.marks ? marks : q.level });
   }
   const sections = [...byStrand].map(([strand, list]) => {
-    list.sort((a, b) => a.level - b.level);
+    list.sort((a, b) => a.order - b.order);
     // questions that share a reading passage stay together, so the passage is printed once
     const groups = new Map();
     for (const q of list) {

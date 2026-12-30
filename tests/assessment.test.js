@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { generate } from '../js/skills/index.js';
+import { makeRng } from '../js/util.js';
 import { topicEvidence, examPaper, paperTopics, practiceLevel, weakTopics } from '../js/assessment.js';
 import { topicOf } from '../js/skills/topics.js';
 import { SKILL_BY_ID, STRANDS } from '../js/skills/index.js';
@@ -32,7 +34,7 @@ for (const subject of Object.keys(SUBJECTS)) {
     const printable = assessmentQuestions(subject, grade, paperCount, 50, { listening: false });
     assert(printable.every((q) => !q.listenOnly), 'no listening questions on paper');
     assert.equal(printable.length, paperCount, `${subject} ${grade} printable paper length`);
-    const gradeSkills = new Set(skillsOfGrade(subject, grade).map((skill) => skill.id).filter((id) => !/-listen$/.test(id) || (grade < 3 && subject !== 'putonghua')));
+    const gradeSkills = new Set(skillsOfGrade(subject, grade).map((skill) => skill.id).filter((id) => !/-(listen|talk)$/.test(id) || (grade < 3 && subject !== 'putonghua')));
     const printed = new Set(printable.map((q) => q.skillId));
     // A short printable paper covers every skill when it can, and otherwise a different spread each time.
     if (gradeSkills.size <= paperCount) assert.deepEqual(printed, gradeSkills);
@@ -162,4 +164,18 @@ assert.equal(own.value, 80);
   assert.match(html, /data-act="retest"/);
   assert.match(html, /Last time/);
   console.log('Next steps and exam paper checks passed');
+}
+
+// Marks follow the task, and both languages give the same date clues.
+{
+  const paper = examPaper({ subject: 'science', grade: 4, count: 30, seed: 7 });
+  const all = paper.sections.flatMap((s) => s.questions);
+  for (const q of all) assert.equal(q.marks, (q.kind === 'choice' ? 1 : 2) + (q.followUp ? 1 : 0), `${q.skillId} marks`);
+  const chain = SKILL_BY_ID['sci-p4-life'];
+  for (let seed = 1; seed <= 50; seed++) assert.equal(generate(chain, 1, makeRng(seed)).items.length, 4);
+  for (let seed = 1; seed <= 50; seed++) {
+    const q = generate(SKILL_BY_ID['hum-p6-china'], 1, makeRng(seed));
+    for (const item of q.items) assert.deepEqual(item.en.match(/\d{4}/g), item.zh.match(/\d{4}/g));
+  }
+  console.log('Task marks, whole food chains and matching date clues checked.');
 }
