@@ -125,3 +125,8 @@ Kindergarten is different. The EDB Kindergarten Education Curriculum Guide (2017
 - Sending stays closed until `TEACHER_EMAILS` (comma separated Google addresses) is set in Vercel and the site is redeployed.
 - The head teacher's name, photo, bio and public contact go in `js/teacher.js`.
 - Limit: 4 pieces per family in any 7 days (`WRITING_LIMITS` in `server/core.js`).
+
+## Checking questions
+
+`/review.html` lists questions by subject and year with their answers. Flag any that don't suit the level,
+then download the flags as a CSV. Flags stay in that browser until downloaded.

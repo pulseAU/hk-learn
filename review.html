@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Question review · Learning Garden</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    #review { max-width: 860px; margin: 0 auto; padding: 16px; }
+    #review .card { margin-bottom: 14px; }
+    #review select, #review input[type=text] { font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; margin: 4px 8px 4px 0; max-width: 100%; }
+    #review input[type=text] { width: 100%; }
+    .qrow { border-top: 1px solid var(--line); padding: 12px 0; }
+    .right { color: var(--strong); font-weight: 700; }
+    @media print { .noprint { display: none !important; } }
+  </style>
+</head>
+<body>
+  <main id="review"><p>Loading questions…</p></main>
+  <script type="module" src="js/review.js"></script>
+</body>
+</html>
