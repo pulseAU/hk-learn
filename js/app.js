@@ -4,7 +4,8 @@ import { load, save, removeActive, listProfiles, switchProfile, addProfile } fro
 import { account, startAccount, signOut, deleteAccount, googleButton } from './account.js';
 import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
-import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf } from './skills/index.js';
+import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf, subjectsFor } from './skills/index.js';
+import { isArrange, isComplete, slots, tap } from './answers.js';
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
 import * as B from './buddy.js';
@@ -455,15 +456,31 @@ const stopIcon = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="t
 const readLabel = () => questionReading ? t('stopReading') : t('readAloud');
 
 function paintSpeechButton() {
-  const button = app.querySelector('[data-act="read-question"]');
   const listening = app.querySelector('[data-act="read-written"]');
   if (listening) {
     listening.textContent = questionReading ? L(bi('停止播放', 'Stop listening')) : L(bi('播放聆聽材料', 'Play listening passage'));
   }
-  if (!button) return;
-  button.innerHTML = questionReading ? stopIcon : readIcon;
-  button.setAttribute('aria-label', readLabel());
-  button.title = readLabel();
+  app.querySelectorAll('.qRead').forEach((button) => {
+    const on = !!questionReading && questionReading.key === (button.dataset.key || '');
+    const name = on ? t('stopReading') : t('readAloud');
+    button.innerHTML = on ? stopIcon : readIcon;
+    button.setAttribute('aria-label', name);
+    button.title = name;
+  });
+}
+
+// A speaker button for any question outside the main quiz card: previous question, printed-paper previews.
+function sayButton(key, q) {
+  if (!canRead) return '';
+  const text = q.readAloud?.text || L(q.text);
+  return `<button type="button" class="qRead noprint" data-act="read-item" data-key="${esc(key)}" data-say="${esc(text)}" data-lang="${esc(q.readAloud?.lang || '')}" aria-label="${esc(t('readAloud'))}" title="${esc(t('readAloud'))}">${readIcon}</button>`;
+}
+
+function readItem(button) {
+  const { key, say, lang } = button.dataset;
+  const same = questionReading?.key === key;
+  stopQuestionReading();
+  if (!same && canRead) speakQuestion({ readAloud: { text: say, lang: lang || undefined } }, key);
 }
 
 function stopQuestionReading() {
@@ -478,11 +495,11 @@ function readQuestion() {
   if (!canRead) return;
   const draft = S.assessmentDraft;
   const question = location.hash === '#assessments/exam'
-    ? draft?.questions[draft.index] : ui.q?.phase === 'answer' ? ui.q.q : null;
+    ? draft?.questions[draft.index] : ui.q?.q;
   if (question) speakQuestion(question);
 }
 
-function speakQuestion(question) {
+function speakQuestion(question, key = '') {
   const status = app.querySelector('.quizSpeechStatus');
   if (status) status.textContent = '';
   const text = question.readAloud?.text || L(question.text);
@@ -491,7 +508,7 @@ function speakQuestion(question) {
   utterance.lang = lang;
   if (voice) utterance.voice = voice;
   utterance.rate = 0.9;
-  const request = { question, utterance, started: false };
+  const request = { question, key, utterance, started: false };
   questionReading = request;
   utterance.onstart = () => { if (questionReading === request) request.started = true; };
   const finish = (error) => {
@@ -769,9 +786,14 @@ function renderWelcome() {
 
 // ---------------------------------------------------------------- home
 
+// Science, Humanities and Putonghua stop at Primary 6, so an older child falls back to Maths.
+function fitSubject() {
+  if (S.profile && !SUBJECTS[S.subject]?.grades.includes(S.profile.grade)) { S.subject = 'maths'; persist(); }
+}
+
 // One tab per subject. Each subject keeps its own level and skill map.
 function subjectTabs() {
-  return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>`;
+  return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${subjectsFor(S.profile.grade).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>`;
 }
 
 // Today's mission. Three short steps and one button for the next one.
@@ -822,6 +844,7 @@ function renderFirstDay() {
 }
 
 function renderHome() {
+  fitSubject();
   if (isNewChild()) return renderFirstDay();
   const p = S.profile;
   const placed = plc();
@@ -889,6 +912,7 @@ function streakCard() {
 }
 
 function renderProgress() {
+  fitSubject();
   const p = S.profile;
   const subj = SUBJECTS[S.subject];
   const nxt = nextSticker(S.stickers);
@@ -955,19 +979,43 @@ function keypad(neg) {
 }
 
 function answerText(q) {
+  if (isArrange(q)) return rich(L(q.explain));
   if (q.kind === 'number') return `${fmtNum(q.answer)}${q.unit ? ' ' + L(q.unit) : ''}`;
   return rich(L(q.choices.find((c) => c.correct).label));
 }
 
 const typedAnswer = (st) => st.typed ? esc(st.typed.replace('-', '−')) : `<i>${esc(t('typeAnswer'))}</i>`;
-const canCheckAnswer = (st) => st.q.kind === 'number' ? /\d/.test(st.typed) : st.picked !== null;
+const canCheckAnswer = (st) => st.q.kind === 'number' ? /\d/.test(st.typed) : isArrange(st.q) ? isComplete(st.q, st.picked || '') : st.picked !== null;
+// A sort question is complete when every item has a group. Other kinds only need something entered.
+const isAnswered = (q, value) => isArrange(q) ? isComplete(q, value) : !!value.trim();
+
+// Sort and match: pick a group under each item. Order: tap the items in turn, tap again to take one back.
+function arrangeHtml(q, value, { act, locked = false }) {
+  const got = slots(q, value || '');
+  const off = locked ? 'disabled' : '';
+  if (q.kind === 'order') {
+    return `<div class="arrange order"><p class="tiny muted">${label('按次序逐個點選，再點一次可取消。', 'Tap one at a time in order. Tap again to undo.')}</p>${q.items.map((item, i) => {
+      const at = got.indexOf(String(i));
+      return `<button class="choice arrItem ${at >= 0 ? 'sel' : ''}" data-act="${act}" data-item="${i}" aria-pressed="${at >= 0}" ${off}><span class="arrNum">${at >= 0 ? at + 1 : ''}</span><span>${rich(L(item))}</span></button>`;
+    }).join('')}</div>`;
+  }
+  return `<div class="arrange sort">${q.items.map((item, i) => `<div class="arrRow" role="group" aria-label="${esc(L(item))}"><b>${rich(L(item))}</b><div class="arrBins">${q.bins.map((bin, b) =>
+    `<button class="choice ${got[i] === String(b) ? 'sel' : ''}" data-act="${act}" data-item="${i}" data-bin="${b}" aria-pressed="${got[i] === String(b)}" ${off}>${rich(L(bin))}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+
+// Redraw only the arranging area, keeping keyboard focus on the button just tapped.
+function paintArrange(q, value, el, act) {
+  const { item, bin } = el.dataset;
+  app.querySelector('.arrange').outerHTML = arrangeHtml(q, value, { act });
+  app.querySelector(`.arrange [data-item="${item}"]${bin === undefined ? '' : `[data-bin="${bin}"]`}`)?.focus({ preventScroll: true });
+}
 
 // Preserve the question, scroll position and running timer when only the answer changes.
 function paintAnswer() {
   const st = ui.q;
   if (st.q.kind === 'number') {
     app.querySelector('.ansbox .val').innerHTML = typedAnswer(st);
-  } else {
+  } else if (!isArrange(st.q)) {
     app.querySelectorAll('.choices [data-act="pick"]').forEach((choice) => {
       const selected = choice.dataset.id === st.picked;
       choice.classList.toggle('sel', selected);
@@ -988,13 +1036,13 @@ function editNumber(key) {
 }
 
 function answerExplanation(q) {
-  return `<p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p><p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}`;
+  return `<p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p>${isArrange(q) ? '' : `<p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>`}${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}`;
 }
 
 function answerReview(q) {
   return q ? `<details class="card answerReview"><summary>${label('重溫上一題', 'Review previous answer')}</summary>
     ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-    <p>${rich(L(q.text))}</p>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+    <div class="quizPrompt"><p>${rich(L(q.text))}</p>${sayButton('review', q)}</div>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
     ${answerExplanation(q)}</details>` : '';
 }
 
@@ -1006,12 +1054,13 @@ function drawQuestion() {
   const pct = Math.min(100, Math.round((e.asked / Math.max(1, e.estimatedTotal)) * 100));
   const skill = SKILL_BY_ID[q.skillId];
   const answering = st.phase === 'answer';
-  if (!answering || questionReading?.question !== q) stopQuestionReading();
   const canCheck = canCheckAnswer(st);
 
   let answerArea;
   if (q.kind === 'number') {
     answerArea = `<div class="ansbox ${answering ? '' : 'locked'}"><span class="val">${typedAnswer(st)}</span>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>${answering ? keypad(q.grade >= 7) : ''}`;
+  } else if (isArrange(q)) {
+    answerArea = arrangeHtml(q, st.picked, { act: 'arrange', locked: !answering });
   } else {
     // Short answers (a number, an emoji, a time) sit in a big two column grid, easy for small fingers.
     const short = q.choices.every((c) => L(c.label).length <= 6);
@@ -1029,6 +1078,7 @@ function drawQuestion() {
   const previous = app.querySelector('.quizContent');
   const samePhase = !fresh && previous?.dataset.phase === st.phase;
   const previousScroll = samePhase ? previous.scrollTop : 0;
+  if (!samePhase || questionReading?.question !== q) stopQuestionReading();
   let panel = '', actions = '';
   if (st.phase === 'hint') {
     panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
@@ -1059,7 +1109,7 @@ function drawQuestion() {
           : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
-          ${canRead && answering ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
+          ${canRead ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
         </div>
         <p class="quizSpeechStatus tiny" role="status"></p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
@@ -1200,6 +1250,9 @@ function evaluate(unsure = false) {
       if (Number.isNaN(v)) return;
       correct = Math.abs(v - q.answer) < 1e-6;
       tag = correct ? undefined : q.tags && q.tags[fmtNum(v)];
+    } else if (isArrange(q)) {
+      if (!isComplete(q, st.picked || '')) return;
+      correct = st.picked === q.answer;
     } else {
       const c = q.choices.find((x) => x.id === st.picked);
       if (!c) return;
@@ -1526,7 +1579,7 @@ function renderResult() {
       <section class="card result" data-confetti="30">
         <div class="resultPet petwrap" id="resPet">${myBuddy('lg', 'happy')}<span class="pfx"></span></div>
         <h1>${esc(t('placementDone'))}</h1>
-        <p class="big">${esc(t('levelLine', gradeName(level)))}</p>
+        <p class="big">${esc(t('levelLine', gradeName(level), L(SUBJECTS[S.subject].name)))}</p>
         <p class="muted">${esc(msg)}</p>
         ${weak.length ? `<div class="focusList">${weak.map((s) => `<span class="lg st-${status(S.stats[s.id])}">${esc(L(s.name))}</span>`).join('')}</div>` : ''}
         ${r.sticker ? stickerCard(r.sticker) : ''}
@@ -1585,9 +1638,10 @@ function writtenPaperId() {
 }
 
 function renderAssessments(keepScroll = false) {
+  if (location.hash !== '#assessments/exam') stopQuestionReading();
   if (location.hash === '#assessments/written' || location.hash.startsWith('#assessments/written/')) {
     return shell(assessmentNav('written') + writtenPaperView({
-      id: writtenPaperId(), hasKey: !!ui.writtenKey, rich, canRead,
+      id: writtenPaperId(), hasKey: !!ui.writtenKey, rich, canRead, sayButton,
     }), 'assessmentPage paperPage', keepScroll);
   }
   switch (location.hash) {
@@ -1601,7 +1655,7 @@ function renderAssessments(keepScroll = false) {
       const kept = (paper.topics || topics).filter((id) => topics.includes(id));
       const selected = kept.length ? kept : topics;
       const built = examPaper({ ...paper, topics: selected });
-      return shell(assessmentNav('papers') + paperView({ ...paper, paper: built, topics, selected, rich }), 'assessmentPage paperPage', keepScroll);
+      return shell(assessmentNav('papers') + paperView({ ...paper, paper: built, topics, selected, rich, sayButton }), 'assessmentPage paperPage', keepScroll);
     }
     default: {
       const settings = assessmentSettings();
@@ -1615,7 +1669,8 @@ function renderAssessments(keepScroll = false) {
 function renderZone(keepScroll = false) {
   const id = Object.hasOwn(ZONES, location.hash.split('/')[1]) ? location.hash.split('/')[1] : 'p3';
   const z = ZONES[id];
-  const subject = (ui.zoneSubject ||= {})[id] || S.subject;
+  const wanted = (ui.zoneSubject ||= {})[id] || S.subject;
+  const subject = SUBJECTS[wanted].grades.includes(z.grade) ? wanted : 'maths';
   const latest = S.assessments[`${subject}:${z.grade}`];
   return shell(zoneView({
     zone: id, subject, stats: S.stats, draft: S.assessmentDraft,
@@ -1651,7 +1706,7 @@ function renderExam() {
   const q = d.questions[d.index];
   if (questionReading?.question !== q) stopQuestionReading();
   const answer = d.answers[d.index];
-  const done = d.answers.filter((value) => value.trim()).length;
+  const done = d.answers.filter((value, i) => isAnswered(d.questions[i], value)).length;
   shell(`
     <div class="qhead examHead"><div><b>${guided ? label('成人陪伴活動', 'Adult-guided activity') : label('全年級評估', 'Year assessment')}</b><br><span>${esc(gradeName(d.grade))} · ${esc(L(SUBJECTS[d.subject].name))}</span></div>
       ${guided ? '' : `<span class="examTimer" id="examTimer" role="timer" aria-label="${label('剩餘時間', 'Time remaining')}"></span>`}
@@ -1663,16 +1718,16 @@ function renderExam() {
           : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
         <div class="quizPrompt">
           <h1 class="qtext">${rich(L(q.text))}</h1>
-          ${canRead && q.readAloud ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
+          ${canRead ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
         </div>
-        ${q.readAloud ? '<p class="quizSpeechStatus tiny" role="status"></p>' : ''}
+        <p class="quizSpeechStatus tiny" role="status"></p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
-        ${q.kind === 'number'
+        ${isArrange(q) ? arrangeHtml(q, answer, { act: 'exam-arrange' }) : q.kind === 'number'
           ? `<label class="examNumber"><span>${label('答案', 'Answer')}</span><input id="examAnswer" type="text" inputmode="decimal" maxlength="24" autocomplete="off" value="${esc(answer)}"> ${q.unit ? esc(L(q.unit)) : ''}</label>`
           : `<div class="choices ${q.readAloud ? 'short' : ''}">${q.choices.map((c) => `<button class="choice ${answer === c.id ? 'sel' : ''}" aria-pressed="${answer === c.id}" data-act="exam-choice" data-id="${c.id}">${rich(L(c.label))}</button>`).join('')}</div>`}
       </section>
       ${guided ? '' : `<details class="card examNavigator" ${ui.examConfirm ? 'open' : ''}><summary>${label('查看所有題目', 'Review all questions')}</summary>
-        <div class="examQuestionList">${d.questions.map((_, i) => `<button class="btn ${d.answers[i].trim() ? 'soft' : ''}" data-act="exam-jump" data-id="${i}" aria-label="${label(`第 ${i + 1} 題`, `Question ${i + 1}`)} · ${d.answers[i].trim() ? label('已答', 'Answered') : label('未答', 'Unanswered')}" ${i === d.index ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>
+        <div class="examQuestionList">${d.questions.map((_, i) => `<button class="btn ${isAnswered(d.questions[i], d.answers[i]) ? 'soft' : ''}" data-act="exam-jump" data-id="${i}" aria-label="${label(`第 ${i + 1} 題`, `Question ${i + 1}`)} · ${isAnswered(d.questions[i], d.answers[i]) ? label('已答', 'Answered') : label('未答', 'Unanswered')}" ${i === d.index ? 'aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>
       </details>
       ${ui.examConfirm ? `<div class="panel hint" role="status">${label(`已答 ${done} 題，共 ${d.questions.length} 題。交卷後將顯示成績。`, `You answered ${done} of ${d.questions.length} questions. Submitting will show your results.`)}</div>` : ''}
       `}
@@ -1693,12 +1748,13 @@ function saveExamAnswer(value) {
   d.answers[d.index] = value;
   if (d.grade <= 0) return persist();
   const count = document.querySelector('.examHead small');
-  const done = d.answers.filter((answer) => answer.trim()).length;
+  const done = d.answers.filter((answer, i) => isAnswered(d.questions[i], answer)).length;
   if (count) count.textContent = `${d.index + 1} / ${d.questions.length} · ${done} ${L(bi('已答', 'answered'))}`;
   const button = document.querySelector(`.examQuestionList [data-id="${d.index}"]`);
   if (button) {
-    button.classList.toggle('soft', !!value.trim());
-    button.setAttribute('aria-label', L(bi(`第 ${d.index + 1} 題`, `Question ${d.index + 1}`)) + ' · ' + (value.trim() ? L(bi('已答', 'Answered')) : L(bi('未答', 'Unanswered'))));
+    const answered = isAnswered(d.questions[d.index], value);
+    button.classList.toggle('soft', answered);
+    button.setAttribute('aria-label', L(bi(`第 ${d.index + 1} 題`, `Question ${d.index + 1}`)) + ' · ' + (answered ? L(bi('已答', 'Answered')) : L(bi('未答', 'Unanswered'))));
   }
   persist();
 }
@@ -1795,6 +1851,7 @@ function glanceCard(pl) {
 }
 
 function renderReport() {
+  fitSubject();
   const p = S.profile, pl = plc(), subj = SUBJECTS[S.subject];
   const slips = recurringSlips(S.stats).filter(({ skillId, tag }) => SKILL_BY_ID[skillId]?.subject === S.subject && TAGS[tag]);
   const reportGrade = ui.reportGrade ?? p.grade;
@@ -2080,7 +2137,22 @@ app.addEventListener('click', (ev) => {
     case 'pick': ui.q.picked = el.dataset.id; Sfx.tap(); return paintAnswer();
     case 'key': return editNumber(el.dataset.k);
     case 'check': return evaluate();
+    case 'arrange': {
+      const st = ui.q;
+      st.picked = tap(st.q, st.picked || '', Number(el.dataset.item), el.dataset.bin);
+      Sfx.tap();
+      paintArrange(st.q, st.picked, el, 'arrange');
+      return paintAnswer();
+    }
+    case 'exam-arrange': {
+      const d = S.assessmentDraft, q = d.questions[d.index];
+      const value = tap(q, d.answers[d.index], Number(el.dataset.item), el.dataset.bin);
+      saveExamAnswer(value);
+      if (S.assessmentDraft) paintArrange(q, value, el, 'exam-arrange');
+      return;
+    }
     case 'read-question': return readQuestion();
+    case 'read-item': return readItem(el);
     case 'read-written': {
       if (questionReading) return stopQuestionReading();
       const audio = WRITTEN_PAPERS[writtenPaperId()].sections.find((section) => section.audio)?.audio;
@@ -2124,7 +2196,10 @@ app.addEventListener('change', (event) => {
     if (next.length) paper.topics = next; // at least one topic stays ticked
   }
   if (id === 'paperSubject') paper.subject = value;
-  if (id === 'paperGrade') paper.grade = Number(value);
+  if (id === 'paperGrade') {
+    paper.grade = Number(value);
+    if (!SUBJECTS[paper.subject].grades.includes(paper.grade)) paper.subject = 'maths';
+  }
   if (id === 'paperKey') paper.hasKey = checked;
   renderAssessments(true);
   document.getElementById(id)?.focus({ preventScroll: true });

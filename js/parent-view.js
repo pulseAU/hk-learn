@@ -1,5 +1,5 @@
 import { L, getLang, gradeName } from './i18n.js';
-import { GRADES, STRANDS, SUBJECTS } from './skills/index.js';
+import { GRADES, STRANDS, SUBJECTS, subjectsFor } from './skills/index.js';
 import { TOPICS } from './skills/topics.js';
 import { bi } from './util.js';
 import { RETEST_DAYS, assessmentTopics, practiceEvidence, practiceLevel, topicEvidence, weakTopics } from './assessment.js';
@@ -63,7 +63,7 @@ function radar(rows) {
 
 // The card on the home page. It shows the same topic chart as the parent report, one subject at a time.
 export function subjectProgressCard(grade, stats, subjectId = 'maths') {
-  const subject = SUBJECTS[subjectId] || SUBJECTS.maths;
+  const subject = SUBJECTS[subjectId]?.grades.includes(grade) ? SUBJECTS[subjectId] : SUBJECTS.maths;
   const { rows: topicRows, skills } = topicEvidence(subject.id, grade, stats);
   const rows = topicRows.map((row) => ({ ...row, label: topicName(row.id), value: row.value ?? 0 }));
   const tried = skills.filter((skill) => skill.answers > 0);
@@ -71,7 +71,7 @@ export function subjectProgressCard(grade, stats, subjectId = 'maths') {
   const graphic = radar(rows);
   return `<section class="card subjectProgress" aria-labelledby="subjectProgressTitle">
     <h2 id="subjectProgressTitle">${esc(tr('學習進度', 'Learning progress'))} · ${esc(gradeName(grade))}</h2>
-    <div class="subjects progressTabs" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${Object.values(SUBJECTS).map((x) => `<button class="subj ${x.id === subject.id ? 'on' : ''}" aria-pressed="${x.id === subject.id}" data-act="progress-subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>
+    <div class="subjects progressTabs" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${subjectsFor(grade).map((x) => `<button class="subj ${x.id === subject.id ? 'on' : ''}" aria-pressed="${x.id === subject.id}" data-act="progress-subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>
     <div class="subjectProgressBody">
       ${graphic || ''}
       <div>

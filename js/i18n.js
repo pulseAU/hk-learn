@@ -102,7 +102,7 @@ const UI = {
     // results
     startPoint: '你的起點',
     placementDone: '測試完成！',
-    levelLine: (g) => `你現在大約是${g}的數學程度`,
+    levelLine: (g, s) => `你現在大約是${g}的${s}程度`,
     ahead: '比年級要求更前，可以挑戰更深的內容。',
     onTrack: '符合年級水平。',
     below: (g) => `有些地方需要追上。我們會由${g}的內容開始打好基礎。`,
@@ -224,7 +224,7 @@ const UI = {
     speedSlowHint: 'These skills are accurate but take a while. A few more timed rounds should build speed.',
     startPoint: 'Your starting point',
     placementDone: 'All done!',
-    levelLine: (g) => `You are working at about ${g} level in Maths`,
+    levelLine: (g, s) => `You are working at about ${g} level in ${s}`,
     ahead: 'Ahead of year level. Time to stretch.',
     onTrack: 'Right on year level.',
     below: (g) => `A few areas need catching up. We will build from ${g}.`,

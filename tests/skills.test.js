@@ -5,6 +5,7 @@ import { ALL_SKILLS, generate } from '../js/skills/index.js';
 import { TAGS } from '../js/tags.js';
 import { makeRng } from '../js/util.js';
 import { secondaryCheck } from './secondary_checks.js';
+import { isComplete, tap } from '../js/answers.js';
 
 let failures = 0;
 const firstBySkill = new Map();
@@ -111,6 +112,27 @@ function timeCheck(q, where) {
   }
 }
 
+// Sort and order questions: every item labelled once, and only the stated answer is complete and right.
+function arrangeCheck(q, fail, where) {
+  q.items.forEach((item) => checkBi(item, where + ' item'));
+  if (new Set(q.items.map((item) => item.zh)).size !== q.items.length) fail(`${where}: two items look the same`);
+  if (!isComplete(q, q.answer)) fail(`${where}: answer is not complete`);
+  if (q.kind === 'sort') {
+    q.bins.forEach((bin) => checkBi(bin, where + ' bin'));
+    if (new Set(q.bins.map((bin) => bin.zh)).size !== q.bins.length) fail(`${where}: two groups look the same`);
+    if (q.items.length < 3) fail(`${where}: fewer than three items`);
+    let value = '';
+    q.answer.split(',').forEach((bin, item) => { value = tap(q, value, item, Number(bin)); });
+    if (value !== q.answer) fail(`${where}: tapping the groups gives ${value}, not ${q.answer}`);
+  } else {
+    if (q.items.length < 2) fail(`${where}: fewer than two items`);
+    if ([...q.answer.split(',')].sort().join() !== q.items.map((_, i) => String(i)).join()) fail(`${where}: order answer must use each item once`);
+    let value = '';
+    q.answer.split(',').forEach((item) => { value = tap(q, value, Number(item)); });
+    if (value !== q.answer) fail(`${where}: tapping in order gives ${value}, not ${q.answer}`);
+  }
+}
+
 for (const skill of ALL_SKILLS) {
   for (const level of [1, 2, 3]) {
     const seen = new Set();
@@ -156,6 +178,8 @@ for (const skill of ALL_SKILLS) {
             if (BAD.test(textOf(c.label))) fail(`${where}: bad label ${textOf(c.label)}`);
           }
         }
+      } else if (q.kind === 'sort' || q.kind === 'order') {
+        arrangeCheck(q, fail, where);
       } else {
         fail(`${where}: unknown kind ${q.kind}`);
       }

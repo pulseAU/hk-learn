@@ -1,5 +1,6 @@
 import { L, getLang, gradeName } from './i18n.js';
-import { GRADES, STRANDS, SUBJECTS } from './skills/index.js';
+import { GRADES, STRANDS, SUBJECTS, subjectsFor } from './skills/index.js';
+import { isArrange } from './answers.js';
 import { TOPICS } from './skills/topics.js';
 import { fmtNum, bi } from './util.js';
 import { renderVisual } from './visuals.js';
@@ -27,7 +28,7 @@ export function assessmentNav(active) {
 
 function assessmentFilters(subject, grade) {
   return `<div class="paperFilters">
-    <label>${esc(tr('科目', 'Subject'))}<select id="paperSubject">${Object.values(SUBJECTS).map((s) => `<option value="${s.id}" ${s.id === subject ? 'selected' : ''}>${esc(L(s.name))}</option>`).join('')}</select></label>
+    <label>${esc(tr('科目', 'Subject'))}<select id="paperSubject">${subjectsFor(grade).map((s) => `<option value="${s.id}" ${s.id === subject ? 'selected' : ''}>${esc(L(s.name))}</option>`).join('')}</select></label>
     <label>${esc(tr('年級', 'Year level'))}<select id="paperGrade">${GRADES.map((g) => `<option value="${g}" ${g === grade ? 'selected' : ''}>${esc(gradeName(g))}</option>`).join('')}</select></label>
   </div>`;
 }
@@ -86,9 +87,15 @@ export function pastPapersView() {
   </section>`;
 }
 
+// On paper, groups are lettered for the child to write in, and steps are numbered in the boxes.
+const arrangeOnPaper = (q, rich) => `${q.kind === 'sort'
+  ? `<p>${q.bins.map((b, i) => `<b>${'ABC'[i]}</b> ${rich(L(b))}`).join('&emsp;')}</p>`
+  : `<p>${esc(tr('在空格寫上次序 1、2、3……', 'Write 1, 2, 3 … in the boxes.'))}</p>`}
+  <ul class="paperArrange">${q.items.map((item) => `<li><span class="paperBox"></span> ${rich(L(item))}</li>`).join('')}</ul>`;
+
 export const PAPER_SIZES = [10, 20, 30, 40];
 
-export function paperView({ subject, grade, paper, topics, selected, count, rich, hasKey }) {
+export function paperView({ subject, grade, paper, topics, selected, count, rich, hasKey, sayButton = () => '' }) {
   const subjectName = L(SUBJECTS[subject].name);
   const scored = grade > 0;
   const marks = (n) => tr(n + ' 分', n + (n === 1 ? ' mark' : ' marks'));
@@ -102,9 +109,9 @@ export function paperView({ subject, grade, paper, topics, selected, count, rich
       const passage = q.passage && JSON.stringify(q.passage) !== shown ? `<div class="passage">${rich(L(q.passage))}</div>` : '';
       shown = q.passage ? JSON.stringify(q.passage) : '';
       return `<li>${passage}
-        <p>${rich(L(q.text))}${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}</p>
+        <p>${rich(L(q.text))}${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''} ${sayButton(`paper-${number}`, q)}</p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
-        ${q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>`
+        ${isArrange(q) ? arrangeOnPaper(q, rich) : q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>`
     : `${subject === 'maths' && grade > 0 ? `<p class="paperWorking">${esc(tr('列式：', 'Working:'))}</p><div class="writtenLine"></div><div class="writtenLine"></div>` : ''}<p class="paperBlank">${esc(tr('答案：', 'Answer:'))} ____________________ ${q.unit ? esc(L(q.unit)) : ''}</p>`}
       </li>`;
     }).join('');
@@ -117,12 +124,13 @@ export function paperView({ subject, grade, paper, topics, selected, count, rich
     const items = section.questions.map((q) => {
       answer++;
       let right;
-      if (q.kind === 'number') right = `${esc(fmtNum(q.answer))} ${q.unit ? esc(L(q.unit)) : ''}`;
+      if (isArrange(q)) right = rich(L(q.explain));
+      else if (q.kind === 'number') right = `${esc(fmtNum(q.answer))} ${q.unit ? esc(L(q.unit)) : ''}`;
       else {
         const at = q.choices.findIndex((c) => c.correct);
         right = `${String.fromCharCode(65 + at)}. ${rich(L(q.choices[at].label))}`;
       }
-      return `<li><b>${right}</b>${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}${q.explain ? `<br><small>${rich(L(q.explain))}</small>` : ''}</li>`;
+      return `<li><b>${right}</b>${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}${q.explain && !isArrange(q) ? `<br><small>${rich(L(q.explain))}</small>` : ''}</li>`;
     }).join('');
     return `<h3>${esc(sectionName(section, i))}</h3><ol start="${first}">${items}</ol>`;
   }).join('');
@@ -147,12 +155,12 @@ export function paperView({ subject, grade, paper, topics, selected, count, rich
       })}
       ${grade <= 0 && subject !== 'maths' ? `<p>${esc(adultReads())}</p>` : ''}
       ${body}
-      ${subject !== 'maths' ? languageActivity(subject, grade) : ''}
+      ${subject === 'chinese' || subject === 'english' ? languageActivity(subject, grade) : ''}
       ${hasKey ? `<section class="paperAnswers">${printHead({ title: tr('答案及解說', 'Worked answers'), sub: `${subjectName} · ${gradeName(grade)}` })}${key}</section>` : ''}
     </article>`;
 }
 
-export function writtenPaperView({ id, hasKey, rich, canRead }) {
+export function writtenPaperView({ id, hasKey, rich, canRead, sayButton = () => '' }) {
   const paper = WRITTEN_PAPERS[id];
   const total = writtenPaperTotal(paper);
   const labels = Object.keys(WRITTEN_PAPERS);
@@ -181,8 +189,8 @@ export function writtenPaperView({ id, hasKey, rich, canRead }) {
       ${section.audio ? `<p>${esc(tr('先讀題目。聆聽兩次，再寫答案。成人可用評分指引的講稿朗讀。', 'Read the questions first. Listen twice, then write your answers. An adult can read the script in the marking guide.'))}</p>
         ${canRead ? `<p class="noprint"><button type="button" class="btn soft" data-act="read-written">${esc(tr('播放聆聽材料', 'Play listening passage'))}</button></p>` : ''}
         <p class="quizSpeechStatus tiny noprint" role="status"></p>` : ''}
-      <ol class="paperQuestions">${section.items.map((q) => `<li>
-        <p>${rich(L(q.prompt))}${q.marks ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}</p>
+      <ol class="paperQuestions">${section.items.map((q, n) => `<li>
+        <p>${rich(L(q.prompt))}${q.marks ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''} ${sayButton(`written-${section.title.en}-${n}`, { text: q.prompt })}</p>
         ${q.table ? `<div class="vis">${renderVisual(q.table, getLang())}</div>` : ''}
         ${q.grid ? `<svg class="writtenGrid" viewBox="0 0 320 160" role="img" aria-label="${esc(tr('可繪圖的空白方格', 'Blank grid for the chart'))}"><defs><pattern id="paperGrid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0 H0 V16" fill="none" stroke="#a4aba9" stroke-width="1"/></pattern></defs><rect width="320" height="160" fill="url(#paperGrid)" stroke="#737d79"/></svg>` : ''}
         ${box(q.lines)}

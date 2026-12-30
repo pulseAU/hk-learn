@@ -2,8 +2,9 @@
 // preparing for the P3 TSA or the S1 school exams can work through a timed paper or drill one task at a time.
 
 import { L, gradeName } from './i18n.js';
-import { SUBJECTS, skillsOfGrade } from './skills/index.js';
+import { SUBJECTS, subjectsFor, skillsOfGrade } from './skills/index.js';
 import { assessmentLength } from './assessment.js';
+import { WRITTEN_PAPERS } from './written-papers.js';
 import { P3_ENGLISH_READING, P3_ENGLISH_WORDS, P3_ENGLISH_LISTEN, P3_CHINESE } from './skills/p3_tsa_style.js';
 import { P3_MATHS_TSA } from './skills/maths_p3_tsa.js';
 import { bi } from './util.js';
@@ -55,7 +56,7 @@ export function zoneView({ zone, subject, stats, draft, summary }) {
   return `<section class="card zoneHero" data-zone="${z.id}">
       <h1><span aria-hidden="true">${z.icon}</span> ${esc(L(z.name))}</h1>
       <p>${esc(L(z.blurb))}</p>
-      <div class="subjects zoneSubjects" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${Object.values(SUBJECTS).map((x) =>
+      <div class="subjects zoneSubjects" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${subjectsFor(z.grade).map((x) =>
         `<button class="subj ${x.id === subject ? 'on' : ''}" aria-pressed="${x.id === subject}" data-act="zone-subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>
     </section>
     <section class="card zonePaper">
@@ -64,7 +65,7 @@ export function zoneView({ zone, subject, stats, draft, summary }) {
       ${otherDraft ? `<p class="muted">${esc(tr('你有另一份未完成的評估。請先完成或放棄它。', 'You have another assessment in progress. Finish or leave it first.'))}</p><a class="btn soft" href="#assessments">${esc(tr('前往評估', 'Go to Assessments'))}</a>`
         : `<button class="btn primary" data-act="zone-exam" data-zone="${z.id}" data-subject="${subject}">${esc(resume ? tr('繼續模擬卷', 'Resume paper') : tr('開始模擬卷', 'Start paper'))}</button>`}
       <div class="zoneLinks">
-        <a class="btn soft sm" href="#assessments/written/${writtenId}">${esc(tr('有評分指引的模擬練習', 'Exam-style paper with marking guide'))}</a>
+        ${WRITTEN_PAPERS[writtenId] ? `<a class="btn soft sm" href="#assessments/written/${writtenId}">${esc(tr('有評分指引的模擬練習', 'Exam-style paper with marking guide'))}</a>` : ''}
         <button class="btn soft sm" data-act="zone-print" data-zone="${z.id}" data-subject="${subject}">${esc(tr('列印練習卷', 'Printable paper'))}</button>
         ${z.tsa ? `<a class="btn soft sm" href="https://bca.hkeaa.edu.hk/web/TSA/en/PriPaperSchema.html" target="_blank" rel="noopener">${esc(tr('考評局歷屆試卷', 'Official HKEAA papers'))}</a>` : ''}
       </div>

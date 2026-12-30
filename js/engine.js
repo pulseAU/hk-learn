@@ -68,7 +68,7 @@ export function targetSecs(q) {
   const g = q.grade;
   const base = g <= 1 ? 15 : g === 2 ? 20 : g === 3 ? 25 : g === 4 ? 30 : g === 5 ? 40 : g === 6 ? 45 : g === 7 ? 40 : g === 8 ? 50 : g === 9 ? 55 : g === 10 ? 60 : g === 11 ? 70 : 75;
   const lv = q.level === 1 ? 0.8 : q.level === 3 ? 1.4 : 1;
-  const kind = q.kind === 'number' ? 1.2 : 1;
+  const kind = q.kind === 'number' ? 1.2 : q.kind === 'sort' || q.kind === 'order' ? 1.8 : 1;
   const vis = q.visual ? 1.2 : 1;
   return Math.min(120, Math.max(8, Math.round(base * lv * kind * vis)));
 }

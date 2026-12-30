@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { topicEvidence, examPaper, paperTopics, practiceLevel, weakTopics } from '../js/assessment.js';
 import { topicOf } from '../js/skills/topics.js';
-import { SKILL_BY_ID } from '../js/skills/index.js';
+import { SKILL_BY_ID, STRANDS } from '../js/skills/index.js';
 import { assessmentSummary } from '../js/parent-view.js';
 import { TOPIC_OF } from '../js/skills/topics.js';
 import { ALL_SKILLS } from '../js/skills/index.js';
@@ -14,7 +14,7 @@ import { WRITTEN_PAPERS, writtenPaperTotal } from '../js/written-papers.js';
 import { GRADES, SUBJECTS, skillsOfGrade } from '../js/skills/index.js';
 
 for (const subject of Object.keys(SUBJECTS)) {
-  for (const grade of GRADES) {
+  for (const grade of SUBJECTS[subject].grades) {
     for (const lang of ['en', 'zh']) {
       setLang(lang);
       const report = evidenceCard(subject, grade, {});
@@ -32,7 +32,7 @@ for (const subject of Object.keys(SUBJECTS)) {
     const printable = assessmentQuestions(subject, grade, paperCount, 50, { listening: false });
     assert(printable.every((q) => !q.listenOnly), 'no listening questions on paper');
     assert.equal(printable.length, paperCount, `${subject} ${grade} printable paper length`);
-    const gradeSkills = new Set(skillsOfGrade(subject, grade).map((skill) => skill.id).filter((id) => !/-listen$/.test(id) || grade < 3));
+    const gradeSkills = new Set(skillsOfGrade(subject, grade).map((skill) => skill.id).filter((id) => !/-listen$/.test(id) || (grade < 3 && subject !== 'putonghua')));
     const printed = new Set(printable.map((q) => q.skillId));
     // A short printable paper covers every skill when it can, and otherwise a different spread each time.
     if (gradeSkills.size <= paperCount) assert.deepEqual(printed, gradeSkills);
@@ -49,19 +49,19 @@ for (const subject of Object.keys(SUBJECTS)) {
       assert.doesNotMatch(html, /undefined|NaN/);
       assert.match(html, /class="paperAnswers"/);
       assert.doesNotMatch(html, /NaN|>undefined</);
-      assert.equal(html.includes('class="paperActivity"'), subject !== 'maths');
+      assert.equal(html.includes('class="paperActivity"'), subject === 'chinese' || subject === 'english');
     }
     for (const seed of [10, 177]) {
       const { count } = assessmentLength(grade);
       const questions = assessmentQuestions(subject, grade, count, seed);
       assert.equal(questions.length, count, `${subject} ${grade} paper length`);
       assert.deepEqual(new Set(questions.map((q) => q.skillId)), new Set(skillsOfGrade(subject, grade).map((skill) => skill.id)));
-      if (grade <= 0 && subject !== 'maths') {
+      if (grade <= 0 && (subject === 'chinese' || subject === 'english')) {
         const listening = questions.filter((q) => q.readAloud);
         assert(listening.length > 0, `${subject} ${grade} has listening questions`);
         assert(listening.every((q) => q.readAloud.lang === (subject === 'chinese' ? 'zh' : 'en')));
       }
-      const answers = questions.map((q) => q.kind === 'number' ? String(q.answer) : q.choices.find((c) => c.correct).id);
+      const answers = questions.map((q) => q.kind === 'number' ? String(q.answer) : q.answer !== undefined ? q.answer : q.choices.find((c) => c.correct).id);
       answers[count - 1] = ' ';
       const result = assessmentResult({ subject, grade, questions, answers }, 100);
       assert.equal(result.answered, count - 1);
@@ -143,7 +143,7 @@ for (const [id, paper] of Object.entries(WRITTEN_PAPERS)) {
   }
 }
 
-for (const skill of ALL_SKILLS) assert(TOPIC_OF[skill.id], `${skill.id} needs a topic`);
+for (const skill of ALL_SKILLS) assert(TOPIC_OF[skill.id] || STRANDS[skill.strand], `${skill.id} needs a topic or a named strand`);
 const s4 = topicEvidence('maths', 10, {});
 assert(s4.rows.some((r) => r.revision) && s4.rows.some((r) => !r.revision), 'a senior year mixes its own topics with revision');
 const own = topicEvidence('english', 12, { 'en-s6-read': { hist: [1, 1, 0, 1, 1] } }).rows.find((r) => r.id === 'e-read');

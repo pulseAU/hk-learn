@@ -13,6 +13,9 @@ import { P3_MATHS_TSA } from './maths_p3_tsa.js';
 import { P3_ENGLISH_READING, P3_ENGLISH_WORDS, P3_ENGLISH_LISTEN, P3_CHINESE } from './p3_tsa_style.js';
 import { EDB_MATHS } from './maths_edb.js';
 import { EDB_CHINESE } from './chinese_edb.js';
+import { SCIENCE_SKILLS } from './science.js';
+import { HUMANITIES_SKILLS } from './humanities.js';
+import { PUTONGHUA_SKILLS } from './putonghua.js';
 import { bi } from '../util.js';
 
 // One ladder from kindergarten to the end of secondary school. K1 is -2, K2 is -1,
@@ -23,6 +26,8 @@ export const stageOf = (g) => (g <= 0 ? 'k' : g <= 6 ? 'p' : 's');
 export const GRADES = Array.from({ length: GRADE_MAX - GRADE_MIN + 1 }, (_, i) => GRADE_MIN + i);
 
 const byGrade = (a, b) => a.grade - b.grade;
+// Science, Humanities and Putonghua run from kindergarten to Primary 6.
+export const PRIMARY_GRADES = GRADES.filter((g) => g <= 6);
 
 export const SUBJECTS = {
   maths: {
@@ -48,6 +53,12 @@ export const SUBJECTS = {
   },
 };
 
+SUBJECTS.science = { id: 'science', name: bi('科學', 'Science'), emoji: '🔬', grades: PRIMARY_GRADES, skills: [...SCIENCE_SKILLS].sort(byGrade) };
+SUBJECTS.humanities = { id: 'humanities', name: bi('人文', 'Humanities'), emoji: '🌏', grades: PRIMARY_GRADES, skills: [...HUMANITIES_SKILLS].sort(byGrade) };
+SUBJECTS.putonghua = { id: 'putonghua', name: bi('普通話', 'Putonghua'), emoji: '🗣️', grades: PRIMARY_GRADES, skills: [...PUTONGHUA_SKILLS].sort(byGrade) };
+
+export const subjectsFor = (grade) => Object.values(SUBJECTS).filter((s) => s.grades.includes(grade));
+
 export const STRANDS = {
   number: bi('數與代數', 'Number and algebra'),
   measures: bi('度量', 'Measures'),
@@ -64,6 +75,18 @@ export const STRANDS = {
   'en-vocab': bi('詞彙', 'Vocabulary'),
   'en-gram': bi('語法', 'Grammar'),
   'en-read': bi('閱讀理解', 'Reading'),
+  'sci-life': bi('生命與環境', 'Life and environment'),
+  'sci-matter': bi('物質與能量', 'Matter and energy'),
+  'sci-earth': bi('地球與太空', 'Earth and space'),
+  'sci-tech': bi('科技與工程', 'Technology and engineering'),
+  'hum-self': bi('健康與生活', 'Health and living'),
+  'hum-society': bi('社會與文化', 'Society and culture'),
+  'hum-china': bi('國家與歷史', 'Country and history'),
+  'hum-world': bi('環境與世界', 'Environment and world'),
+  'pth-listen': bi('聆聽', 'Listening'),
+  'pth-pinyin': bi('拼音', 'Pinyin'),
+  'pth-word': bi('詞語', 'Words'),
+  'pth-say': bi('句子', 'Sentences'),
 };
 
 export const ALL_SKILLS = Object.values(SUBJECTS).flatMap((s) => s.skills.map((k) => ({ ...k, subject: s.id })));

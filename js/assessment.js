@@ -1,5 +1,6 @@
 import { generate, skillsOfGrade, SKILL_BY_ID } from './skills/index.js';
 import { makeRng } from './util.js';
+import { isArrange } from './answers.js';
 import { TOPIC_ORDER, topicOf } from './skills/topics.js';
 
 export const assessmentLength = (grade) => grade <= 0
@@ -20,7 +21,8 @@ export function assessmentQuestions(subject, grade, count, seed, { listening = t
         const q = generate(skill, ((mix ? at : 0) + pass + retry) % 3 + 1, rng);
         if (!listening && q.listenOnly) break;
         const choices = q.choices?.map((choice) => JSON.stringify(choice.label)).sort();
-        const key = JSON.stringify([q.text, q.passage, q.visual, choices]);
+        const things = q.items?.map((item) => JSON.stringify(item)).sort();
+        const key = JSON.stringify([q.text, q.passage, q.visual, choices, things]);
         if (seen.has(key)) continue;
         seen.add(key);
         questions.push(q);
@@ -38,7 +40,8 @@ export function assessmentResult(draft, now) {
     const input = draft.answers[i]?.trim() || '';
     const isCorrect = Boolean(input) && (question.kind === 'number'
       ? /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(input) && Math.abs(Number(input) - question.answer) < 1e-6
-      : question.choices.some((choice) => choice.id === input && choice.correct));
+      : isArrange(question) ? input === question.answer
+        : question.choices.some((choice) => choice.id === input && choice.correct));
     const key = question.skillId;
     const tally = skills[key] ||= { correct: 0, total: 0 };
     tally.total++;
@@ -160,7 +163,7 @@ export function assessmentTopics(result) {
 
 // The topics a paper can be built from. Listening is left out because a printed paper cannot be heard.
 export const paperTopics = (subject, grade) => [...new Set(skillsOfGrade(subject, grade)
-  .filter((skill) => !/-listen$/.test(skill.id) || grade < 3).map(topicOf))]
+  .filter((skill) => !/-listen$/.test(skill.id) || (grade < 3 && !skill.id.startsWith('pth-'))).map(topicOf))]
   .sort((a, b) => TOPIC_ORDER.indexOf(a) - TOPIC_ORDER.indexOf(b));
 
 // A paper laid out like a school paper: one section per strand, easier questions first, marks on each.

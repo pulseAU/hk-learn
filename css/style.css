@@ -1131,6 +1131,8 @@ button:disabled { cursor: not-allowed; }
 .qRead svg { flex: none; }
 .quizPrompt { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 10px; }
 .quiz .quizPrompt .qtext { align-self: center; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.answerReview .quizPrompt p { flex: 1; min-width: 0; margin: 0; align-self: center; }
+.paperQuestions .qRead { width: 34px; height: 34px; vertical-align: middle; margin-left: 4px; }
 .quizSpeechStatus { margin: 0 0 8px; color: var(--muted); }
 .quizSpeechStatus:empty { margin: 0; }
 
@@ -1632,3 +1634,21 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .paperTopics { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; }
 .paperTopics label { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; }
 .paperWorking { margin-bottom: 0; }
+
+/* Six subjects: three to a row */
+.subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.subjects .subj { padding-inline: 6px; }
+
+/* Sort, match and put-in-order questions */
+.arrange { display: grid; gap: 8px; }
+.arrange .choice { min-height: 44px; margin: 0; }
+.arrRow { border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: grid; gap: 6px; text-align: center; }
+.arrBins { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+.arrBins .choice { font-size: .9rem; padding: 6px; }
+.arrItem { display: flex; align-items: center; gap: 10px; text-align: left; }
+.arrNum { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; font-weight: 800; }
+.arrItem.sel .arrNum { border-style: solid; border-color: var(--garden); background: var(--garden); color: #fff; }
+.paperArrange { list-style: none; padding: 0; }
+.paperArrange li { margin: 6px 0; }
+.paperBox { display: inline-block; width: 1.6em; height: 1.4em; border: 1.5px solid #555; border-radius: 4px; vertical-align: middle; }
+.firstDay .subjects { align-self: stretch; }

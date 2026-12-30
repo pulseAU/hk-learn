@@ -3,11 +3,13 @@ export function questionVoice(text, uiLang, voices, contentLang) {
   const han = (text.match(/\p{Script=Han}/gu) || []).length;
   const latin = (text.match(/\p{Script=Latin}/gu) || []).length;
   const chinese = contentLang ? contentLang === 'zh' : han || latin ? han * 2 > latin : uiLang === 'zh';
-  const preferred = chinese ? ['yue-hk', 'zh-hk', 'zh-hant-hk'] : ['en-hk', 'en-gb', 'en-au'];
-  const prefix = chinese ? /^yue(?:-|$)/i : /^en(?:-|$)/i;
+  // 'pth' is Putonghua. It never falls back to a Cantonese voice.
+  const mandarin = contentLang === 'pth';
+  const preferred = mandarin ? ['zh-cn', 'cmn-cn', 'cmn-hans-cn', 'zh-tw'] : chinese ? ['yue-hk', 'zh-hk', 'zh-hant-hk'] : ['en-hk', 'en-gb', 'en-au'];
+  const prefix = mandarin ? /^(?:cmn|zh-(?:cn|tw|hans))(?:-|$)/i : chinese ? /^yue(?:-|$)/i : /^en(?:-|$)/i;
   const voice = preferred.map((lang) => voices.find((v) => v.lang.replaceAll('_', '-').toLowerCase() === lang))
     .find(Boolean) || voices.find((v) => prefix.test(v.lang.replaceAll('_', '-')));
-  return { chinese, lang: voice?.lang || (chinese ? 'zh-HK' : 'en-GB'), voice };
+  return { chinese: chinese || mandarin, lang: voice?.lang || (mandarin ? 'zh-CN' : chinese ? 'zh-HK' : 'en-GB'), voice };
 }
 
 export function speechText(text, chinese) {
