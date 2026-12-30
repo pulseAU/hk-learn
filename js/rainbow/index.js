@@ -191,11 +191,13 @@ export async function mountRainbow(root, api) {
         api.setBuddy(B.rainbowCoins(api.getBuddy(), prize.coins));
         S.earned += prize.coins;
         S.wins.push({ zone: res.zone, coins: prize.coins });
+        api.award?.(10); // winning earns points
         label = L(T.coins(prize.coins));
       } else {
         const p = rollPlush(prize.tier);
         const w = B.rainbowPlush(api.getBuddy(), p.species, p.variant, p.golden);
         api.setBuddy(w.b);
+        api.award?.(p.golden ? 40 : 20);
         S.earned += w.value;
         S.wins.push({ zone: res.zone, coins: w.value, plush: p, isNew: w.isNew });
         const sp = Pets.speciesName(p.species);

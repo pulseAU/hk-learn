@@ -7,6 +7,9 @@ const SESSION_DAYS = 90;
 const COOKIE = 'lg_session';
 export const MAX_CHILDREN = 8;
 export const MAX_BYTES = 200_000;
+// Writing check: caps keep one family from filling the teacher's week, and keep uploads small.
+export const WRITING_LIMITS = { weekly: 4, text: 6000, plan: 2000, photo: 900_000 };
+const SUBMISSION_ID = /^w[a-f0-9]{16}$/;
 const CHILD_ID = /^p[a-z0-9]{4,24}$/;
 
 export const SCHEMA = [
@@ -20,6 +23,11 @@ export const SCHEMA = [
      parent_id text NOT NULL REFERENCES parents(id) ON DELETE CASCADE, id text NOT NULL,
      data text, version integer NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(),
      PRIMARY KEY (parent_id, id))`,
+  `CREATE TABLE IF NOT EXISTS writing (
+     id text PRIMARY KEY, parent_id text NOT NULL REFERENCES parents(id) ON DELETE CASCADE,
+     child_id text NOT NULL, child_name text NOT NULL, grade integer NOT NULL, task_id text NOT NULL,
+     task_title text NOT NULL, plan text NOT NULL, body text NOT NULL, photo text,
+     feedback text, created_at timestamptz NOT NULL DEFAULT now(), reviewed_at timestamptz)`,
 ];
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -43,13 +51,13 @@ function send(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req) {
+async function readJson(req, limit = MAX_BYTES + 2000) {
   if (req.body && typeof req.body === 'object') return req.body; // Vercel has already parsed it
   const parts = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > MAX_BYTES + 2000) throw Object.assign(new Error('too large'), { status: 413 });
+    if (size > limit) throw Object.assign(new Error('too large'), { status: 413 });
     parts.push(chunk);
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
@@ -67,7 +75,8 @@ const readToken = (req) => (req.headers.cookie || '').split(';').map((c) => c.tr
   .find(([name]) => name === COOKIE)?.[1] || null;
 
 // `query(text, params)` resolves to an array of rows.
-export function createHandlers({ query, verifyGoogle, clientId }) {
+export function createHandlers({ query, verifyGoogle, clientId, teachers = [] }) {
+  const staff = new Set(teachers.map((t) => t.trim().toLowerCase()).filter(Boolean));
   let ready = null;
   const prepare = () => (ready ||= (async () => { for (const sql of SCHEMA) await query(sql, []); })()
     .catch((error) => { ready = null; throw error; }));
@@ -142,6 +151,7 @@ export function createHandlers({ query, verifyGoogle, clientId }) {
     if (req.method === 'DELETE') {
       await query(`UPDATE children SET data = NULL, version = version + 1, updated_at = now()
                     WHERE parent_id = $1 AND id = $2 AND data IS NOT NULL`, [parent.id, id]);
+      await query('DELETE FROM writing WHERE parent_id = $1 AND child_id = $2', [parent.id, id]);
       return send(res, 200, { ok: true });
     }
 
@@ -179,5 +189,85 @@ export function createHandlers({ query, verifyGoogle, clientId }) {
     send(res, 200, { parent: null }, { 'Set-Cookie': cookie('', 0) });
   });
 
-  return { config, session, progress, account };
+  // Writing check. A parent sends a child's writing, and a teacher named in TEACHER_EMAILS marks it.
+  const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const item = (r) => ({
+    id: r.id, childId: r.child_id, childName: r.child_name, grade: r.grade, taskId: r.task_id, taskTitle: r.task_title,
+    plan: r.plan, body: r.body, photo: r.photo, feedback: r.feedback ? JSON.parse(r.feedback) : null,
+    createdAt: r.created_at, reviewedAt: r.reviewed_at,
+  });
+
+  const writing = handler(false, async (req, res) => {
+    const enabled = !!clientId && staff.size > 0;
+    if (!enabled) {
+      if (req.method === 'GET') return send(res, 200, { enabled: false, list: [] });
+      return send(res, 503, { error: 'not set up' });
+    }
+    await prepare();
+    const parent = await parentOf(req);
+    if (!parent) {
+      if (req.method === 'GET') return send(res, 200, { enabled: true, list: [] });
+      return send(res, 401, { error: 'signed out' });
+    }
+    const teacher = staff.has(parent.email.toLowerCase());
+
+    if (req.method === 'GET') {
+      if (new URL(req.url, 'http://local').searchParams.has('teacher')) {
+        if (!teacher) return send(res, 403, { error: 'not a teacher' });
+        const rows = await query(`SELECT * FROM writing ORDER BY (reviewed_at IS NOT NULL),
+          CASE WHEN reviewed_at IS NULL THEN created_at END ASC, reviewed_at DESC LIMIT 60`, []);
+        return send(res, 200, { enabled: true, list: rows.map(item) });
+      }
+      const rows = await query('SELECT * FROM writing WHERE parent_id = $1 ORDER BY created_at DESC LIMIT 40', [parent.id]);
+      return send(res, 200, { enabled: true, list: rows.map(item) });
+    }
+
+    const body = await readJson(req, WRITING_LIMITS.photo + 40_000);
+
+    if (req.method === 'POST') {
+      const { childId, grade, taskId, consent } = body;
+      const text = clip(body.text, WRITING_LIMITS.text);
+      const photo = typeof body.photo === 'string' ? body.photo : null;
+      if (consent !== true) return send(res, 400, { error: 'consent needed' });
+      if (typeof childId !== 'string' || !CHILD_ID.test(childId) || !Number.isInteger(grade)
+        || !clip(taskId, 40) || (!text && !photo)) return send(res, 400, { error: 'bad request' });
+      if (photo && (photo.length > WRITING_LIMITS.photo || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo))) {
+        return send(res, 413, { error: 'photo too large' });
+      }
+      const [{ n }] = await query(`SELECT count(*)::int AS n FROM writing
+        WHERE parent_id = $1 AND created_at > now() - interval '7 days'`, [parent.id]);
+      if (n >= WRITING_LIMITS.weekly) return send(res, 429, { error: 'weekly limit' });
+      const id = `w${randomBytes(8).toString('hex')}`;
+      await query(`INSERT INTO writing (id, parent_id, child_id, child_name, grade, task_id, task_title, plan, body, photo)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, parent.id, childId, clip(body.childName, 24), grade, clip(taskId, 40), clip(body.taskTitle, 120),
+        clip(body.plan, WRITING_LIMITS.plan), text, photo]);
+      return send(res, 200, { id });
+    }
+
+    if (typeof body.id !== 'string' || !SUBMISSION_ID.test(body.id)) return send(res, 400, { error: 'bad id' });
+
+    if (req.method === 'PUT') {
+      if (!teacher) return send(res, 403, { error: 'not a teacher' });
+      const f = body.feedback || {};
+      const feedback = {
+        good: clip(f.good, 2000), improve: clip(f.improve, 2000), next: clip(f.next, 500),
+        marks: (Array.isArray(f.marks) ? f.marks : []).slice(0, 60)
+          .map((m) => ({ quote: clip(m?.quote, 200), fix: clip(m?.fix, 200), note: clip(m?.note, 400) }))
+          .filter((m) => m.quote || m.note),
+      };
+      if (!feedback.good && !feedback.improve && !feedback.marks.length) return send(res, 400, { error: 'empty feedback' });
+      const rows = await query('UPDATE writing SET feedback = $2, reviewed_at = now() WHERE id = $1 RETURNING id',
+        [body.id, JSON.stringify(feedback)]);
+      return rows.length ? send(res, 200, { ok: true }) : send(res, 404, { error: 'missing' });
+    }
+
+    if (req.method === 'DELETE') {
+      await query('DELETE FROM writing WHERE id = $1 AND parent_id = $2', [body.id, parent.id]);
+      return send(res, 200, { ok: true });
+    }
+    send(res, 405, { error: 'method not allowed' });
+  });
+
+  return { config, session, progress, account, writing };
 }

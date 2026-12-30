@@ -12,4 +12,6 @@ export default createHandlers({
   query: (text, params) => sql.unsafe(text, params),
   verifyGoogle: googleVerifier(keys, clientId),
   clientId,
+  // Comma separated Google addresses allowed to mark writing. The writing check stays closed until this is set.
+  teachers: (process.env.TEACHER_EMAILS || '').split(','),
 });

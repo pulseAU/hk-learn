@@ -87,16 +87,8 @@ try:
         page.fill('#name', 'Ming')
         page.click('[data-act="grade"][data-v="4"]')
         page.set_viewport_size({'width': 320, 'height': 568})
-        fox = page.locator('[data-act="avatar"][data-v="⛴️"]')
-        fox.scroll_into_view_if_needed()
-        before = page.evaluate('window.scrollY')
-        fox_handle = fox.element_handle()
-        fox.tap()
-        check(before > 0 and page.evaluate('window.scrollY') == before,
-              'selecting a picture should keep the scrolled profile form in place')
-        check(fox.get_attribute('aria-pressed') == 'true'
-              and fox_handle.evaluate('(el) => el.isConnected') and page.input_value('#name') == 'Ming',
-              'selecting a picture should update the same control and preserve the form')
+        check(page.locator('.starterPic .pic').inner_text() == '🌱', 'a new child should start as the sprout')
+        check(page.locator('.picCard').count() == 0, 'a new child should not be offered other stickers')
         page.set_viewport_size({'width': 390, 'height': 844})
         page.click('[data-act="welcome-go"]')
         leave_claw(page)
@@ -424,6 +416,15 @@ try:
         bp.reload()
         bp.wait_for_selector('.gameCard')
         check(bp.locator('.meButton .pic').inner_text() == '⛴️', 'an old animal avatar should show as the matching sticker')
+        # The sticker shop: points unlock shelves and coins buy from them.
+        bp.evaluate("""() => { const k = Object.keys(localStorage).find(x => x.startsWith('hklearn.p.')); const d = JSON.parse(localStorage.getItem(k)); d.xp = 50; d.buddy.coins = 45; localStorage.setItem(k, JSON.stringify(d)); location.hash = '#play/shop'; }""")
+        bp.reload()
+        bp.wait_for_selector('.shopPage')
+        check(bp.locator('[data-v="🏔️"]').is_disabled(), 'a silver sticker should stay locked below 300 points')
+        bp.click('[data-v="🧋"]')
+        check(bp.locator('.meButton .pic').inner_text() == '🧋', 'a bought sticker should become the picture')
+        check(bp.locator('[data-v="🥟"]').is_disabled(), 'a sticker that costs more than the coins left should not be bought')
+        bp.screenshot(path=f'{shots}/45-shop.png', full_page=True)
 
         # Charts keep their real heights. A stray stylesheet rule once squashed every bar to the same thin strip.
         bp.goto('http://localhost:8123/index.html?debug')

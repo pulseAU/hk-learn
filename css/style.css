@@ -1667,3 +1667,33 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .gameCard { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
 .gameCard > span { font-size: 2.2rem; }
 .gameCard small { display: block; color: var(--muted); }
+
+/* Writing check */
+.teacherCard { display: flex; gap: 16px; align-items: center; }
+.teacherCard img, .teacherBlank { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; flex: none; }
+.teacherBlank { display: grid; place-items: center; background: var(--garden-soft); font-size: 44px; }
+.teacherCard p { margin: 0 0 4px; }
+.taskGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.taskCard { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 2px solid var(--garden-edge); font: inherit; color: inherit; cursor: pointer; margin: 0; }
+.writeCard textarea, .planRow input { width: 100%; font: inherit; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+.writeCard textarea { resize: vertical; line-height: 1.8; }
+.planRow, .photoRow { display: block; margin: 8px 0; }
+.photoRow input { display: block; margin-top: 6px; max-width: 100%; }
+.checks { list-style: none; padding: 0; }
+.consent { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+.notice { background: var(--shaky-bg); border-radius: 12px; padding: 10px 14px; }
+.writingText { white-space: pre-wrap; line-height: 2; background: var(--garden-paper); border-radius: 12px; padding: 12px 14px; }
+.writingText mark { background: var(--gap-bg); border-bottom: 2px solid var(--gap); }
+.writingText sup { color: var(--gap); font-weight: 700; }
+.writingPhoto { max-width: 100%; border-radius: 12px; margin: 8px 0; }
+.marks s { color: var(--gap); }
+
+/* Sticker shop */
+.pic.silver { box-shadow: 0 0 0 3px #b9c2d0; }
+.pic.gold { box-shadow: 0 0 0 3px #f4b400, 0 0 10px #f4b40088; background: #fff8dd; }
+.pic.rainbow { background: linear-gradient(135deg, #ffd1d1, #fff3b0, #c9f7d4, #c7e3ff, #e6d1ff); box-shadow: 0 0 0 3px #a855f7, 0 0 14px #a855f788; }
+.shelf { margin-bottom: 14px; }
+.picCard span { font-size: 14px; font-weight: 700; }
+.picCard:disabled { opacity: 0.55; cursor: default; }
+.picCard.locked .pic { filter: grayscale(1); }
+.starterPic { display: flex; gap: 14px; align-items: center; }

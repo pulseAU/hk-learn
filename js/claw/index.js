@@ -302,6 +302,7 @@ export async function mountClaw(root, api) {
         const w = B.clawWin(api.getBuddy(), pz.species, pz.variant, !!pz.golden, pz.stockId, daily ? today : `lab-${Date.now()}`);
         Sfx.claw.thud();
         api.setBuddy(w.b);
+        api.award?.(pz.golden ? 40 : 20); // winning a prize earns points
         state.won.push({ species: pz.species, variant: pz.variant, golden: !!pz.golden, value: w.value, isNew: w.isNew });
         updateCoins();
         afterPrize(2600, () => { sim.remove(pz); scene.removePrize?.(pz); });

@@ -28,6 +28,8 @@ import { assessmentSummary, evidenceCard, subjectProgressCard } from './parent-v
 import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
 import { printHead } from './print-sheet.js';
+import { createWriting } from './writing.js';
+import { CATALOG, STARTER, TIERS, stickerFor, tierOf } from './stickershop.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
 
 const app = document.getElementById('app');
@@ -39,12 +41,19 @@ let lastResult = null; // what the result screen shows
 let ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} };
 
 const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
-// The profile picture is one of the Hong Kong stickers. Older profiles stored an animal, which maps to the
-// sticker in the same place so every child still has a picture.
-const AVATARS = STICKERS.map((x) => x.emoji);
+// The profile picture is a sticker. Older profiles stored an animal, which maps to the sticker in the same
+// place in the first set of stickers so every child still has a picture.
 const OLD_AVATARS = ['🐼', '🦊', '🐯', '🐰', '🐙', '🦄', '🐱', '🐶', '🐧', '🐲', '🦉', '🐸'];
-const picOf = (a) => (AVATARS.includes(a) ? a : AVATARS[Math.max(0, OLD_AVATARS.indexOf(a))]);
-const avatar = (a, size = '') => `<span class="pic ${size}" aria-hidden="true">${picOf(a)}</span>`;
+const picOf = (a) => (a === STARTER || stickerFor(a) ? a : STICKERS[OLD_AVATARS.indexOf(a)]?.emoji || STARTER);
+const avatar = (a, size = '') => `<span class="pic ${size} ${stickerFor(picOf(a))?.tier || ''}" aria-hidden="true">${picOf(a)}</span>`;
+// The stickers this child owns. A record from before the shop keeps its picture and the stickers it had collected.
+function owned() {
+  if (!S.owned) {
+    const had = (S.stickers || []).map((id) => STICKERS.find((x) => x.id === id)?.emoji);
+    S.owned = [...new Set([STARTER, S.profile && picOf(S.profile.avatar), ...had].filter(Boolean))];
+  }
+  return S.owned;
+}
 const todayKey = () => B.dayKey();
 const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return B.dayKey(d); };
 const dayKeys = () => { const d = new Date(); d.setDate(d.getDate() - 2); return { today: todayKey(), yesterday: yesterdayKey(), dayBefore: B.dayKey(d) }; };
@@ -147,6 +156,34 @@ const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 
 function persist() { save(S); }
+
+function toast(text) {
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast'; el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 3200);
+}
+// Points earned outside a quiz, such as winning a prize or finishing a piece of writing.
+function awardPoints(points) {
+  S.xp += points;
+  persist();
+  toast(label(`⭐ +${points} 分`, `⭐ +${points} points`));
+}
+const writing = createWriting({
+  getState: () => S,
+  persist,
+  account,
+  childId: () => listProfiles().find((p) => p.active)?.id || '',
+  shell: (...args) => shell(...args),
+  esc: (v) => esc(v),
+  label: (zh, en) => label(zh, en),
+  go: (hash) => go(hash),
+  toast,
+  award: awardPoints,
+});
 
 // ---------------------------------------------------------------- parent account
 // Shown only where there is a server to save to. The slot is filled in once that is known.
@@ -483,6 +520,7 @@ function playNav(active) {
     <a class="btn soft" href="#play/claw" ${active === 'claw' ? 'aria-current="page"' : ''}>${esc(bt('claw'))}</a>
     <a class="btn soft" href="#play/peg" ${active === 'peg' ? 'aria-current="page"' : ''}>${esc(bt('peg'))}</a>
     <a class="btn soft" href="#play/rainbow" ${active === 'rainbow' ? 'aria-current="page"' : ''}>${esc(bt('rainbow'))}</a>
+    <a class="btn soft" href="#play/shop" ${active === 'shop' ? 'aria-current="page"' : ''}>${label('貼紙店', 'Sticker shop')}</a>
   </nav>`;
 }
 
@@ -563,8 +601,9 @@ function route() {
     case 'report': return renderReport();
     case 'assessments': return renderAssessments();
     case 'progress': return renderProgress();
+    case 'writing': return writing.render();
     case 'zone': return renderZone();
-    case 'play': return location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderRewards();
+    case 'play': return location.hash === '#play/shop' ? renderShop() : location.hash === '#play/claw' ? renderClaw() : location.hash === '#play/peg' ? renderPeg() : location.hash === '#play/rainbow' ? renderRainbow() : renderRewards();
     default: return renderHome();
   }
 }
@@ -587,6 +626,7 @@ async function renderClaw() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      award: awardPoints,
       played: () => missionToast(missionStep('play')),
       onHome: () => go(welcome ? '#home' : '#play'),
       onBuddy: () => go('#play'),
@@ -614,6 +654,7 @@ async function renderPeg() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      award: awardPoints,
       played: () => missionToast(missionStep('play')),
       onHome: () => go('#play'),
     });
@@ -640,6 +681,7 @@ async function renderRainbow() {
       daily: true,
       getBuddy: () => S.buddy,
       setBuddy: (b) => { S.buddy = b; persist(); },
+      award: awardPoints,
       played: () => missionToast(missionStep('play')),
       onHome: () => go('#play'),
     });
@@ -676,7 +718,7 @@ function changeChild(swap) {
 
 function renderWelcome() {
   const editing = ui.editing && S.profile;
-  if (!ui.welcome) ui.welcome = { name: editing ? S.profile.name : '', grade: editing ? S.profile.grade : null, avatar: editing ? picOf(S.profile.avatar) : (AVATARS.find((x) => !listProfiles().some((c) => picOf(c.avatar) === x)) || AVATARS[0]) };
+  if (!ui.welcome) ui.welcome = { name: editing ? S.profile.name : '', grade: editing ? S.profile.grade : null, avatar: editing ? picOf(S.profile.avatar) : STARTER };
   const w = ui.welcome;
   shell(`
     <section class="card welcome">
@@ -686,8 +728,9 @@ function renderWelcome() {
         <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="${esc(t('namePlaceholder'))}" value="${esc(w.name)}"></label>
       <div class="field"><span>${esc(t('yourGrade'))}</span>
         ${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<button class="pill ${w.grade === g ? 'on' : ''}" aria-pressed="${w.grade === g}" data-act="grade" data-v="${g}">${esc(gradeName(g))}</button>`).join('')}</div></div>`).join('')}</div>
-      <div class="field"><span>${esc(t('pickAvatar'))}</span>
-        <div class="picGrid">${STICKERS.map((x) => `<button class="picCard ${w.avatar === x.emoji ? 'on' : ''}" data-act="avatar" data-v="${x.emoji}" aria-pressed="${w.avatar === x.emoji}">${avatar(x.emoji, 'lg')}<small>${esc(L(x.name))}</small></button>`).join('')}</div></div>
+      ${editing ? `<div class="field"><span>${esc(t('pickAvatar'))}</span>
+        <div class="picGrid">${owned().map((e) => `<button class="picCard ${w.avatar === e ? 'on' : ''}" data-act="avatar" data-v="${e}" aria-pressed="${w.avatar === e}">${avatar(e, 'lg')}<small>${esc(stickerFor(e) ? L(stickerFor(e).name) : label('小樹苗', 'Sprout'))}</small></button>`).join('')}</div></div>`
+    : `<div class="field starterPic">${avatar(STARTER, 'lg')}<p class="muted">${label('你由小樹苗開始。練習和評估賺到分數和金幣，便可解鎖更多貼紙。', 'You start as a sprout. Earn points and coins from practice and assessments to unlock more stickers.')}</p></div>`}
       <div class="row">
         ${editing || ui.prevProfile ? `<button class="btn ghost" data-act="cancel-edit">${esc(t('cancel'))}</button>` : ''}
         <button class="btn primary big" data-act="welcome-go" ${w.grade === null || w.grade === undefined ? 'disabled' : ''}>${esc(editing ? t('save') : t('start'))}</button>
@@ -779,8 +822,11 @@ function renderHome() {
       <section class="card rewardsCard">
         <h2>${esc(bt('title'))} <span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></h2>
         <button class="btn soft sm" data-act="go-play">${label('前往獎勵屋', 'Go to Rewards')}</button>
+        <button class="btn soft sm" data-act="go-shop">${label('貼紙店', 'Sticker shop')}</button>
       </section>
     </div>
+
+    ${writing.homeCard()}
 
     <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
       <div class="statRow">
@@ -820,6 +866,36 @@ function streakCard() {
   </section>`;
 }
 
+function renderShop(keepScroll = false) {
+  const mine = owned(), using = picOf(S.profile.avatar);
+  const next = TIERS.find((x) => x.xp > S.xp);
+  shell(`${playNav('shop')}
+    <section class="card"><h1>${label('貼紙店', 'Sticker shop')}</h1>
+      <p><b>⭐ ${S.xp}</b> ${label('分', 'points')} · <b>${CI} ${S.buddy.coins}</b> ${label('金幣', 'coins')}</p>
+      <p class="muted">${label('分數解鎖貨架，金幣購買貼紙。', 'Points unlock the shelves. Coins buy the stickers.')}${next ? ` ${label(`再賺 ${next.xp - S.xp} 分解鎖${next.name.zh}。`, `${next.xp - S.xp} more points unlocks ${next.name.en}.`)}` : ''}</p></section>
+    ${TIERS.map((tier) => `<section class="card shelf"><h2>${esc(L(tier.name))}</h2>
+      ${S.xp < tier.xp ? `<p class="muted">🔒 ${label(`${tier.xp} 分解鎖`, `Unlocks at ${tier.xp} points`)}</p>` : ''}
+      <div class="picGrid">${CATALOG.filter((x) => x.tier === tier.id).map((x) => {
+        const have = mine.includes(x.emoji), locked = !have && S.xp < tier.xp, short = !have && S.buddy.coins < tier.price;
+        const action = using === x.emoji ? label('使用中', 'In use') : have ? label('使用', 'Use') : locked ? '🔒' : `${CI} ${tier.price}`;
+        return `<button class="picCard ${using === x.emoji ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="sticker-pick" data-v="${x.emoji}" ${locked || (short && !have) ? 'disabled' : ''}>${avatar(x.emoji, 'lg')}<small>${esc(L(x.name))}</small><span>${action}</span></button>`;
+      }).join('')}</div></section>`).join('')}`, 'shopPage', keepScroll);
+}
+function pickSticker(emoji) {
+  const item = stickerFor(emoji);
+  if (!item) return;
+  if (!owned().includes(emoji)) {
+    const tier = tierOf(item.tier);
+    if (S.xp < tier.xp || S.buddy.coins < tier.price) return;
+    S.buddy = B.earn(S.buddy, -tier.price);
+    S.owned.push(emoji);
+    toast(label(`🎉 得到新貼紙：${item.name.zh}`, `🎉 New sticker: ${item.name.en}`));
+  }
+  S.profile.avatar = emoji;
+  persist();
+  renderShop(true);
+}
+
 function renderProgress() {
   fitSubject();
   const p = S.profile;
@@ -847,8 +923,8 @@ function renderProgress() {
     </section>
     <section class="card">
       <h2>${esc(t('stickers'))}</h2>
-      <div class="stickers">${STICKERS.map((x) => `<div class="sticker ${S.stickers.includes(x.id) ? 'got' : ''}" title="${esc(L(x.name))}"><span>${S.stickers.includes(x.id) ? x.emoji : '❔'}</span><small>${S.stickers.includes(x.id) ? esc(L(x.name)) : ''}</small></div>`).join('')}</div>
-      ${nxt ? `<p class="tiny muted">${esc(t('nextSticker'))}</p>` : ''}
+      <p>${owned().map((e) => avatar(e)).join(' ')}</p>
+      <button class="btn soft" data-act="go-shop">${label('前往貼紙店', 'Visit the sticker shop')}</button>
     </section>`, 'progressPage');
 }
 
@@ -1209,9 +1285,7 @@ function resolve(correct, tag, advance = false) {
 }
 
 function award() {
-  const s = nextSticker(S.stickers);
-  if (s) S.stickers.push(s.id);
-  return s;
+  return null; // stickers now come from the shop
 }
 
 // The first finished round of a new day pays a bonus. Returns the coins paid, or 0.
@@ -1513,7 +1587,13 @@ function finishExam() {
   const key = `${result.subject}:${result.grade}`;
   const old = S.assessments[key];
   if (old) result.previous = { completedAt: old.completedAt, correct: old.correct, total: old.total, topics: assessmentTopics(old) };
+  const paid = old?.rewardDay === todayKey();
+  result.rewardDay = todayKey();
   S.assessments[key] = result;
+  if (!paid && result.correct) {
+    S.buddy = B.earn(S.buddy, result.correct * 2);
+    awardPoints(result.correct * 5);
+  }
   S.lastAssessmentKey = key;
   S.subject = result.subject;
   ui.reportGrade = result.grade;
@@ -1678,6 +1758,7 @@ app.addEventListener('click', (ev) => {
   if (!el || el.disabled) return;
   const act = el.dataset.act;
   const w = ui.welcome;
+  if (act.startsWith('w-')) return writing.click(act, el.dataset.id);
   switch (act) {
     case 'lang':
       S.lang = getLang() === 'zh' ? 'en' : 'zh';
@@ -1702,6 +1783,7 @@ app.addEventListener('click', (ev) => {
       const name = (document.getElementById('name').value || '').trim();
       const wasEditing = ui.editing;
       S.profile = { name, grade: w.grade, avatar: w.avatar };
+      owned();
       ui.welcome = null;
       ui.editing = false;
       ui.prevProfile = null;
@@ -1762,6 +1844,8 @@ app.addEventListener('click', (ev) => {
       if (act === 'zone-print') return go('#assessments/papers');
       return startExam();
     }
+    case 'go-shop': return go('#play/shop');
+    case 'sticker-pick': return pickSticker(el.dataset.v);
     case 'go-play': if (location.hash !== '#play' && location.hash !== '#play/claw' && location.hash !== '#play/peg' && location.hash !== '#play/rainbow') return go('#play'); return;
     case 'home': return go('#home');
     case 'progress-subject': {
@@ -1840,11 +1924,13 @@ app.addEventListener('click', (ev) => {
 });
 
 app.addEventListener('input', (ev) => {
+  if (ev.target.dataset.task) writing.input(ev.target);
   if (ev.target.id === 'name' && ui.welcome) ui.welcome.name = ev.target.value;
   if (ev.target.id === 'examAnswer') saveExamAnswer(ev.target.value);
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.id === 'wPhoto') return writing.change(event.target);
   const { id, value, checked } = event.target;
   if (id === 'reportGrade') {
     ui.reportGrade = Number(value);

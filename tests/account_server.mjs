@@ -19,6 +19,7 @@ export async function startServer(port, databaseUrl) {
     query: (text, params) => sql.unsafe(text, params),
     verifyGoogle: googleVerifier(publicKey, clientId),
     clientId,
+    teachers: ['teacher@example.com'],
   });
   const token = (who, extra = {}) => new SignJWT({ email: `${who}@example.com`, email_verified: true, ...extra })
     .setProtectedHeader({ alg: 'RS256' }).setSubject(who).setIssuer('https://accounts.google.com')

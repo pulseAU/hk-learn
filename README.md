@@ -118,3 +118,10 @@ Kindergarten is different. The EDB Kindergarten Education Curriculum Guide (2017
 - Placement accuracy has only been tested against simulated children (about 86% exact level, always within one year). Real children will behave differently, so treat the level as an estimate.
 - Progress lives in one browser on one device. Accounts, syncing and a parent login are not built.
 - The name "HK Learn" and the interface name 學習樂園 are placeholders.
+
+## Writing check and head teacher
+
+- Parents send a child's writing from **Writing check**. The teacher marks it at `/teacher.html`.
+- Sending stays closed until `TEACHER_EMAILS` (comma separated Google addresses) is set in Vercel and the site is redeployed.
+- The head teacher's name, photo, bio and public contact go in `js/teacher.js`.
+- Limit: 4 pieces per family in any 7 days (`WRITING_LIMITS` in `server/core.js`).

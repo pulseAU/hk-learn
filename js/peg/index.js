@@ -219,6 +219,7 @@ export async function mountPeg(root, api) {
           const p = res.prize;
           const w = B.pegWin(api.getBuddy(), p.species, p.variant, !!p.golden);
           api.setBuddy(w.b);
+          api.award?.(p.golden ? 40 : 20); // winning a prize earns points
           win = { species: p.species, variant: p.variant, golden: !!p.golden, value: w.value, isNew: w.isNew };
         }
         const g = game;

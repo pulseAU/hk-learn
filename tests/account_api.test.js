@@ -6,7 +6,7 @@ import { startServer } from './account_server.mjs';
 const PORT = 8411;
 const base = `http://127.0.0.1:${PORT}`;
 const app = await startServer(PORT, process.env.TEST_DATABASE_URL);
-await app.sql.unsafe('DROP TABLE IF EXISTS children, sessions, parents');
+await app.sql.unsafe('DROP TABLE IF EXISTS writing, children, sessions, parents');
 
 // A device is its own localStorage, its own copy of store.js and its own cookie.
 async function device(name) {
@@ -121,6 +121,28 @@ assert.equal((await b.call('/api/progress')).status, 401);
 const [{ n }] = await app.sql.unsafe("SELECT count(*)::int AS n FROM parents WHERE email = 'mum@example.com'");
 assert.equal(n, 0);
 assert.deepEqual(names(a.store), ['Lok:2'], 'the device keeps its own copy');
+
+// Writing check: only a signed in parent can send, only the teacher can mark, and families see only their own.
+const fam = await device('fam'); await fam.signIn('family');
+const work = { childId: 'pabc123', childName: 'Ming', grade: 3, taskId: 'en-low-day', taskTitle: 'My favourite day', plan: 'p', text: 'I likes Sunday.', consent: true };
+assert.equal((await anon.call('/api/writing', 'POST', work)).status, 401);
+assert.equal((await fam.call('/api/writing', 'POST', { ...work, consent: false })).status, 400);
+assert.equal((await fam.call('/api/writing', 'POST', { ...work, photo: 'data:text/html;base64,AAAA' })).status, 413);
+const made = await fam.call('/api/writing', 'POST', work);
+assert.equal(made.status, 200);
+assert.equal((await fam.call('/api/writing?teacher=1')).status, 403);
+assert.equal((await fam.call('/api/writing', 'PUT', { id: made.body.id, feedback: { good: 'x' } })).status, 403);
+const stranger = await device('other'); await stranger.signIn('other');
+assert.equal((await stranger.call('/api/writing')).body.list.length, 0);
+await stranger.call('/api/writing', 'DELETE', { id: made.body.id });
+const marker = await device('desk'); await marker.signIn('teacher');
+assert.equal((await marker.call('/api/writing?teacher=1')).body.list.length, 1);
+assert.equal((await marker.call('/api/writing', 'PUT', { id: made.body.id, feedback: { marks: [{ quote: 'likes', fix: 'like', note: 'I like' }] } })).status, 200);
+assert.equal((await fam.call('/api/writing')).body.list[0].feedback.marks[0].fix, 'like');
+for (let i = 0; i < 3; i += 1) assert.equal((await fam.call('/api/writing', 'POST', work)).status, 200);
+assert.equal((await fam.call('/api/writing', 'POST', work)).status, 429);
+await fam.call('/api/account', 'DELETE');
+assert.equal((await marker.call('/api/writing?teacher=1')).body.list.length, 0);
 
 await app.close();
 console.log('Account checks passed.');
