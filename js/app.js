@@ -1116,7 +1116,7 @@ function drawQuestion() {
           ${canRead ? `<button type="button" class="qRead" data-act="read-question" aria-label="${esc(readLabel())}" title="${esc(readLabel())}">${questionReading ? stopIcon : readIcon}</button>` : ''}
         </div>
         <p class="quizSpeechStatus tiny" role="status"></p>
-        ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+        ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang(), { interactive: answering && session.mode !== 'placement' })}</div>` : ''}
         ${answerArea}
       </section>
       ${panel}

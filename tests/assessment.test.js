@@ -10,6 +10,7 @@ import { ALL_SKILLS } from '../js/skills/index.js';
 import { assessmentLength, assessmentQuestions, assessmentResult, assessmentStrands, practiceEvidence } from '../js/assessment.js';
 import { examStartView, paperView, writtenPaperView } from '../js/assessment-view.js';
 import { setLang } from '../js/i18n.js';
+import { renderVisual } from '../js/visuals.js';
 import { evidenceCard, subjectProgressCard } from '../js/parent-view.js';
 import { recordAnswer } from '../js/engine.js';
 import { WRITTEN_PAPERS, writtenPaperTotal } from '../js/written-papers.js';
@@ -178,4 +179,31 @@ assert.equal(own.value, 80);
     for (const item of q.items) assert.deepEqual(item.en.match(/\d{4}/g), item.zh.match(/\d{4}/g));
   }
   console.log('Task marks, whole food chains and matching date clues checked.');
+}
+
+// The experiment belongs to practice; assessments and printed papers keep its static starting view.
+{
+  for (const lang of ['en', 'zh']) {
+    const shadow = { type: 'science-shadow' };
+    assert.match(renderVisual(shadow, lang, { interactive: true }), /<details class="scienceModel">/);
+    assert.doesNotMatch(renderVisual(shadow, lang), /<details/);
+    assert.match(renderVisual(shadow, lang), /role="img"/);
+  }
+  for (const grade of [1, 4, 6]) {
+    setLang('en');
+    const paper = examPaper({ subject: 'science', grade, count: 36, seed: 7 });
+    const questions = paper.sections.flatMap((section) => section.questions);
+    const diagramQuestions = questions.filter((q) => q.visual?.type.startsWith('science-'));
+    assert(diagramQuestions.length, `P${grade} should have a diagram question in the sample paper`);
+    const topics = paperTopics('science', grade);
+    const printed = paperView({ subject: 'science', grade, paper, topics, selected: topics, count: 36,
+      rich: (value) => value, hasKey: true });
+    assert.match(printed, /class="scienceDiagram"/);
+    assert.doesNotMatch(printed, /<details class="scienceModel"/);
+    for (const q of diagramQuestions) {
+      assert.equal(q.choices.filter((choice) => choice.correct).length, 1);
+      assert.match(renderVisual(q.visual, 'en'), /class="scienceDiagram"/);
+      assert.doesNotMatch(renderVisual(q.visual, 'en'), /<details/);
+    }
+  }
 }
