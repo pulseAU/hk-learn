@@ -145,6 +145,20 @@ button:disabled { cursor: not-allowed; }
 .qcard.fix { outline: 3px solid #ffd166; }
 .qtext { font-size: 1.35rem; margin-bottom: 12px; white-space: pre-line; }
 .vis { display: grid; place-items: center; margin: 10px 0 14px; }
+.scienceDiagram { display: block; width: min(100%, 328px); height: auto; }
+.scienceModel { width: min(100%, 328px); display: grid; gap: 5px; }
+.scienceModel summary { display: grid; justify-items: center; gap: 5px; cursor: pointer; list-style: none; }
+.scienceModel summary::-webkit-details-marker { display: none; }
+.scienceModel summary > span:first-child, .scienceModel summary > span:nth-child(2) {
+  padding: 7px 12px; border: 1px solid #729681; border-radius: 8px;
+  background: #eff7ee; color: #244336; text-align: center; font-weight: 700;
+}
+.scienceModel summary:focus-visible { outline: 2px solid #28563e; outline-offset: 3px; border-radius: 8px; }
+.scienceModelBefore, .scienceModelAfter { width: 100%; }
+.scienceModel:not([open]) .scienceWhenOpen, .scienceModel[open] .scienceWhenClosed,
+.scienceModel[open] .scienceModelBefore { display: none; }
+.scienceModel .scienceDiagram { max-height: clamp(72px, 19dvh, 132px); }
+
 .ansbox {
   display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 64px;
   border: 3px solid var(--blue-soft); border-radius: 16px; padding: 10px 14px; background: #f8faff; margin-bottom: 10px;

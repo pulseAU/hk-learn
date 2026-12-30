@@ -2,6 +2,7 @@
 // so it scales on any screen and needs no image files.
 
 import { fmtTime } from './util.js';
+import { shadowDiagram, rampDiagram, eclipseDiagram } from './science-visuals.js';
 import { hongKongScene } from './hk-scenes.js';
 import { coinsHtml, cashHtml, tagHtml, coinSvg } from './money.js';
 
@@ -455,7 +456,7 @@ function pieStudy(v, lang) {
   return `<svg class="v-geo" viewBox="0 0 275 146" role="img" aria-label="${lang === 'zh' ? '上學交通圓形圖' : 'Pie chart of school travel'}">${wedges}${legend}</svg>`;
 }
 
-export function renderVisual(v, lang) {
+export function renderVisual(v, lang, { interactive = false } = {}) {
   if (!v) return '';
   switch (v.type) {
     case 'emoji': return emoji(v);
@@ -467,6 +468,9 @@ export function renderVisual(v, lang) {
     case 'hk-scene': return hongKongScene(v, lang);
     case 'townmap': return townMap(v, lang);
     case 'cell': return cell(v);
+    case 'science-shadow': return shadowDiagram(lang, interactive);
+    case 'science-ramps': return rampDiagram(lang, v.differentCars);
+    case 'science-eclipse': return eclipseDiagram(lang, v.solar);
     case 'coins': return coinsHtml(v.coins, lang);
     case 'prices': return prices(v);
     case 'cash': return cash(v, lang);

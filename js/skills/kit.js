@@ -105,18 +105,19 @@ export function chainSkill({ id, grade, strand, name, ask, hint, chains, followU
   };
 }
 
-// Multiple choice. An item is ['zh question', 'en question', 'right=en|wrong=en|wrong=en', visual, followUp].
+// Multiple choice. Each item has question text in both languages, options, an optional visual,
+// an optional follow-up and an optional bilingual explanation.
 // followUp is ['zh=en question', 'zh=en model answer']: a written second part, printed on papers only.
 export function pickSkill({ id, grade, strand, name, hint, items }) {
   return {
     id, grade, strand, name,
     gen(r) {
-      const [zh, en, options, visual, followUp] = r.pick(items);
+      const [zh, en, options, visual, followUp, explanation] = r.pick(items);
       const [a, ...w] = options.split('|').map(tx);
       const q = {
         kind: 'choice', text: bi(zh, en), hint: tx(hint), marks: 1,
         choices: makeChoices(r, { label: a }, w.map((label) => ({ label })), Math.min(4, w.length + 1)),
-        explain: bi(`正確答案是「${a.zh}」。`, `The answer is "${a.en}".`),
+        explain: explanation ? tx(explanation) : bi(`正確答案是「${a.zh}」。`, `The answer is "${a.en}".`),
       };
       if (visual) q.visual = visual;
       if (followUp) q.followUp = { text: tx(followUp[0]), key: tx(followUp[1]) };

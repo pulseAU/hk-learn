@@ -25,7 +25,7 @@ export const SCIENCE_SKILLS = [
     ['👀', '眼睛=eyes', '看=see'], ['👂', '耳朵=ears', '聽=hear'], ['👃', '鼻子=nose', '聞=smell'], ['👅', '舌頭=tongue', '嘗味道=taste'], ['✋', '手=hands', '摸=touch']]),
   sort('sci-k1-earth', -2, E, '白天和晚上', 'Day and night', ['白天=Daytime', '晚上=Night'], [
     ['☀️', '太陽=sun', 0], ['🏫', '上學=going to school', 0], ['🥣', '吃早餐=breakfast', 0], ['🌈', '彩虹=rainbow', 0],
-    ['🌙', '月亮=moon', 1], ['⭐', '星星=stars', 1], ['🛌', '睡覺=sleeping', 1], ['🦉', '貓頭鷹出來=owls come out', 1]]),
+    ['🌙', '睡前故事=bedtime story', 1], ['⭐', '星星=stars', 1], ['🛌', '睡覺=sleeping', 1], ['🦉', '貓頭鷹出來=owls come out', 1]]),
   match('sci-k1-tech', -2, T, '日用品', 'Everyday tools', [
     ['☂️', '雨傘=umbrella', '擋雨=keeps off rain'], ['✂️', '剪刀=scissors', '剪紙=cuts paper'], ['🥄', '匙羹=spoon', '喝湯=for soup'],
     ['🪥', '牙刷=toothbrush', '刷牙=cleans teeth'], ['🔦', '電筒=torch', '照亮=gives light'], ['🧹', '掃帚=broom', '掃地=sweeps floors']]),
@@ -47,7 +47,7 @@ export const SCIENCE_SKILLS = [
   // K3
   match('sci-k3-life', 0, L_, '動物的家', 'Animal homes', [
     ['🐦', '小鳥=bird', '鳥巢=nest'], ['🐝', '蜜蜂=bee', '蜂巢=hive'], ['🐟', '魚=fish', '水裏=water'],
-    ['🐒', '猴子=monkey', '樹林=forest'], ['🐫', '駱駝=camel', '沙漠=desert'], ['🐧', '企鵝=penguin', '冰天雪地=ice and snow']]),
+    ['🐒', '猴子=monkey', '樹林=forest'], ['🐫', '駱駝=camel', '沙漠=desert'], ['🐧', '帝企鵝=emperor penguin', '南極=Antarctica']]),
   sort('sci-k3-matter', 0, M, '磁石吸得起嗎', 'Will a magnet pick it up?', ['吸得起=Yes', '吸不起=No'], [
     ['📎', '鐵造萬字夾=steel paper clip', 0], ['🔩', '鐵螺絲=iron screw', 0], ['🧷', '鋼扣針=steel safety pin', 0], ['📌', '鐵圖釘=iron drawing pin', 0],
     ['📄', '紙=paper', 1], ['🪵', '木塊=wood', 1], ['🧽', '海綿=sponge', 1], ['🥤', '塑膠杯=plastic cup', 1]]),
@@ -73,7 +73,7 @@ export const SCIENCE_SKILLS = [
     ['海水嘗起來是甚麼味道？', 'What does sea water taste like?', '鹹=Salty|甜=Sweet|酸=Sour|苦=Bitter'],
     ['以下哪一樣做法能保護海洋？', 'Which helps to protect the ocean?', '不亂拋垃圾=Not littering|把膠袋丟進海=Throwing bags into the sea|浪費食水=Wasting water'],
     ['人沒有以下哪一樣，幾分鐘也活不下去？', 'Which can we not live without for even a few minutes?', '空氣=Air|玩具=Toys|糖果=Sweets|電視=Television'],
-    ['影子是怎樣形成的？', 'How is a shadow made?', '光被物件擋住=Something blocks the light|物件自己發黑=The object turns black|風吹過=The wind blows'],
+    ['屏幕上的影子是怎樣形成的？', 'What makes the shadow on the screen?', '卡紙擋住部分光線=The card blocks some of the light|卡紙自己發光=The card gives off light|屏幕自己變黑=The screen turns black on its own', { type: 'science-shadow' }, null, '手電筒照向屏幕，但卡紙擋住了部分光線。移開卡紙，光便能照到那一部分。=The torch shines towards the screen, but the card blocks some of its light. When the card moves away, light can reach that area.'],
   ]),
   sort('sci-p1-tech', 1, T, '善用電子產品', 'Using screens wisely', ['好習慣=Good habit', '壞習慣=Bad habit'], [
     ['⏰', '限時使用平板=limiting tablet time', 0], ['💡', '在光線充足處閱讀屏幕=using screens in good light', 0], ['🌳', '休息時望遠處=looking far away on breaks', 0], ['🙋', '先問家長才下載=asking before downloading', 0],
@@ -124,20 +124,21 @@ export const SCIENCE_SKILLS = [
       [['🌿', '水草=water plants'], ['🦐', '蝦=shrimp'], ['🐟', '小魚=small fish'], ['🦅', '魚鷹=osprey']],
       [['🌱', '草=grass'], ['🦗', '蚱蜢=grasshopper'], ['🐸', '青蛙=frog'], ['🐍', '蛇=snake']],
       [['🍃', '樹葉=leaves'], ['🐛', '毛蟲=caterpillar'], ['🐦', '小鳥=small bird'], ['🦅', '鷹=eagle']],
-      [['🌾', '稻穀=rice grain'], ['🐭', '田鼠=field mouse'], ['🐍', '蛇=snake'], ['🦅', '鷹=eagle']],
+      [['🌾', '稻株=rice plant'], ['🐭', '田鼠=field mouse'], ['🐍', '蛇=snake'], ['🦅', '鷹=eagle']],
     ],
     followUp: (first, second) => ({
-      text: N(`如果${first.zh}消失了，${second.zh}會怎樣？為甚麼？`, `What happens to the ${second.en} if the ${first.en} disappears? Why?`),
-      key: N(`${second.zh}會因缺少食物而減少。`, `The ${second.en} would lose its food, so its numbers would fall.`),
+      text: N(`如果${first.zh}消失了，${second.zh}會怎樣？為甚麼？`, `What might happen to the ${second.en} population if its food source disappears? Why?`),
+      key: N(`${second.zh}會因缺少食物而減少。`, `The ${second.en} would have less food, so its numbers could fall.`),
     }),
   }),
   pick('sci-p4-fair', 4, T, '公平測試', 'Fair tests', [
     ['比較哪一種紙巾吸水較多，哪一項應保持相同？', 'You are comparing which paper towel soaks up more water. What should stay the same?', '紙巾的大小=The size of each piece|紙巾的種類=The type of towel|吸到的水量=The amount of water soaked up', null, ['為甚麼要保持這一項相同？=Why must it stay the same?', '否則無法知道差別是由紙巾種類還是大小造成。=Otherwise we cannot tell whether the type or the size caused the difference.']],
     ['比較哪一種紙巾吸水較多，應改變哪一項？', 'You are comparing which paper towel soaks up more water. What should you change?', '紙巾的種類=The type of towel|水的份量=How much water you pour out|浸泡的時間=How long it soaks'],
-    ['比較金屬匙和木匙哪一個傳熱較快，哪一項應保持相同？', 'You are testing whether a metal or a wooden spoon passes on heat faster. What should stay the same?', '熱水的温度=The temperature of the water|匙的材料=What the spoon is made of|手感到熱的時間=The time taken to feel warm'],
+    ['比較金屬匙和木匙哪一個傳熱較快，哪一項應保持相同？', 'You are testing whether a metal or a wooden spoon passes on heat faster. What should stay the same?', '熱水的温度=The starting water temperature|匙的材料=What the spoon is made of|匙柄上的蠟融化所需的時間=The time the wax on the handle takes to melt'],
     ['測試光照對植物生長的影響，哪一項應該改變？', 'You are testing how light affects plant growth. What should you change?', '光照多少=The amount of light|澆水多少=The amount of water|植物的種類=The kind of plant', null, ['說出一項應保持相同的事，並解釋原因。=Name one thing to keep the same and say why.', '例如水量相同，這樣生長的差別才是由光造成。=For example the same water, so any difference in growth comes from the light.']],
     ['測試水温對糖溶解快慢的影響，哪一項應保持相同？', 'You are testing how water temperature affects how fast sugar dissolves. What should stay the same?', '糖的份量=The amount of sugar|水的温度=The water temperature|溶解所需時間=The time taken to dissolve'],
-    ['在不同斜度的斜板上放玩具車，想知道斜度的影響。哪一項應保持相同？', 'You roll a toy car down ramps of different steepness. What should stay the same?', '使用同一輛車=Use the same car|斜板的斜度=The steepness|車走的距離結果=How far the car goes'],
+    ['想知道斜度如何影響玩具車行駛的距離，圖中的測試應怎樣改良？', 'You want to find out how ramp steepness affects how far a toy car travels. How should you improve this test?', '兩次都用同一輛車=Use the same car on both ramps|把兩塊斜板調至同一斜度=Make both ramps equally steep|用手推其中一輛車=Give one car a push', { type: 'science-ramps', differentCars: true }, ['為甚麼要這樣改良？=Why would that make the test fairer?', '車輛不同也可能影響行駛的距離。=Different cars could travel different distances even on the same slope.'], '要測試斜度的影響，應改變斜度，但保持其他條件相同，例如使用同一輛車。=To test the effect of steepness, change the slope and keep other conditions the same, including which car you use.'],
+    ['兩次都用同一輛玩具車，從斜板頂放手。要比較斜度對行駛距離的影響，應量度甚麼？', 'You let the same toy car roll from the top of each ramp. What should you measure to compare how far it rolls?', '車子離開斜板後到停止點的距離=The distance from the bottom of each ramp to where the car stops|玩具車的高度=The height of the toy car|試驗開始時的室温=The room temperature at the start', { type: 'science-ramps', differentCars: false }],
     ['為甚麼實驗最好重複做幾次？', 'Why is it a good idea to repeat a test several times?', '令結果更可靠=It makes the result more reliable|令實驗更快=It makes the test quicker|令結果一定相同=It forces the results to match'],
     ['小明比較兩種肥料時，一盆放窗邊，一盆放櫃內。問題在哪裏？', 'Ming compares two plant foods with one pot by the window and one in a cupboard. What is wrong?', '兩盆的光照不同=The pots get different light|用了兩盆植物=He used two pots|用了兩種肥料=He used two plant foods'],
     ['比較哪種杯保温較好，量度甚麼最合適？', 'You are testing which cup keeps water warm best. What should you measure?', '一段時間後的水温=The water temperature after a set time|杯的顏色=The colour of each cup|杯的價錢=The price of each cup'],
@@ -204,8 +205,8 @@ export const SCIENCE_SKILLS = [
     ['🥢', '水中的筷子像折斷=a chopstick looking bent in water', 1], ['🏊', '泳池看起來較淺=a pool looking shallower', 1], ['🔍', '放大鏡放大字=a magnifying glass', 1], ['👓', '眼鏡鏡片改變光路=spectacle lenses bending light', 1]]),
   pick('sci-p6-earth', 6, E, '太陽、地球和月球', 'Sun, Earth and Moon', [
     ['月球為甚麼看起來會發光？', 'Why does the Moon look bright?', '它反射太陽光=It reflects sunlight|它自己燃燒=It is burning|它反射城市燈光=It reflects city lights'],
-    ['日食發生時，三者的排列是怎樣？', 'How are they lined up in a solar eclipse?', '太陽、月球、地球=Sun, Moon, Earth|太陽、地球、月球=Sun, Earth, Moon|地球、太陽、月球=Earth, Sun, Moon'],
-    ['月食發生時，三者的排列是怎樣？', 'How are they lined up in a lunar eclipse?', '太陽、地球、月球=Sun, Earth, Moon|太陽、月球、地球=Sun, Moon, Earth|月球、太陽、地球=Moon, Sun, Earth'],
+    ['從圖中地球上被影子遮到的地方看，會看到甚麼現象？', 'What would someone in the shadow on Earth see?', '日食=A solar eclipse|月食=A lunar eclipse|滿月=A full Moon', { type: 'science-eclipse', solar: true }, null, '月球在太陽和地球之間。從地球上月影覆蓋的地方看，月球會遮住部分或整個太陽。=The Moon passes between the Sun and Earth. From the shadow on Earth, the Moon appears to cover part or all of the Sun.'],
+    ['圖中月球進入影子。這是甚麼現象？', 'In the diagram, the Moon passes into a shadow. What event is shown?', '月食=A lunar eclipse|日食=A solar eclipse|日落=Sunset', { type: 'science-eclipse', solar: false }, null, '地球在太陽和月球之間。月球進入地球的影子，便發生月食。=Earth is between the Sun and Moon. A lunar eclipse happens when the Moon passes into Earth’s shadow.'],
     ['月球繞地球一周大約需要多久？', 'About how long does the Moon take to go round the Earth?', '一個月=A month|一天=A day|一年=A year|一星期=A week'],
     ['潮汐漲退主要受甚麼影響？', 'What mainly causes the tides?', '月球的引力=The Moon’s gravity|船隻的數目=The number of ships|雨量=Rainfall'],
     ['農曆十五晚上通常看到甚麼月相？', 'What Moon do we usually see on the 15th of a lunar month?', '滿月=Full Moon|新月=New Moon|上弦月=First quarter'],
