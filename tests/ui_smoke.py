@@ -424,6 +424,8 @@ try:
         bp.click('[data-v="🧋"]')
         check(bp.locator('.meButton .pic').inner_text() == '🧋', 'a bought sticker should become the picture')
         check(bp.locator('[data-v="🥟"]').is_disabled(), 'a sticker that costs more than the coins left should not be bought')
+        check(bp.locator('.vouchers .picCard').count() == 3 and bp.locator('.vouchers .picCard:enabled').count() == 0,
+              'the three vouchers should show but not be claimable yet')
         bp.screenshot(path=f'{shots}/45-shop.png', full_page=True)
 
         # Charts keep their real heights. A stray stylesheet rule once squashed every bar to the same thin strip.

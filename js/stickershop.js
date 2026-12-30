@@ -17,3 +17,11 @@ export const CATALOG = [
 ];
 export const stickerFor = (emoji) => CATALOG.find((x) => x.emoji === emoji) || null;
 export const tierOf = (id) => TIERS.find((t) => t.id === id);
+
+// Supermarket vouchers, shown as a goal. They can't be claimed yet. Only coins earned by studying count
+// towards them (never game prizes), so no prize of real value depends on luck.
+export const VOUCHERS = [
+  { hkd: 20, coins: 3000 },
+  { hkd: 50, coins: 7000 },
+  { hkd: 100, coins: 13000 },
+];

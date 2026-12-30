@@ -29,7 +29,7 @@ import { ZONES, zoneView } from './zones.js';
 import { assessmentNav, examStartView, paperView, pastPapersView, writtenPaperView } from './assessment-view.js';
 import { printHead } from './print-sheet.js';
 import { createWriting } from './writing.js';
-import { CATALOG, STARTER, TIERS, stickerFor, tierOf } from './stickershop.js';
+import { CATALOG, STARTER, TIERS, VOUCHERS, stickerFor, tierOf } from './stickershop.js';
 import { WRITTEN_PAPERS } from './written-papers.js';
 
 const app = document.getElementById('app');
@@ -76,7 +76,7 @@ function missionStep(step) {
   const r = Mi.finishStep(mission(), step);
   if (!r.changed) return null;
   S.mission = r.m;
-  if (r.bonus) S.buddy = B.earn(S.buddy, r.bonus);
+  if (r.bonus) studyEarn(r.bonus);
   persist();
   return { step, bonus: r.bonus, complete: Mi.isComplete(r.m), count: Mi.doneCount(r.m) };
 }
@@ -156,6 +156,11 @@ const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 const hashCode = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
 
 function persist() { save(S); }
+// Coins from studying go in the purse and are also counted towards the vouchers. Game prizes are not.
+function studyEarn(n) {
+  S.buddy = B.earn(S.buddy, n);
+  S.study = (S.study || 0) + n;
+}
 
 function toast(text) {
   document.querySelector('.toast')?.remove();
@@ -879,7 +884,11 @@ function renderShop(keepScroll = false) {
         const have = mine.includes(x.emoji), locked = !have && S.xp < tier.xp, short = !have && S.buddy.coins < tier.price;
         const action = using === x.emoji ? label('使用中', 'In use') : have ? label('使用', 'Use') : locked ? '🔒' : `${CI} ${tier.price}`;
         return `<button class="picCard ${using === x.emoji ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="sticker-pick" data-v="${x.emoji}" ${locked || (short && !have) ? 'disabled' : ''}>${avatar(x.emoji, 'lg')}<small>${esc(L(x.name))}</small><span>${action}</span></button>`;
-      }).join('')}</div></section>`).join('')}`, 'shopPage', keepScroll);
+      }).join('')}</div></section>`).join('')}
+    <section class="card shelf vouchers"><h2>🎟️ ${label('百佳超級市場現金券', 'PARKnSHOP vouchers')}</h2>
+      <p>${label('溫習金幣', 'Study coins')} <b>${S.study || 0}</b></p>
+      <p class="muted">${label('即將推出，暫時未能換領。只計算溫習賺到的金幣，遊戲獎品不計。本網站與百佳超級市場沒有任何合作或認可關係。', "Coming soon, so they can't be claimed yet. Only coins earned by studying count, not game prizes. This site isn't affiliated with or endorsed by PARKnSHOP.")}</p>
+      <div class="picGrid">${VOUCHERS.map((v) => `<button class="picCard" disabled><span class="voucherValue">HK$${v.hkd}</span><span>${CI} ${v.coins.toLocaleString('en-HK')}</span><small>${label('即將推出', 'Coming soon')}</small><progress max="${v.coins}" value="${Math.min(S.study || 0, v.coins)}" aria-label="HK$${v.hkd}"></progress></button>`).join('')}</div></section>`, 'shopPage', keepScroll);
 }
 function pickSticker(emoji) {
   const item = stickerFor(emoji);
@@ -1266,7 +1275,7 @@ function resolve(correct, tag, advance = false) {
   st.gain = gain;
   st.coins = coins;
   S.xp += gain;
-  S.buddy = B.earn(S.buddy, coins);
+  studyEarn(coins);
   session.xp += gain;
   session.coins = (session.coins || 0) + coins;
   persist();
@@ -1296,7 +1305,7 @@ function dailyBonus() {
   S.days = r.days;
   S.streakBank = c.bank;
   const prize = c.won.reduce((n, m) => n + m.coins, 0);
-  S.buddy = B.earn(S.buddy, B.DAILY_BONUS + prize);
+  studyEarn(B.DAILY_BONUS + prize);
   pendingStreak = { count: r.days.count, froze: r.froze, won: c.won, prize, freezes: c.bank.freezes };
   return B.DAILY_BONUS;
 }
@@ -1591,7 +1600,7 @@ function finishExam() {
   result.rewardDay = todayKey();
   S.assessments[key] = result;
   if (!paid && result.correct) {
-    S.buddy = B.earn(S.buddy, result.correct * 2);
+    studyEarn(result.correct * 2);
     awardPoints(result.correct * 5);
   }
   S.lastAssessmentKey = key;

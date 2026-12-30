@@ -1697,3 +1697,5 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .picCard:disabled { opacity: 0.55; cursor: default; }
 .picCard.locked .pic { filter: grayscale(1); }
 .starterPic { display: flex; gap: 14px; align-items: center; }
+.vouchers .picCard .voucherValue { font-size: 22px; color: var(--garden-deep); }
+.vouchers progress { width: 85%; accent-color: var(--garden); }
