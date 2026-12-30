@@ -1652,3 +1652,18 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .paperArrange li { margin: 6px 0; }
 .paperBox { display: inline-block; width: 1.6em; height: 1.4em; border: 1.5px solid #555; border-radius: 4px; vertical-align: middle; }
 .firstDay .subjects { align-self: stretch; }
+
+/* Profile pictures: Hong Kong stickers */
+.pic { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; font-size: 22px; line-height: 1; border-radius: 50%; background: #eef3ff; }
+.pic.lg { width: 56px; height: 56px; font-size: 36px; }
+.pic.xl { width: 84px; height: 84px; font-size: 54px; }
+.picGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; }
+.picCard { border: 2px solid #d7e1fa; background: #fff; border-radius: 16px; padding: 10px 4px; display: grid; justify-items: center; gap: 4px; font: inherit; cursor: pointer; }
+.picCard.on { border-color: var(--blue); background: #eaf1ff; }
+.picCard small { font-weight: 700; color: #14306b; }
+.meButton .pic { width: 36px; height: 36px; }
+.panel.ok .bubble::before { display: none; }
+.rewardsCard h2, .rewardsHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gameCard { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.gameCard > span { font-size: 2.2rem; }
+.gameCard small { display: block; color: var(--muted); }

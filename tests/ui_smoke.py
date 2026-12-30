@@ -87,16 +87,16 @@ try:
         page.fill('#name', 'Ming')
         page.click('[data-act="grade"][data-v="4"]')
         page.set_viewport_size({'width': 320, 'height': 568})
-        fox = page.locator('[data-act="avatar"][data-v="🦊"]')
+        fox = page.locator('[data-act="avatar"][data-v="⛴️"]')
         fox.scroll_into_view_if_needed()
         before = page.evaluate('window.scrollY')
         fox_handle = fox.element_handle()
         fox.tap()
         check(before > 0 and page.evaluate('window.scrollY') == before,
-              'selecting a buddy should keep the scrolled profile form in place')
+              'selecting a picture should keep the scrolled profile form in place')
         check(fox.get_attribute('aria-pressed') == 'true'
               and fox_handle.evaluate('(el) => el.isConnected') and page.input_value('#name') == 'Ming',
-              'selecting a buddy should update the same control and preserve the form')
+              'selecting a picture should update the same control and preserve the form')
         page.set_viewport_size({'width': 390, 'height': 844})
         page.click('[data-act="welcome-go"]')
         leave_claw(page)
@@ -396,8 +396,8 @@ try:
         bp.click('[data-act="welcome-go"]')
         leave_claw(bp)
         bp.click('[data-act="explore"]')
-        bp.wait_for_selector('.scene')
-        check(bp.evaluate('window.__hk.state')['buddy']['coins'] == 0, 'a new buddy starts with no coins')
+        bp.wait_for_selector('.rewardsCard')
+        check(bp.evaluate('window.__hk.state')['buddy']['coins'] == 0, 'a new player starts with no coins')
         bp.click('[data-act="start-practice"]')
         bp.wait_for_selector('.qcard')
         answer(bp, right=True)
@@ -414,47 +414,20 @@ try:
         check(bp.query_selector('.coinline') is not None, 'the result screen should show coins earned')
         st = bp.evaluate('window.__hk.state')
         check(st['buddy']['coins'] >= 5 + coins_now, 'the daily bonus should be paid on the first round of the day')
-        bp.click('[data-act="go-buddy"]')
-        bp.wait_for_selector('.btabs')
-        bp.wait_for_timeout(900)
-        bp.screenshot(path=f'{shots}/44-buddy.png', full_page=True)
-        before = bp.evaluate('window.__hk.state')['buddy']
-        bp.click('[data-act="select-food"][data-id="apple"]')
-        bp.click('[data-room-member="main"] .sceneBud')
-        after = bp.evaluate('window.__hk.state')['buddy']
-        check(after['coins'] == before['coins'] - 3 and after['power'] == before['power'] + 2, 'feeding an apple should cost 3 coins and add 2 power')
-        bp.wait_for_selector('.flyfood')
-        # Too expensive. Nothing is taken and nothing is bought.
-        bp.click('[data-act="buddy-tab"][data-id="hats"]')
-        bp.click('[data-act="hat"][data-id="crown"]')
-        again = bp.evaluate('window.__hk.state')['buddy']
-        check(again['hat'] is None and again['coins'] == after['coins'], 'a hat that costs too much should not be bought')
-        # Fill the purse through the saved profile, then buy and wear.
-        bp.evaluate("""() => { const k = Object.keys(localStorage).find(x => x.startsWith('hklearn.p.')); const d = JSON.parse(localStorage.getItem(k)); d.buddy.coins = 400; d.xp = 700; localStorage.setItem(k, JSON.stringify(d)); }""")
+        bp.click('.result [data-act="go-play"]')
+        bp.wait_for_selector('.gameCard')
+        check(bp.locator('.gameCard').count() == 3, 'the rewards page should offer the three games')
+        check(bp.locator('.pet, .scene, .foodTile').count() == 0, 'there should be no pet room or food')
+        bp.screenshot(path=f'{shots}/44-rewards.png', full_page=True)
+        # An old profile that stored an animal shows a Hong Kong sticker instead.
+        bp.evaluate("""() => { const k = Object.keys(localStorage).find(x => x.startsWith('hklearn.p.')); const d = JSON.parse(localStorage.getItem(k)); d.profile.avatar = '🦊'; localStorage.setItem(k, JSON.stringify(d)); }""")
         bp.reload()
-        bp.wait_for_selector('.btabs')
-        bp.click('[data-act="buddy-tab"][data-id="hats"]')
-        bp.click('[data-act="hat"][data-id="crown"]')
-        bp.wait_for_selector('.scene .hatg')
-        bp.click('[data-act="buddy-tab"][data-id="rooms"]')
-        bp.click('[data-act="room"][data-id="space"]')
-        bp.click('[data-act="buddy-tab"][data-id="grow"]')
-        bp.click('[data-act="grow"]')
-        bp.wait_for_timeout(300)
-        bp.click('[data-act="grow"]')
-        bp.wait_for_timeout(1000)
-        bp.screenshot(path=f'{shots}/45-buddy-grown.png', full_page=True)
-        fin = bp.evaluate('window.__hk.state')['buddy']
-        check(fin['hat'] == 'crown' and fin['room'] == 'space' and fin['stage'] == 2, f'hat, room and stage should be saved, got {fin}')
-        bp.reload()
-        bp.wait_for_selector('.scene.room-space')
-        check(bp.query_selector('.scene .hatg') is not None, 'the hat should still show after a reload')
-        bp.wait_for_timeout(900)
-        bp.screenshot(path=f'{shots}/46-buddy-home.png', full_page=True)
+        bp.wait_for_selector('.gameCard')
+        check(bp.locator('.meButton .pic').inner_text() == '⛴️', 'an old animal avatar should show as the matching sticker')
 
         # Charts keep their real heights. A stray stylesheet rule once squashed every bar to the same thin strip.
         bp.goto('http://localhost:8123/index.html?debug')
-        bp.wait_for_selector('.scene')
+        bp.wait_for_selector('.rewardsCard')
         heights = bp.evaluate("""async () => {
           const m = await import('./js/visuals.js');
           const host = document.createElement('div');
