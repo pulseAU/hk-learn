@@ -1,12 +1,15 @@
 // The account API and two devices sharing one account, against a real Postgres.
 //   TEST_DATABASE_URL=postgres://... npm run test:account
 import assert from 'node:assert/strict';
-import { startServer } from './account_server.mjs';
+// Set TEST_D1=1 to run the same checks against the Cloudflare version instead.
+const d1 = !!process.env.TEST_D1;
+const { startServer } = await import(d1 ? './d1_server.mjs' : './account_server.mjs');
 
 const PORT = 8411;
 const base = `http://127.0.0.1:${PORT}`;
 const app = await startServer(PORT, process.env.TEST_DATABASE_URL);
-await app.sql.unsafe('DROP TABLE IF EXISTS writing, children, sessions, parents');
+if (!d1) await app.sql.unsafe('DROP TABLE IF EXISTS writing, children, sessions, parents');
+const query = app.query || ((text, params) => app.sql.unsafe(text, params));
 
 // A device is its own localStorage, its own copy of store.js and its own cookie.
 async function device(name) {
@@ -106,7 +109,7 @@ await a.push();
 await b.sync();
 assert.deepEqual(names(b.store), []);
 assert.deepEqual(names(a.store), []);
-const [row] = await app.sql.unsafe('SELECT data FROM children WHERE id = $1', [id]);
+const [row] = await query(`SELECT data FROM children WHERE id = ${d1 ? '?1' : '$1'}`, [id]);
 assert.equal(row.data, null, 'no data is kept for a removed child');
 
 // Bad input.
@@ -118,7 +121,7 @@ child(a.store, 'Lok', 2); await a.sync();
 assert.equal((await a.call('/api/account', 'DELETE')).status, 200);
 a.store.disown();
 assert.equal((await b.call('/api/progress')).status, 401);
-const [{ n }] = await app.sql.unsafe("SELECT count(*)::int AS n FROM parents WHERE email = 'mum@example.com'");
+const [{ n }] = await query("SELECT CAST(count(*) AS integer) AS n FROM parents WHERE email = 'mum@example.com'");
 assert.equal(n, 0);
 assert.deepEqual(names(a.store), ['Lok:2'], 'the device keeps its own copy');
 
@@ -145,4 +148,4 @@ await fam.call('/api/account', 'DELETE');
 assert.equal((await marker.call('/api/writing?teacher=1')).body.list.length, 0);
 
 await app.close();
-console.log('Account checks passed.');
+console.log(`Account checks passed (${d1 ? 'Cloudflare + D1' : 'Postgres'}).`);

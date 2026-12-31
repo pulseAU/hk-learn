@@ -7,10 +7,14 @@
   "scripts": {
     "test": "node tools/stamp.mjs --check && node tests/skills.test.js && node tests/engine.test.js && node tests/assessment.test.js && node tests/buddy.test.js && node tests/claw.test.js && node tests/peg.test.js && node tests/rainbow.test.js && node tests/mission.test.js && node tests/streak.test.js && node tests/outfits.test.js",
     "start": "python3 -m http.server 8080",
-    "test:account": "node tests/account_api.test.js"
+    "test:account": "node tests/account_api.test.js",
+    "test:d1": "TEST_D1=1 node tests/account_api.test.js"
   },
   "dependencies": {
     "jose": "^5.10.0",
     "postgres": "^3.4.11"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

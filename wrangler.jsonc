@@ -1,0 +1,13 @@
+// Cloudflare test copy of Learning Garden. The live site stays on Vercel.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learning-garden-test",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node tools/build-site.mjs" },
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Without database_id, the first deploy creates the database.
+  "d1_databases": [{ "binding": "DB", "database_name": "learning-garden-test" }],
+  "vars": { "GOOGLE_CLIENT_ID": "", "TEACHER_EMAILS": "" }
+}
