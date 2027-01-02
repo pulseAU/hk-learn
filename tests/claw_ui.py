@@ -22,7 +22,7 @@ try:
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_' not in m.text and 'Failed to load resource' not in m.text else None)
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('http://127.0.0.1:8127/#welcome'); pg.evaluate('localStorage.clear()')
-        pg.goto('http://127.0.0.1:8127/#welcome'); pg.wait_for_selector('[data-act="grade"]')
+        pg.goto('http://127.0.0.1:8127/#welcome'); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="4"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000)
         check(pg.evaluate('location.hash') in ('#claw', '#play/claw'), 'a new profile should land on the claw machine')

@@ -1,5 +1,5 @@
 // Chinese topics added after looking at the kinds of task in K1 to P3 worksheets. All wording is written for this site.
-import { sortSkill, pickSkill } from './kit.js';
+import { pickSkill } from './kit.js';
 import { bi } from '../util.js';
 
 const pick = (id, grade, strand, zh, en, hint, items) => pickSkill({ id, grade, strand, name: bi(zh, en), hint, items });
@@ -9,13 +9,10 @@ const diary = '「三月五日　星期六　晴\n今天爸爸帶我到公園放
 const read = (zh, en, options) => ask(`閱讀日記，回答問題。\n${diary}\n${zh}`, `Read the diary.\n${diary}\n${en}`, options);
 
 export const PAPER_CHINESE = [
-  sortSkill({
-    id: 'c-k1-bag', grade: -2, strand: 'cn-word', name: bi('上學用品', 'Things for school'),
-    ask: '哪些東西要放進書包帶回學校？=Which things go in your school bag?', hint: '想一想上課時用甚麼。=Think about what you use in class.',
-    bins: ['帶回學校=Take to school', '留在家裏=Leave at home'],
-    items: [['📖', '圖書=book', 0], ['🥤', '水壺=water bottle', 0], ['🧻', '紙巾=tissues', 0], ['📒', '手冊=handbook', 0], ['✏️', '鉛筆=pencil', 0],
-      ['🍬', '糖果=sweets', 1], ['🧸', '玩具熊=teddy bear', 1], ['🎮', '遊戲機=game console', 1], ['🛏️', '枕頭=pillow', 1]],
-  }),
+  pick('c-k1-bag', -2, 'cn-word', '上學用品', 'Things for school', '想一想上課時用甚麼。=Think about what you use in class.', [
+    ...[['📖 圖書', '🛏️ 枕頭|🧸 玩具熊|🎮 遊戲機'], ['🥤 水壺', '🍳 煎鍋|🧸 玩具熊|🛁 浴缸'], ['🧻 紙巾', '🎮 遊戲機|🛏️ 枕頭|📺 電視'], ['📒 手冊', '🍬 糖果|⚽ 皮球|🛁 浴缸'], ['✏️ 鉛筆', '🍭 波板糖|📺 電視|🛏️ 枕頭'], ['🎒 書包', '🧸 玩具熊|🍳 煎鍋|🚲 單車']]
+      .map(([right, wrong]) => ask(`哪一樣東西上學時要帶？`, `Which one do you take to school?`, `${right}|${wrong}`)),
+  ]),
   pick('c-k2-fill', -1, 'cn-sent', '填上詞語', 'Fill in the word', '把詞語放進句子讀一讀。=Read the sentence with each word in it.', [
     blank('我們要＿＿食物，不要浪費。', '珍惜|春天|小狗|雨傘'), blank('＿＿來了，花兒都開了。', '春天|珍惜|書包|椅子'),
     blank('＿＿搖着尾巴歡迎我。', '小狗|春天|電燈|牙刷'), blank('下雨了，我們要帶＿＿。', '雨傘|太陽|蘋果|皮球'),

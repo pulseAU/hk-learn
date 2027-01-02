@@ -42,6 +42,7 @@ with sync_playwright() as p:
 
     # Device one: set a child up first, then sign in.
     _, one = open_device(browser, errors)
+    one.click('[data-act="set-up"]')
     one.fill("#name", "Ming")
     one.click('[data-act="grade"][data-v="2"]')
     one.click('[data-act="welcome-go"]')

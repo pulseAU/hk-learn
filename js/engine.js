@@ -181,14 +181,14 @@ export function practicePool(subject, grade, level) {
 }
 
 export class PracticeRound {
-  // `only` is a skill id for a round that drills one skill.
-  constructor(subject, profile, stats, placement, rng, n = 6, only = null) {
+  // `only` is a skill id for a round that drills one skill. `year` keeps a round to that year's own skills.
+  constructor(subject, profile, stats, placement, rng, n = 6, only = null, year = null) {
     this.rng = rng;
     this.stats = stats;
     this.results = [];
     this.cur = null;
     const level = placement ? placement.level : profile.grade;
-    const pool = only ? [SKILL_BY_ID[only]] : practicePool(subject, profile.grade, level);
+    const pool = only ? [SKILL_BY_ID[only]] : year !== null ? ALL_SKILLS.filter((s) => s.subject === subject && s.grade === year) : practicePool(subject, profile.grade, level);
     this.queue = this._plan(pool, only ? Math.min(n, 5) : n);
   }
 

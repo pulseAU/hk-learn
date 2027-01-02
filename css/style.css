@@ -1715,3 +1715,25 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .vouchers progress { width: 85%; accent-color: var(--garden); }
 .speakLine { font-size: 26px; line-height: 1.6; text-align: center; margin: 22px 0; }
 .speakPage audio { width: 100%; margin-top: 12px; }
+
+/* ---------- quick start and year pages */
+.quickStart { padding: clamp(18px, 4vw, 30px); border-top: 3px solid var(--garden); }
+.quickStart h1 { font-size: 1.8rem; }
+.stepHead { font-size: 1.05rem; margin: 18px 0 8px; }
+.yearPicker .pillgroup { margin-bottom: .6rem; }
+.yearPicker .pillgroup small { display: block; margin-bottom: .35rem; color: var(--muted); font-weight: 700; }
+.yearPicker a.pill { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; color: inherit; text-decoration: none; }
+.yearPicker a.pill.on { color: #fff; }
+.startGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.startCard { display: grid; gap: 4px; align-content: start; text-align: left; font: inherit; color: inherit; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; }
+.startCard:hover, .startCard:focus-visible { border-color: var(--blue); }
+.startCard .startIcon { font-size: 1.8rem; }
+.startCard b { font-size: 1.1rem; }
+.startCard small { color: var(--muted); }
+.startCard .startGo { color: var(--blue); font-weight: 700; }
+.yearCard h2 { margin-bottom: 8px; }
+.yearPicker.compact { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; position: relative; }
+.yearPicker.compact .pillgroup, .yearPicker.compact .pills { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; }
+.yearPicker.compact .pillgroup small { display: none; }
+.yearPicker.compact a.pill { white-space: nowrap; }
+.quickPage, .quickPage .quickStart, .yearCard { min-width: 0; }

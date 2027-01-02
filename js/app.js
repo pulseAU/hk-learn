@@ -4,7 +4,8 @@ import { load, save, removeActive, listProfiles, switchProfile, addProfile } fro
 import { account, startAccount, signOut, deleteAccount, googleButton } from './account.js';
 import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
-import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf, subjectsFor } from './skills/index.js';
+import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf, subjectsFor, skillsOfGrade } from './skills/index.js';
+import { topicLabel } from './skills/topics.js';
 import { isArrange, isComplete, slots, tap } from './answers.js';
 import { TAGS } from './tags.js';
 import { renderVisual } from './visuals.js';
@@ -604,11 +605,12 @@ function route() {
   ui.enter = true;
   floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
-  if (!S.profile && page !== 'welcome' && page !== 'account') return go('#welcome');
+  if (!S.profile && !['welcome', 'year', 'account'].includes(page)) return go('#welcome');
   switch (page) {
     case 'account': return renderAccount();
     case 'me': return renderMe();
     case 'welcome': return renderWelcome();
+    case 'year': return renderYear(gradeFromHash());
     case 'quiz': return session ? (ui.q ? drawQuestion() : renderQuestion()) : go('#home');
     case 'result': return lastResult ? renderResult() : go('#home');
     case 'report': return renderReport();
@@ -730,8 +732,58 @@ function changeChild(swap) {
 
 // ---------------------------------------------------------------- welcome
 
+// Year pages have short addresses such as #year/k1, #year/p3 and #year/s1.
+const yearCode = (g) => (g <= 0 ? `k${g + 3}` : g <= 6 ? `p${g}` : `s${g - 6}`);
+const gradeFromHash = () => { const code = location.hash.split('/')[1]; const g = GRADES.find((x) => yearCode(x) === code); return g === undefined ? null : g; };
+
+function yearPicker(current) {
+  // Once a year is chosen the buttons shrink to one scrolling row, so the subjects stay in view.
+  return `<nav class="yearPicker noprint ${current === null ? '' : 'compact'}" aria-label="${label('年級', 'Year')}">${STAGES.map((st) => `<div class="pillgroup"><small>${esc(stageName(st))}</small><div class="pills">${gradesOf(st).map((g) => `<a class="pill ${current === g ? 'on' : ''}" href="#year/${yearCode(g)}" data-year="${g}"${current === g ? ' aria-current="page"' : ''}>${esc(gradeName(g))}</a>`).join('')}</div></div>`).join('')}</nav>`;
+}
+
+// Pick a year, pick a subject, and the questions start. A first-time visitor needs nothing else.
+function renderYear(g) {
+  const chosen = g !== null;
+  shell(`
+    <section class="card quickStart">
+      <h1>${chosen ? label(`${gradeName(g, 'zh')}練習`, `${gradeName(g, 'en')} practice`) : esc(t('welcomeTitle'))}</h1>
+      <p class="muted">${chosen ? label('選一個科目，馬上開始做題目。', 'Choose a subject and the questions start straight away.') : label('選年級，再選科目，就可以開始做題目。', 'Pick your year, then a subject, and start answering.')}</p>
+      ${chosen ? '' : `<h2 class="stepHead">1. ${label('你讀哪一級？', 'Which year are you in?')}</h2>`}
+      ${yearPicker(g)}
+      ${chosen ? `<h2 class="stepHead">${label('選科目開始', 'Pick a subject to start')}</h2>
+      <div class="startGrid">${subjectsFor(g).map((x) => {
+    const topics = paperTopics(x.id, g);
+    return `<button class="startCard" data-act="year-start" data-id="${x.id}" data-v="${g}"><span class="startIcon" aria-hidden="true">${x.emoji}</span><b>${esc(L(x.name))}</b><small>${topics.slice(0, 3).map((id) => esc(L(topicLabel(id, STRANDS)))).join(label('、', ', '))}${topics.length > 3 ? '…' : ''}</small><span class="startGo">${label('開始 ›', 'Start ›')}</span></button>`;
+  }).join('')}</div>
+      ${S.profile && ZONES[yearCode(g)] ? `<p><a class="linkbtn" href="#zone/${yearCode(g)}">${esc(L(ZONES[yearCode(g)].short))}</a></p>` : ''}` : ''}
+      ${S.profile ? `<button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>` : `<button class="linkbtn" data-act="set-up">${label('先設定名字', 'Add a name first')}</button>${accountSlot()}`}
+    </section>`, 'quickPage');
+  showCurrentYear();
+}
+
+function showCurrentYear() {
+  const row = app.querySelector('.yearPicker.compact'), on = row?.querySelector('.pill.on');
+  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+}
+
+// A subject tapped on a year page. Someone new gets a profile for that year, with no form to fill in.
+function startYear(subject, grade) {
+  if (!S.profile) {
+    S.profile = { name: '', grade, avatar: STARTER };
+    owned();
+    ui.welcome = null;
+    ui.prevProfile = null;
+  }
+  S.subject = subject;
+  persist();
+  startSession('year', null, grade);
+}
+
 function renderWelcome() {
   const editing = ui.editing && S.profile;
+  // The full form is for editing a profile, adding another child, or someone who wants a name first.
+  if (!S.profile && !ui.prevProfile && !ui.setUp) return renderYear(null);
+  if (S.profile && !editing) return renderYear(null);
   if (!ui.welcome) ui.welcome = { name: editing ? S.profile.name : '', grade: editing ? S.profile.grade : null, avatar: editing ? picOf(S.profile.avatar) : STARTER };
   const w = ui.welcome;
   shell(`
@@ -808,6 +860,7 @@ function renderFirstDay() {
       <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
       <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
       <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+      <a class="linkbtn" href="#year/${yearCode(p.grade)}">${label('按年級和科目練習', 'Practise by year and subject')}</a>
       ${accountSlot()}
     </section>`, 'homePage firstDayPage');
 }
@@ -831,6 +884,8 @@ function renderHome() {
     </section>
 
     ${missionCard()}
+
+    <section class="card yearCard"><h2>${label('按年級練習', 'Practise by year')}</h2>${yearPicker(p.grade)}</section>
 
     <div class="homeOverview">
       <section class="card rewardsCard">
@@ -865,6 +920,7 @@ function renderHome() {
         : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
       ${accountSlot()}
     </section>`, 'homePage');
+  showCurrentYear();
 }
 
 // Every skill for the subject, and the stickers. It used to sit on the Learning page.
@@ -949,12 +1005,12 @@ function renderProgress() {
 
 // ---------------------------------------------------------------- sessions
 
-function startSession(mode, only = null) {
+function startSession(mode, only = null, year = null) {
   const rng = makeRng();
   const engine = mode === 'placement'
     ? new Placement(S.subject, S.profile.grade, rng)
-    : new PracticeRound(S.subject, S.profile, S.stats, plc(), rng, 6, only);
-  session = { mode: only ? 'drill' : mode, only, engine, xp: 0 };
+    : new PracticeRound(S.subject, S.profile, S.stats, plc(), rng, 6, only, year);
+  session = { mode: only ? 'drill' : mode, only, year, engine, xp: 0 };
   ui.q = null;
   go('#quiz');
 }
@@ -971,6 +1027,7 @@ function modeLabel() {
   if (session.mode === 'placement') return t('findingLevel');
   if (q.item.kind === 'fix') return '🔁 ' + t('fixIt');
   if (session.mode === 'drill') return t('drilling');
+  if (session.mode === 'year') return `${gradeName(session.year)} ${t('practising')}`;
   return t('practising');
 }
 
@@ -1343,7 +1400,7 @@ function finishSession() {
     S.log = Mi.logRound(S.log || {}, todayKey(), sum.xp);
     // A drill on today's weak skill ticks the first step. A normal round ticks the second.
     const mi = session.only ? (mission().skill === session.only ? missionStep('weak') : null) : missionStep('mix');
-    lastResult = { type: 'round', sum, sticker: award(), only: session.only, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi, streak: pendingStreak };
+    lastResult = { type: 'round', sum, sticker: award(), only: session.only, year: session.year, isBest, best: S.best || 0, daily, coins: session.coins || 0, review: session.review, mission: mi, streak: pendingStreak };
     pendingStreak = null;
   }
   persist();
@@ -1439,7 +1496,9 @@ function renderResult() {
       ${streakLine(r.streak)}
       ${missionLine(r.mission)}
       <div class="actions col">
-        <button class="btn primary big" data-act="${r.only ? 'drill-again' : 'start-practice'}" data-id="${r.only || ''}">${esc(t('again'))}</button>
+        ${!S.buddy.clawPlays && S.buddy.clawFree > 0 ? `<button class="btn primary big clawPulse" data-act="first-claw">🎁 ${label('領取免費夾公仔一次', 'Claim your free claw machine go')}</button>` : ''}
+        <button class="btn primary big" data-act="${r.only ? 'drill-again' : r.year != null ? 'year-start' : 'start-practice'}" data-id="${r.only || (r.year != null ? S.subject : '')}"${r.year != null ? ` data-v="${r.year}"` : ''}>${esc(t('again'))}</button>
+        ${r.year != null ? `<a class="btn soft" href="#year/${yearCode(r.year)}">${label('選另一科或年級', 'Another subject or year')}</a>` : ''}
         <button class="btn soft" data-act="go-play">🎁 ${esc(bt('visit'))}</button>
         <button class="btn soft" data-act="report">${esc(t('seeReport'))}</button>
         <button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>
@@ -1799,6 +1858,9 @@ app.addEventListener('click', (ev) => {
         button.setAttribute('aria-pressed', String(selected));
       });
       return;
+    case 'year-start': return startYear(el.dataset.id, Number(el.dataset.v));
+    case 'set-up': ui.setUp = true; return renderWelcome();
+    case 'first-claw': ui.clawWelcome = true; return go('#play/claw');
     case 'welcome-go': {
       const name = (document.getElementById('name').value || '').trim();
       const wasEditing = ui.editing;
@@ -1806,6 +1868,7 @@ app.addEventListener('click', (ev) => {
       owned();
       ui.welcome = null;
       ui.editing = false;
+      ui.setUp = false;
       ui.prevProfile = null;
       const first = !wasEditing && !S.buddy.clawPlays && S.buddy.clawFree > 0;
       persist();
