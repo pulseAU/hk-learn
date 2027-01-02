@@ -202,7 +202,7 @@ try:
         page.click('[data-act="report"]')
         page.wait_for_selector('.report')
         page.screenshot(path=f'{shots}/08-report-zh.png', full_page=True)
-        page.click('[data-act="lang"]')
+        page.select_option('#langPick', 'en')
         page.screenshot(path=f'{shots}/09-report-en.png', full_page=True)
         page.click('.brand')
         page.wait_for_selector('.hero')

@@ -68,7 +68,7 @@ with sync_playwright() as p:
 
     # A change on device two reaches device one after a reload.
     two.evaluate("location.hash = '#home'")
-    two.click('[data-act="lang"]')
+    two.select_option('#langPick', 'en')
     two.wait_for_timeout(3500)
     one.reload()
     one.wait_for_function("window.__hk.state.lang === 'en'")

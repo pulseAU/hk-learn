@@ -1,8 +1,12 @@
 // Interface text. zh is Traditional Chinese (Hong Kong written style).
 
-let lang = 'zh';
-export const setLang = (l) => { lang = l; };
+// The menu offers zh (Traditional), cn (Simplified) and en. Simplified is the Traditional wording changed on screen,
+// see hans.js, so the rest of the site only ever asks whether the language is zh or en.
+let lang = 'zh', simplified = false;
+export const setLang = (l) => { simplified = l === 'cn'; lang = l === 'en' ? 'en' : 'zh'; };
 export const getLang = () => lang;
+export const isSimplified = () => simplified;
+export const langChoice = () => (simplified ? 'cn' : lang);
 
 // Kindergarten classes are -2 (K1), -1 (K2) and 0 (K3). Primary years are 1 to 6.
 const KG_ZH = { '-2': '幼兒班', '-1': '低班', '0': '高班' };
@@ -22,7 +26,6 @@ const UI = {
   zh: {
     appName: 'AAA 三A學堂',
     friend: '小朋友',
-    langToggle: 'EN',
     home: '學習',
     welcomeTitle: '歡迎！',
     welcomeSub: '先找出你的程度，再練習最需要加強的地方。',
@@ -140,7 +143,6 @@ const UI = {
   en: {
     appName: 'AAA 三A學堂',
     friend: 'Your child',
-    langToggle: '中文',
     home: 'Learning',
     welcomeTitle: 'Welcome!',
     welcomeSub: 'First we find your level, then you practise what helps most.',
