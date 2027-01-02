@@ -1079,8 +1079,8 @@ function drawQuestion() {
   if (!samePhase || questionReading?.question !== q) stopQuestionReading();
   let panel = '', actions = '';
   if (st.phase === 'hint') {
-    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p${keepForm(q)}>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
-    actions = `<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
+    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p${keepForm(q)}>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
+    actions = `${st.tries >= SHOW_ANSWER_AFTER ? `<button class="btn ghost" data-act="give-up">${label('看答案', 'Show answer')}</button>` : ''}<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
   } else if (st.phase === 'correct') {
     panel = `<div class="panel ok" aria-live="polite">
         <div class="bubble" id="celebrate"><b>${esc(st.msg)}</b>
@@ -1088,9 +1088,10 @@ function drawQuestion() {
           ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite">${answerExplanation(q)}</div>`;
+    actions = `<button class="btn primary big" data-act="next-question">${esc(t('next'))}</button>`;
   } else {
-    actions = `<button class="btn ghost" data-act="unsure">${esc(t('notSure'))}</button>
-      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t('next'))}</button>`;
+    actions = `${st.tries ? (st.tries >= SHOW_ANSWER_AFTER ? `<button class="btn ghost" data-act="give-up">${label('看答案', 'Show answer')}</button>` : '') : `<button class="btn ghost" data-act="unsure">${esc(t('notSure'))}</button>`}
+      <button class="btn primary big" data-act="check" ${canCheck ? '' : 'disabled'}>${esc(t(session.mode === 'placement' ? 'next' : 'check'))}</button>`;
   }
 
   shell(`
@@ -1110,6 +1111,7 @@ function drawQuestion() {
         </div>
         <p class="quizSpeechStatus tiny" role="status"></p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang(), { interactive: answering && session.mode !== 'placement' })}</div>` : ''}
+        ${answering && st.tries ? `<p class="keepHint"${keepForm(q)}>💡 ${rich(L(q.hint))}</p>` : ''}
         ${answerArea}
       </section>
       ${panel}
@@ -1197,6 +1199,15 @@ function hudHtml(st, fx) {
   </div>`;
 }
 
+function tryAgain() {
+  const st = ui.q;
+  if (st?.phase !== 'hint') return;
+  st.phase = 'answer';
+  st.typed = '';
+  if (st.q.kind !== 'sort') st.picked = null; // groups already chosen stay, so only the wrong one needs moving
+  drawQuestion();
+}
+
 function evaluate(unsure = false) {
   const st = ui.q;
   if (!session || st?.phase !== 'answer') return;
@@ -1222,7 +1233,12 @@ function evaluate(unsure = false) {
   resolve(correct, tag);
 }
 
-function resolve(correct, tag, advance = false) {
+// A wrong answer in practice gives the hint and another go, as many times as it takes. From the second miss on
+// the child can ask for the answer instead. Nothing moves on by itself until the question is right.
+// The level check is different: it takes the first answer, because it is measuring.
+const SHOW_ANSWER_AFTER = 2;
+
+function resolve(correct, tag, giveUp = false) {
   const e = session.engine, st = ui.q, q = st.q;
   st.tries++;
 
@@ -1261,19 +1277,21 @@ function resolve(correct, tag, advance = false) {
       st.firstSecs = secs;
       st.phase = 'hint';
     }
+  } else if (giveUp) {
+    e.record({ firstTry: false, recovered: false, tag: st.firstTag, secs: st.firstSecs ?? secs, target: st.target });
+    recordAnswer(S.stats, q.skillId, false, st.firstTag);
+    st.phase = 'final';
   } else if (correct) {
     e.record({ firstTry: false, recovered: true, tag: st.firstTag, secs: st.firstSecs, target: st.target });
     recordAnswer(S.stats, q.skillId, false, st.firstTag);
-    gain = 5;
-    coins = B.coinsForAnswer({ firstTry: false });
+    // Right on the second go still earns. After that it is worth a little, so guessing through the options doesn't pay.
+    gain = st.tries === 2 ? 5 : 2;
+    coins = st.tries === 2 ? B.coinsForAnswer({ firstTry: false }) : 0;
     st.phase = 'correct';
     st.fx = 'ok';
     st.msg = t('gotItNow');
   } else {
-    const tg = st.firstTag || tag;
-    e.record({ firstTry: false, recovered: false, tag: tg, secs: st.firstSecs ?? secs, target: st.target });
-    recordAnswer(S.stats, q.skillId, false, tg);
-    st.phase = 'final';
+    st.phase = 'hint';
     st.fx = 'bad';
   }
   st.gain = gain;
@@ -1285,16 +1303,13 @@ function resolve(correct, tag, advance = false) {
   persist();
   if (st.phase === 'final') session.review = q;
   else if (st.phase === 'correct') session.review = null;
-  if (advance) return renderQuestion();
   drawQuestion();
 
-  const phase = st.phase;
-  const delay = phase === 'correct' ? 1100 : 3000;
+  if (st.phase !== 'correct') return; // the hint and the answer stay until the child is ready
   setTimeout(() => {
-    if (!session || ui.q !== st || st.phase !== phase || location.hash !== '#quiz') return;
-    if (phase === 'hint') resolve(false, undefined, true);
-    else renderQuestion();
-  }, delay);
+    if (!session || ui.q !== st || st.phase !== 'correct' || location.hash !== '#quiz') return;
+    renderQuestion();
+  }, 1100);
 }
 
 function award() {
@@ -1940,7 +1955,9 @@ app.addEventListener('click', (ev) => {
       return;
     }
     case 'unsure': return evaluate(true);
-    case 'retry': ui.q.phase = 'answer'; ui.q.typed = ''; ui.q.picked = null; return drawQuestion();
+    case 'retry': return tryAgain();
+    case 'give-up': return ui.q && session ? resolve(false, undefined, true) : undefined;
+    case 'next-question': return session && ui.q?.phase === 'final' ? renderQuestion() : undefined;
     default:
   }
 });
@@ -1995,7 +2012,9 @@ document.addEventListener('keydown', (ev) => {
     if (ev.target.closest?.('button:not(.key), a, summary')) return;
     ev.preventDefault();
     if (st.phase === 'answer' && !ev.repeat) evaluate();
-    else if (st.phase === 'hint') { st.phase = 'answer'; st.typed = ''; st.picked = null; drawQuestion(); }
+    else if (ev.repeat) return;
+    else if (st.phase === 'hint') tryAgain();
+    else if (st.phase === 'final') renderQuestion();
     return;
   }
   if (st.phase !== 'answer' || st.q.kind !== 'number' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
