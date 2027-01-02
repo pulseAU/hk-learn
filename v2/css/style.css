@@ -1350,7 +1350,7 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .paperAnswers .sheetHead { margin-top: 0; }
 
 @page { size: A4; margin: 12mm 8mm 20mm;
-  @bottom-left { content: "學習樂園 Learning Garden · pulseau.github.io/hk-learn"; padding-left: 10mm; font: 8pt system-ui, sans-serif; color: #555; }
+  @bottom-left { content: "AAA 三A學堂 · hk-learn.vercel.app"; padding-left: 10mm; font: 8pt system-ui, sans-serif; color: #555; }
   @bottom-right { padding-right: 10mm; content: "Page " counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #555; }
 }
 @media print {

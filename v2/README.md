@@ -82,7 +82,7 @@ A 3D claw machine with real physics, opened from the home page or the buddy page
 - Steer with the arrow keys and drop with Space, or use the on screen arrows and the Drop button. The arrows follow the camera, and the aiming ring shows where the claw is lined up over the pile. The claw hangs on a cable, so it swings and settles after each move. The prongs are real collision bodies and the grip strength changes from try to try.
 - `js/claw/sim.js` is the physics (cannon-es) with no graphics, so `tests/claw.test.js` can play it in Node. `js/claw/scene.js` and `plush.js` draw it with three.js. `js/claw/index.js` is the game flow and loads only when the machine opens.
 - The libraries are vendored as one file, `vendor/claw-libs.js`, so the site still needs no build or network. To rebuild it, install `three`, `cannon-es` and `esbuild` in a scratch folder and run `npx esbuild vendor/entry.src.js --bundle --minify --format=esm --outfile=vendor/claw-libs.js`.
-- The look follows the bright shop machines common in Hong Kong. The blue and yellow cabinet, white tube lighting, price display and 取物口 prize window are drawn in `scene.js`, and the marquee carries the Learning Garden abacus logo and name.
+- The look follows the bright shop machines common in Hong Kong. The blue and yellow cabinet, white tube lighting, price display and 取物口 prize window are drawn in `scene.js`, and the marquee carries the abacus logo and name.
 - Realism notes. The claw never leaves the glass (the carriage stops short by the width of the open claw, the prongs open less near a wall, and tests fly it into every corner). Grip is set per try with a separate carry strength that can let a prize creep loose on the way, as on real machines. It is skill plus a visible grip wobble, with no hidden pay-out schedule. Toys are lumpy compound bodies with soft contacts, and their heads wobble and bodies squash when knocked, which is drawn only and does not change the physics.
 - `python3 tests/claw_ui.py` opens it in headless Chrome with software WebGL and plays a round.
 
@@ -111,4 +111,4 @@ Kindergarten is different. The EDB Kindergarten Education Curriculum Guide (2017
 - Question content, Chinese and English especially, has not been reviewed by a Hong Kong teacher or tutor yet. The skill list follows the EDB syllabus but is not a line by line mapping, and the kindergarten levels are inferred. That review is the most important next step before real children use it.
 - Placement accuracy has only been tested against simulated children (about 86% exact level, always within one year). Real children will behave differently, so treat the level as an estimate.
 - Progress lives in one browser on one device. Accounts, syncing and a parent login are not built.
-- The name "HK Learn" and the interface name 學習樂園 are placeholders.
+- The name "HK Learn" and the former interface name were placeholders. The site is now AAA 三A學堂.
