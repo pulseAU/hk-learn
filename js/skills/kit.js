@@ -6,7 +6,7 @@ import { bi, makeChoices } from '../util.js';
 export const tx = (s) => { const at = s.indexOf('='); return at < 0 ? bi(s, s) : bi(s.slice(0, at), s.slice(at + 1)); };
 const pic = (emoji, s) => { const t = tx(s); return emoji ? bi(`${emoji} ${t.zh}`, `${emoji} ${t.en}`) : t; };
 const list = (labels, zhSep, enSep) => bi(labels.map((l) => l.zh).join(zhSep), labels.map((l) => l.en).join(enSep));
-const sample = (r, arr, n) => r.shuffle(arr).slice(0, n);
+export const sample = (r, arr, n) => r.shuffle(arr).slice(0, n);
 const size = (grade) => (grade <= 0 ? 3 : 4);
 
 function sortQuestion({ text, hint, items, bins, lang }) {
@@ -51,7 +51,7 @@ export function matchSkill({ id, grade, strand, name, ask, hint, pairs, readPart
   };
 }
 
-function orderQuestion(r, { text, hint, labels, lang }) {
+export function orderQuestion(r, { text, hint, labels, lang }) {
   let shown;
   do shown = r.shuffle(labels.map((_, i) => i)); while (shown.every((v, i) => v === i));
   const q = {

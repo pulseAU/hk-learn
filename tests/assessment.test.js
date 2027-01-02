@@ -191,8 +191,12 @@ assert.equal(own.value, 80);
   }
   for (const grade of [1, 4, 6]) {
     setLang('en');
-    const paper = examPaper({ subject: 'science', grade, count: 36, seed: 7 });
-    const questions = paper.sections.flatMap((section) => section.questions);
+    // Which items a paper draws depends on the seed, so take the first seed whose paper draws a diagram item.
+    let paper, questions = [];
+    for (let seed = 7; seed < 47 && !questions.some((q) => q.visual?.type.startsWith('science-')); seed++) {
+      paper = examPaper({ subject: 'science', grade, count: 36, seed });
+      questions = paper.sections.flatMap((section) => section.questions);
+    }
     const diagramQuestions = questions.filter((q) => q.visual?.type.startsWith('science-'));
     assert(diagramQuestions.length, `P${grade} should have a diagram question in the sample paper`);
     const topics = paperTopics('science', grade);

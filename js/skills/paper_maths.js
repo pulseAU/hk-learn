@@ -1,0 +1,83 @@
+// Maths topics added after looking at the kinds of question in K3 to P6 school papers. All questions are written for this site.
+import { pickSkill } from './kit.js';
+import { bi, makeChoices } from '../util.js';
+
+const number = (zh, en, answer, hint, explain) => ({ kind: 'number', text: bi(zh, en), answer, hint: bi(...hint), explain: bi(...explain) });
+const skill = (id, grade, strand, zh, en, gen) => ({ id, grade, strand, name: bi(zh, en), gen });
+const solid = (emoji, zh, en, options) => [`${emoji} ${zh}是甚麼立體圖形？`, `What solid shape is ${en} ${emoji}?`, options];
+
+const digitGap = skill('p2-digit-gap', 2, 'number', '數字的位值相差', 'How far apart two digits are in value', (r, level) => {
+  const len = level === 1 ? 3 : 4;
+  const [i, j] = r.shuffle([...Array(len).keys()]).slice(0, 2).sort((a, b) => a - b);
+  const d = r.int(2, 9);
+  const digits = Array.from({ length: len }, (_, k) => (k === i || k === j ? d : r.pick([1, 2, 3, 4, 5, 6, 7, 8, 9].filter((x) => x !== d))));
+  const a = d * 10 ** (len - 1 - i), b = d * 10 ** (len - 1 - j), n = digits.join('');
+  return number(`在數字 ${n} 中，兩個「${d}」表示的數值相差多少？`, `In ${n}, what is the difference between the values of the two ${d}s?`, a - b,
+    ['先寫出每個數字代表多少。', 'Write down what each digit is worth.'], [`${a} − ${b} = ${a - b}`, `${a} − ${b} = ${a - b}`]);
+});
+
+const boxes = skill('p2-boxes', 2, 'number', '最少要多少個盒', 'Fewest boxes needed', (r, level) => {
+  const size = r.int(3, level === 1 ? 5 : 9), full = r.int(2, level === 3 ? 9 : 6), left = r.int(1, size - 1), n = size * full + left;
+  return number(`一個盒子最多可放 ${size} 個蛋撻。現有 ${n} 個蛋撻，最少要用多少個盒子？`, `A box holds at most ${size} egg tarts. How many boxes are needed for ${n} egg tarts?`, full + 1,
+    ['剩下的蛋撻也要用一個盒子。', 'The ones left over still need a box.'], [`${n} ÷ ${size} = ${full} 餘 ${left}，所以要 ${full + 1} 個盒子。`, `${n} ÷ ${size} = ${full} remainder ${left}, so ${full + 1} boxes.`]);
+});
+
+const units = skill('p2-units', 2, 'measures', '複名數換算', 'Changing mixed units', (r, level) => {
+  const [big, small, per, bigEn, smallEn] = r.pick([['公斤', '克', 1000, 'kg', 'g'], ['米', '厘米', 100, 'm', 'cm'], ['分鐘', '秒', 60, 'min', 's']]);
+  const a = r.int(1, level === 1 ? 3 : 9), b = per === 60 ? r.int(1, 59) : level === 3 ? r.int(1, 9) * (per === 1000 ? 5 : 1) : r.int(1, 9) * (per / 10), total = a * per + b;
+  return number(`${a} ${big} ${b} ${small} = ? ${small}`, `${a} ${bigEn} ${b} ${smallEn} = ? ${smallEn}`, total,
+    [`1 ${big} = ${per} ${small}。`, `1 ${bigEn} = ${per} ${smallEn}.`], [`${a} × ${per} + ${b} = ${total}`, `${a} × ${per} + ${b} = ${total}`]);
+});
+
+const orders = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));
+const buildNumber = skill('p5-build-number', 5, 'number', '用數字卡組成指定的數', 'Build a number from digit cards', (r, level) => {
+  const len = level + 3; // 4, 5 or 6 digits, always with a zero and both odd and even digits
+  const digits = r.shuffle([0, r.pick([2, 4, 6, 8]), ...r.shuffle([1, 3, 5, 7, 9]).slice(0, len - 2)]);
+  const biggest = r.int(0, 1) === 1, even = r.int(0, 1) === 1;
+  const all = orders(digits).filter((d) => d[0] !== 0 && d.at(-1) % 2 === (even ? 0 : 1)).map((d) => Number(d.join('')));
+  const answer = biggest ? Math.max(...all) : Math.min(...all);
+  return number(`用 ${digits.join('、')} 組成最${biggest ? '大' : '小'}的 ${len} 位${even ? '雙' : '單'}數（每個數字只用一次）。`,
+    `Use ${digits.join(', ')} once each to make the ${biggest ? 'largest' : 'smallest'} ${len}-digit ${even ? 'even' : 'odd'} number.`, answer,
+    ['先決定個位用哪個數字，首位不可以是 0。', 'Choose the last digit first. The first digit cannot be 0.'], [`答案是 ${answer}。`, `The answer is ${answer}.`]);
+});
+
+const expression = skill('p5-expression', 5, 'number', '用代數式表示數量', 'Writing an expression', (r, level) => {
+  const a = r.int(6, 20) * 5, b = r.int(2, 5) * 5, x = r.pick(['h', 'k', 'm', 'y']);
+  const kind = level === 1 ? 0 : r.int(0, 2);
+  const [zh, en, right, wrong] = [
+    [`小明有 $${a}，姐姐比他多 $${x}。姐姐有多少元？`, `Ming has $${a}. His sister has $${x} more. How much has she?`, `${a} + ${x}`, [`${a} − ${x}`, `${a}${x}`, `${x} − ${a}`]],
+    [`媽媽有 $${x}，用了 $${b} 後還餘多少元？`, `Mum has $${x} and spends $${b}. How much is left?`, `${x} − ${b}`, [`${b} − ${x}`, `${x} + ${b}`, `${b}${x}`]],
+    [`小明有 $${a}，姐姐比他多 $${x}。姐姐買書用了 $${b}，還餘多少元？`, `Ming has $${a}. His sister has $${x} more, then spends $${b} on a book. How much has she left?`, `${a} + ${x} − ${b}`, [`${a} − ${x} − ${b}`, `${a} + ${x} + ${b}`, `${x} − ${a} − ${b}`]],
+  ][kind];
+  return { kind: 'choice', text: bi(zh, en), choices: makeChoices(r, { label: right }, wrong.map((label) => ({ label }))),
+    hint: bi('「多」用加，「用了」用減。', 'More means add. Spending means take away.'), explain: bi(`代數式是 ${right}。`, `The expression is ${right}.`) };
+});
+
+const approx = skill('p6-approx-range', 6, 'number', '近似值的可能範圍', 'Which number rounds to this', (r, level) => {
+  const unit = [1000, 10000, 100000][level - 1];
+  const name = [['千位', 'thousand'], ['萬位', 'ten thousand'], ['十萬位', 'hundred thousand']][level - 1];
+  const target = r.int(12, 89) * unit, half = unit / 2, tenth = unit / 10;
+  const right = target - half + r.int(0, 9) * tenth;
+  const wrong = [target - half - r.int(1, 4) * tenth, target + half + r.int(0, 4) * tenth, target + unit + r.int(1, 4) * tenth];
+  return { kind: 'choice', text: bi(`一個數取近似值至${name[0]}後是 ${target}。這個數可能是哪一個？`, `A number rounded to the nearest ${name[1]} is ${target}. Which could it be?`),
+    choices: makeChoices(r, { label: String(right) }, wrong.map((n) => ({ label: String(n) }))),
+    hint: bi(`可能的數由 ${target - half} 起，小於 ${target + half}。`, `It is at least ${target - half} and less than ${target + half}.`),
+    explain: bi(`${right} 取近似值至${name[0]}是 ${target}。`, `${right} rounds to ${target}.`) };
+});
+
+const factorSum = skill('p6-factor-sum', 6, 'number', '所有因數的和', 'Adding all the factors', (r, level) => {
+  const n = r.pick([[6, 8, 9, 10, 14, 15, 16, 21, 22, 25], [12, 18, 20, 24, 27, 28, 30, 32, 33, 35], [36, 40, 42, 45, 48, 54, 56, 60, 72, 84]][level - 1]);
+  const factors = Array.from({ length: n }, (_, i) => i + 1).filter((f) => n % f === 0), sum = factors.reduce((a, b) => a + b, 0);
+  return number(`${n} 的所有因數相加是多少？`, `What do all the factors of ${n} add up to?`, sum,
+    ['因數要成對找，1 和它本身也要算。', 'Find factors in pairs, including 1 and the number itself.'], [`${factors.join(' + ')} = ${sum}`, `${factors.join(' + ')} = ${sum}`]);
+});
+
+const solids = pickSkill({
+  id: 'k3-solid-names', grade: 0, strand: 'shape', name: bi('立體圖形的名稱', 'Names of solid shapes'), hint: '看它有沒有尖頂、平面和彎面。=Look for points, flat faces and curved faces.',
+  items: [solid('⚽', '足球', 'a football', '球體=Sphere|圓柱體=Cylinder|圓錐體=Cone|正方體=Cube'), solid('🥫', '罐頭', 'a tin', '圓柱體=Cylinder|球體=Sphere|圓錐體=Cone|長方體=Cuboid'),
+    solid('🍦', '雪糕筒', 'an ice cream cone', '圓錐體=Cone|圓柱體=Cylinder|球體=Sphere|正方體=Cube'), solid('🎲', '骰子', 'a dice', '正方體=Cube|球體=Sphere|圓錐體=Cone|圓柱體=Cylinder'),
+    solid('🧃', '紙包飲品', 'a juice carton', '長方體=Cuboid|球體=Sphere|圓錐體=Cone|圓柱體=Cylinder'), solid('⛺', '三角形帳篷', 'a ridge tent', '三角柱體=Triangular prism|圓柱體=Cylinder|球體=Sphere|正方體=Cube'),
+    solid('🔺', '埃及金字塔', 'an Egyptian pyramid', '四角錐體=Square pyramid|圓錐體=Cone|正方體=Cube|圓柱體=Cylinder'), solid('🍊', '橙', 'an orange', '球體=Sphere|長方體=Cuboid|圓錐體=Cone|圓柱體=Cylinder')],
+});
+
+export const PAPER_MATHS = [solids, digitGap, boxes, units, buildNumber, expression, approx, factorSum];

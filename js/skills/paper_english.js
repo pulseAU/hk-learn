@@ -1,0 +1,101 @@
+// English topics added after looking at the kinds of task in P1 to P6 school papers. All wording is written for this site.
+import { pickSkill, orderQuestion, tx } from './kit.js';
+import { bi } from '../util.js';
+
+const pick = (id, grade, strand, zh, en, hint, items) => pickSkill({ id, grade, strand, name: bi(zh, en), hint, items });
+const gap = (s, options) => [`選出最適合的詞語。\n${s}`, `Choose the best word.\n${s}`, options];
+const fix = (s, options) => [`句中有一個錯處。正確的寫法是哪一個？\n${s}`, `There is one mistake. Which word corrects it?\n${s}`, options];
+const q = (text, zh, en, options) => [`${text}\n${zh}`, `${text}\n${en}`, options];
+
+// Tap the words into a sentence. No sentence repeats a word, so there is only one right order.
+const wordOrder = (id, grade, zh, en, sentences) => ({
+  id, grade, strand: 'en-gram', name: bi(zh, en),
+  gen(r) {
+    const words = r.pick(sentences).split(' ');
+    return orderQuestion(r, {
+      text: bi('把詞語排成正確的句子。', 'Put the words in order to make a sentence.'),
+      hint: bi('大寫字母開頭，句號結尾。', 'Start with the capital letter and end with the full stop.'),
+      labels: words.map(tx),
+    });
+  },
+});
+
+const PLAN = 'Saturday plan\n9:00 Take the MTR to Central.\n10:00 Ride the Peak Tram up The Peak.\n12:30 Have dim sum.\n2:00 Take the Star Ferry to Tsim Sha Tsui.\n3:00 Visit the Space Museum.';
+const plan = (zh, en, options) => q(PLAN, zh, en, options);
+
+export const PAPER_ENGLISH = [
+  pick('en-p1-there', 1, 'en-gram', 'There is 和 There are', 'There is and There are', '一個用 is，兩個或以上用 are。=One uses is. Two or more use are.', [
+    gap('There ___ a computer on the desk.', 'is|are|am|have'), gap('There ___ six chairs in the room.', 'are|is|am|has'), gap('There ___ two fans on the wall.', 'are|is|am|has'),
+    gap('There ___ a bin near the door.', 'is|are|am|have'), gap('There ___ five books in my bag.', 'are|is|am|has'), gap('There ___ an apple on the plate.', 'is|are|am|have'),
+    gap('There are three ___ on the shelf.', 'dolls|doll|a doll|the doll'), gap('There is a ___ in the classroom.', 'window|windows|two windows|some windows'),
+  ]),
+  pick('en-p1-have', 1, 'en-gram', 'have 和 has', 'have and has', 'he、she、it 和一個人名用 has。=He, she, it and one name take has.', [
+    gap('I ___ three pencils.', 'have|has|is|am'), gap('He ___ nine toy cars.', 'has|have|is|are'), gap('They ___ seven rubbers.', 'have|has|is|am'), gap('She ___ a red bag.', 'has|have|are|am'),
+    gap('Tom ___ five boxes.', 'has|have|are|am'), gap('We ___ a class pet.', 'have|has|is|am'), gap('My cat ___ a long tail.', 'has|have|are|am'), gap('You ___ a nice smile.', 'have|has|is|am'),
+  ]),
+  pick('en-p1-punct', 1, 'en-gram', '大寫字母和標點', 'Capital letters and punctuation', '句子和人名要大寫，最後要有標點。=Sentences and names start with capitals and end with a mark.', [
+    ...[['Good morning, Miss Lee.', 'good morning, Miss Lee.|Good morning Miss lee|Good Morning, miss Lee'], ['Is this your ruler?', 'is this your ruler?|Is this your ruler.|Is This Your ruler'],
+      ['My name is Peter.', 'my name is peter.|My name is peter.|My Name is Peter'], ['Do you like apples?', 'do you like apples?|Do you like apples.|Do you like Apples'],
+      ['I can swim.', 'i can swim.|I can swim|i Can swim.'], ['Goodbye, Mr. Wong.', 'goodbye, mr. wong.|Goodbye mr. wong|Goodbye, Mr. wong?'],
+      ['Today is Monday.', 'today is monday.|Today is monday.|today is Monday'], ['Where are you?', 'where are you?|Where are you.|Where Are You']]
+      .map(([right, wrong]) => ['哪一句寫得正確？', 'Which sentence is written correctly?', `${right}|${wrong}`]),
+  ]),
+  wordOrder('en-p1-order', 1, '排句子', 'Word order', ['I have three pencils.', 'She has a red bag.', 'This is my teacher.', 'There are two cats.', 'He likes to draw.', 'We sit down quietly.', 'Please close the door.', 'My mum is tall.']),
+  pick('en-p1-classroom', 1, 'en-vocab', '課室指示語', 'Classroom instructions', '想一想遇到這情況要做甚麼。=Think about what to do then.', [
+    gap('The board is dirty. Please ___.', 'clean the board|turn on the fan|open your lunch box|stand up'), gap('It is very hot. Please ___.', 'turn on the fan|close the window|put on your coat|sit down'),
+    gap('We are going home. Please ___.', 'turn off the light|turn on the light|open your book|take out your pencil'), gap('The teacher is speaking. Please ___.', 'do not talk|sing loudly|run around|stand on the chair'),
+    gap('This is a library. Please ___.', 'keep quiet|eat here|run fast|shout'), gap('You have finished reading. Please ___.', 'put the book back|tear the page|eat the book|turn on the fan'),
+    gap('It is dark in here. Please ___.', 'turn on the light|turn off the light|close your eyes|clean the board'), gap('The floor is wet. Please ___.', 'do not run|run fast|jump here|sit on it'),
+  ]),
+  pick('en-p4-prep', 4, 'en-gram', '介詞運用', 'Prepositions in sentences', '看看介詞前後的詞語常怎樣搭配。=Look at the words that usually go together.', [
+    gap('Both ___ them want to be class monitor.', 'of|for|to|with'), gap('Amy invited me to have dinner ___ her house.', 'at|on|of|from'), gap('Please look ___ your little brother while I cook.', 'after|into|over|up'),
+    gap('Dad is very proud ___ my sister.', 'of|for|at|with'), gap('I am studying hard ___ the English test.', 'for|to|of|at'), gap('The cat got stuck ___ the tree.', 'in|at|of|for'),
+    gap('He ran ___ of the room to see what had happened.', 'out|off|away|over'), gap('We share our snacks ___ each other.', 'with|to|for|of'),
+  ]),
+  pick('en-p4-proof', 4, 'en-gram', '改正句子錯誤', 'Proofreading', '讀整句，留意眾數、時態和介詞。=Check plurals, tense and prepositions.', [
+    fix('There are many fun thing to do in Hong Kong.', 'things|thinging|a thing|thingy'), fix('You can spent a day in the park.', 'spend|spending|spends|to spend'),
+    fix('We can look in the beautiful flowers there.', 'at|on|of|to'), fix('You can go to a cinema to watching a film.', 'watch|watched|watches|watcher'),
+    fix('After that, you can eat an delicious dessert.', 'a|much|many|an the'), fix('You can go hike in the countryside.', 'hiking|hiked|hikes|to hiking'),
+    fix('It are fun to live here.', 'is|am|be|were'), fix('Finaly, we can swim at the beach.', 'Finally|Finaley|Finely|Final'),
+  ]),
+  pick('en-p4-join', 4, 'en-gram', '用連接詞合句', 'Joining sentences', '看兩部分的關係是原因、結果、相反還是條件。=Is it a reason, a result, a contrast or a condition?', [
+    gap('___ it was raining, they kept playing football.', 'Although|Because|So|Or'), gap('You will be late ___ you do not hurry.', 'if|so|although|and'),
+    gap('Wash your hands ___ you eat.', 'before|or|so|but'), gap('I was tired, ___ I went to bed early.', 'so|because|although|if'),
+    gap('He does not eat meat ___ fish.', 'or|so|if|before'), gap('Maggie drinks milk ___ eats fruit every morning.', 'and|but|if|although'),
+    gap('Take an umbrella ___ you leave home.', 'before|although|so|or'), gap('___ you practise every day, you will improve.', 'If|Although|So|Or'),
+  ]),
+  pick('en-p4-measure', 4, 'en-gram', '詢問高度、重量和長度', 'How tall, how heavy, how long', '看答句用甚麼單位或答甚麼。=Look at the answer to find what is being asked.', [
+    gap('"___ is your sister?" "She is 1.25 metres."', 'How tall|How heavy|How many|How often'), gap('"___ is the puppy?" "It is 3 kilograms."', 'How heavy|How tall|How far|How old'),
+    gap('"___ is her hair?" "It is 25 centimetres."', 'How long|How much|How heavy|How often'), gap('"___ is the wall?" "It is not more than one metre."', 'How high|How heavy|How many|How long ago'),
+    gap('"___ is it to the station?" "About two kilometres."', 'How far|How tall|How heavy|How old'), gap('"___ is your brother?" "He is five."', 'How old|How far|How high|How many'),
+    gap('"___ do you swim?" "Twice a week."', 'How often|How long|How much|How far'), gap('"___ is this bag?" "It is 80 dollars."', 'How much|How many|How heavy|How far'),
+  ]),
+  pick('en-p5-qwords', 5, 'en-gram', '疑問詞（進階）', 'Question words', '先看回答的是人、物主、次數、時間還是距離。=Check what the answer is about.', [
+    gap('"___ shoe is this?" "It is Cinderella\'s."', 'Whose|Who|Which|Where'), gap('"___ have you lived here?" "Since I was born."', 'How long|How far|How often|How much'),
+    gap('"___ have you visited us?" "Five times this year."', 'How many times|How long|How much|How far'), gap('"___ is the lady on the stage?" "She is my mother."', 'Who|Whose|Which|What time'),
+    gap('"___ is it now?" "Nearly twelve."', 'What time|How long|How often|When was'), gap('"___ is it to the gate?" "About 300 metres."', 'How far|How long ago|How high|How much'),
+    gap('"___ bag do you want, the red one or the blue one?"', 'Which|Who|Whose|Why'), gap('"___ servants do you have?" "Twenty."', 'How many|How much|How long|How far'),
+  ]),
+  pick('en-p5-tense', 5, 'en-gram', '書信中的時態', 'Tenses in a letter', '找時間詞，例如 yesterday、now、next 和 since。=Look for time words such as yesterday, now, next and since.', [
+    gap('I ___ to you for two months.', 'have not written|do not write|am not writing|will not write'), gap('I ___ to Hong Kong this coming Sunday.', 'will come|came|have come|was coming'),
+    gap('Yesterday we ___ to the museum.', 'went|go|have gone|will go'), gap('Last week I ___ many old buildings.', 'visited|visit|have visited|will visit'),
+    gap('I know you love ___ stickers.', 'collecting|collected|collects|collect'), gap('This morning I ___ a gift for you.', 'bought|buy|will buy|buying'),
+    gap('Now I ___ my holiday with Grandma.', 'am spending|spent|spend to|was spending'), gap('We ___ here since Monday.', 'have been|are|were|will be'),
+  ]),
+  pick('en-p5-plan', 5, 'en-read', '閱讀行程表', 'Reading a day plan', '找出時間和地點，再回答。=Find the time and place first.', [
+    plan('他們怎樣到中環？', 'How do they get to Central?', 'By MTR|By tram|By ferry|By taxi'), plan('午飯吃甚麼？', 'What do they eat for lunch?', 'Dim sum|Steak|Noodles|Seafood'),
+    plan('下午二時他們做甚麼？', 'What do they do at 2:00?', 'Take the Star Ferry|Visit the museum|Have lunch|Ride the Peak Tram'), plan('最後到哪裏？', 'Where do they go last?', 'The Space Museum|The Peak|Central|A restaurant'),
+    plan('上山用甚麼交通工具？', 'How do they go up The Peak?', 'By the Peak Tram|By MTR|By bus|On foot'), plan('午飯之前有幾項活動？', 'How many activities come before lunch?', 'Two|One|Three|Four'),
+  ]),
+  pick('en-p6-prep', 6, 'en-gram', '新聞中的介詞', 'Prepositions in news writing', '留意固定搭配和日期前的介詞。=Watch for set phrases and the word used before a date.', [
+    gap('The thief was sent to prison ___ six months.', 'for|since|during|at'), gap('He pointed a toy gun ___ the shopkeeper.', 'at|to|on|for'), gap('The accident happened ___ 5 July.', 'on|in|at|by'),
+    gap('The driver handed himself ___ to the police.', 'in|on|out|off'), gap('A man armed ___ a stick entered the shop.', 'with|by|of|in'), gap('This was very upsetting ___ the staff.', 'for|of|by|at'),
+    gap('She paid the bill ___ cash.', 'in|on|at|with a'), gap('One ___ the windows was broken.', 'of|in|from|with'),
+  ]),
+  pick('en-p6-proof', 6, 'en-gram', '段落校對', 'Proofreading (P6)', '留意主謂一致、時態、代名詞和介詞。=Check agreement, tense, pronouns and prepositions.', [
+    fix('Sam is my best friends.', 'friend|friendly|a friends|friendship'), fix('We have known each other since ten years.', 'for|from|in|during'),
+    fix('He never play tricks on others.', 'plays|playing|is play|to play'), fix('I met him when I am ten.', 'was|were|be|being'),
+    fix('One day, he saw my and helped me home.', 'me|I|mine|myself'), fix('He had his thirtyth birthday party last week.', 'thirtieth|thirty|thirteenth|thirtyieth'),
+    fix('The party lasted from 7 p.m. between 10 p.m.', 'to|and|at|with'), fix('He received an watch from his parents.', 'a|an a|many|much'),
+  ]),
+];
