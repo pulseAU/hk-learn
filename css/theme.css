@@ -226,3 +226,14 @@ main a:not(.btn):not(.pill):not(.linkTile):not(.card) { color: var(--garden); }
 /* ---------- language menu */
 .langPick { font: inherit; font-size: .9rem; font-weight: 650; color: var(--ink); background: #fff; cursor: pointer; min-height: 40px; max-width: 84px; }
 :lang(zh-Hans) { --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+
+/* ---------- front page: year first, then subject */
+.hero .stepHead { margin: 0 0 8px; font-size: 1rem; }
+.stagePick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 8px; background: var(--garden-soft); border-radius: 10px; }
+.stagePick button { min-height: 40px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-weight: 650; font-size: .95rem; }
+.stagePick button.on { background: #fff; color: var(--garden-deep); box-shadow: 0 1px 3px rgba(20, 50, 38, .16); }
+.homeYears { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.homeYears:has(.pill:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.homeYears .pill { min-width: 0; padding: 8px 2px; min-height: 46px; }
+@media screen and (min-width: 860px) { .stagePick, .homeYears { max-width: 560px; } }
+@media screen and (max-width: 480px) { html[lang^="en"] .stagePick button { font-size: .82rem; padding-inline: 2px; } }

@@ -734,6 +734,17 @@ function renderYear(g) {
   showCurrentYear();
 }
 
+// The front page picks the year first. It starts at the child's own year and the subjects below follow the choice.
+const homeKey = () => `${listProfiles().find((x) => x.active)?.id || ''}:${S.profile.grade}`;
+const homeYear = () => (ui.homeYear?.key === homeKey() ? ui.homeYear.g : S.profile.grade);
+function homeYears(g) {
+  const here = stageOf(g);
+  return `<div class="stagePick" role="group" aria-label="${label('學段', 'School stage')}">${STAGES.map((st) =>
+    `<button class="${st === here ? 'on' : ''}" data-act="home-year" data-v="${stageOf(S.profile.grade) === st ? S.profile.grade : gradesOf(st)[0]}" data-pick="${st}" aria-pressed="${st === here}">${esc(stageName(st))}</button>`).join('')}</div>
+    <div class="homeYears" role="group" aria-label="${label('年級', 'Year')}">${gradesOf(here).map((x) =>
+    `<button class="pill ${x === g ? 'on' : ''}" data-act="home-year" data-v="${x}" data-pick="${x}" aria-pressed="${x === g}">${esc(gradeName(x))}</button>`).join('')}</div>`;
+}
+
 function showCurrentYear() {
   const row = app.querySelector('.yearPicker.compact'), on = row?.querySelector('.pill.on');
   if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
@@ -796,24 +807,24 @@ function subjectTabs() {
   return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${subjectsFor(S.profile.grade).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}">${subjectIcon(x.id)} ${esc(L(x.name))}</button>`).join('')}</div>`;
 }
 
-function renderHome() {
+function renderHome(keepScroll = false) {
   fitSubject();
-  const p = S.profile;
+  const p = S.profile, g = homeYear();
 
   shell(`
     ${profileStrip()}
     <section class="hero card">
       <div class="heroText">
         <h1>${esc(p.name ? t('hi', p.name) : t('hiNoName'))}</h1>
-        <p class="muted">${label(`選一個科目，馬上開始${gradeName(p.grade, 'zh')}題目。`, `Tap a subject to start ${gradeName(p.grade, 'en')} questions.`)}</p>
+        <p class="muted">${label('先選年級，再選科目，馬上開始做題目。', 'Pick a year, then tap a subject to start.')}</p>
       </div>
-      ${startGrid(p.grade)}
+      <div><h2 class="stepHead">1. ${label('選年級', 'Year')}</h2>${homeYears(g)}</div>
+      <div><h2 class="stepHead">2. ${label('選科目', 'Subject')}</h2>${startGrid(g)}</div>
     </section>
 
     <div class="homeCols">
       <div class="homeMain">
-        <section class="card yearCard"><h2>${label('按年級練習', 'Practise by year')}</h2>${yearPicker(p.grade)}</section>
-        <section class="card"><h2>${label('準備考試', 'Get ready for exams')}</h2>${examTiles(p.grade)}</section>
+        <section class="card"><h2>${label('準備考試', 'Get ready for exams')}</h2>${examTiles(g)}</section>
       </div>
       <div class="homeSide">
         <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
@@ -840,8 +851,7 @@ function renderHome() {
         ? `<span class="confirm">${esc(t('resetAsk'))} <button class="linkbtn danger" data-act="reset-yes">${esc(t('resetYes'))}</button> <button class="linkbtn" data-act="reset-no">${esc(t('resetNo'))}</button></span>`
         : `<button class="linkbtn" data-act="reset-ask">${esc(t('reset'))}</button>`}
       ${accountSlot()}
-    </section>`, 'homePage');
-  showCurrentYear();
+    </section>`, 'homePage', keepScroll);
 }
 
 // Every skill for the subject, and the stickers. It used to sit on the Learning page.
@@ -1787,6 +1797,12 @@ app.addEventListener('click', (ev) => {
         button.setAttribute('aria-pressed', String(selected));
       });
       return;
+    case 'home-year': {
+      const pick = el.dataset.pick;
+      ui.homeYear = { key: homeKey(), g: Number(el.dataset.v) };
+      renderHome(true);
+      return app.querySelector(`[data-act="home-year"][data-pick="${pick}"]`)?.focus({ preventScroll: true });
+    }
     case 'go-year': return go(`#year/${yearCode(S.profile.grade)}`);
     case 'year-start': return startYear(el.dataset.id, Number(el.dataset.v));
     case 'set-up': ui.setUp = true; return renderWelcome();
