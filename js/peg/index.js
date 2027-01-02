@@ -20,7 +20,7 @@ const T = {
   stop: bi('停！', 'STOP'),
   done: bi('完成', 'Done'),
   practise: bi('去做練習', 'Practise to earn'),
-  needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
+  needCoins: (n) => bi(`需要 ${n} 金幣才可以玩。做練習便可賺取金幣。`, `You need ${n} coins to play. Practise to earn some!`),
   resting: bi('機器今日休息，明天再玩！', 'The machine is resting for today. Come back tomorrow!'),
   triesLeft: (n, m) => bi(`今日尚餘 ${n} / ${m} 次`, `${n} of ${m} tries left today`),
   win: (name) => bi(`摸到${name}！`, `You got the ${name}!`),

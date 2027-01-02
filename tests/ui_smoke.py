@@ -25,9 +25,16 @@ def full_form(page):
     page.wait_for_selector('.welcome')
 
 
-def leave_claw(page, then='.hero, .firstDay'):
+def start_level(page):
+    """The level finder sits above the skill map."""
+    if not page.query_selector('.levelCard'):
+        page.click('[data-act="go-progress"]')
+    page.click('.levelCard [data-act="start-placement"]')
+
+
+def leave_claw(page, then='.hero'):
     """A new child lands on the claw machine as a welcome gift. Skip it, or back out if this browser has no WebGL."""
-    page.wait_for_selector('.hero, .firstDay, [data-claw="skip"], .clawCard [data-claw="back"]')
+    page.wait_for_selector('.hero, [data-claw="skip"], .clawCard [data-claw="back"]')
     if page.query_selector('[data-claw="skip"]'):
         page.click('[data-claw="skip"]')
     elif page.query_selector('.clawCard [data-claw="back"]'):
@@ -118,7 +125,7 @@ try:
 
         # Placement. Answer right for grade 4 and below, wrong above, to exercise probing.
         page.set_viewport_size({'width': 320, 'height': 568})
-        page.click('[data-act="mission-go"][data-id="weak"]')
+        start_level(page)
         page.wait_for_selector('.qcard')
         check_quiz_controls(page, 'unsure', 'check')
         speaker = page.locator('.quizPrompt [data-act="read-question"]')
@@ -198,7 +205,7 @@ try:
         page.click('[data-act="lang"]')
         page.screenshot(path=f'{shots}/09-report-en.png', full_page=True)
         page.click('.brand')
-        page.wait_for_selector('.hero, .firstDay')
+        page.wait_for_selector('.hero')
         page.screenshot(path=f'{shots}/10-home-en.png', full_page=True)
 
         # Drill a single skill by tapping its tile.
@@ -224,7 +231,7 @@ try:
         k.click('[data-act="welcome-go"]')
         leave_claw(k)
         k.screenshot(path=f'{shots}/12-home-k3.png', full_page=True)
-        k.click('[data-act="mission-go"][data-id="weak"]')
+        start_level(k)
         k.wait_for_selector('.qcard')
         n = 0
         while True:
@@ -263,18 +270,17 @@ try:
         sc.screenshot(path=f'{shots}/20-welcome-s5.png', full_page=True)
         sc.click('[data-act="welcome-go"]')
         leave_claw(sc)
-        sc.click('[data-act="explore"]')
-        sc.wait_for_selector('.mission')
+        sc.wait_for_selector('.startGrid')
         sc.click('[data-act="go-progress"]')
         sc.wait_for_selector('details.stage')
         check(sc.query_selector('details.stage[data-stage="ms"][open]') is not None, 'the secondary stage should be open for an S5 child')
         sc.click('[data-act="home"]')
-        sc.wait_for_selector('.mission')
+        sc.wait_for_selector('.startGrid')
         check(sc.query_selector('details.stage[data-stage="mp"][open]') is None, 'the primary stage should start closed for an S5 child')
         check(sc.query_selector('.floaters') is None, 'nothing should drift behind the page')
         sc.wait_for_timeout(1800)
         sc.screenshot(path=f'{shots}/21-home-s5.png', full_page=True)
-        sc.click('[data-act="mission-go"][data-id="weak"]')
+        start_level(sc)
         sc.wait_for_selector('.qcard')
         n = 0
         while True:
@@ -290,7 +296,7 @@ try:
         check(lvl == 10, f'S5 child who answers right up to S4 should place at S4, got {lvl}')
         # Directed numbers drill, so some answers are negative and need the minus key.
         sc.click('[data-act="home"]') if sc.query_selector('[data-act="home"]') else sc.click('.brand')
-        sc.wait_for_selector('.hero, .firstDay')
+        sc.wait_for_selector('.hero')
         sc.click('[data-act="go-progress"]')
         sc.wait_for_selector('.tile[data-id="s1-directed"]')
         sc.click('.tile[data-id="s1-directed"]')
@@ -312,13 +318,13 @@ try:
         sc.screenshot(path=f'{shots}/24-report-s5.png', full_page=True)
         # Several children in one browser: add a second child, switch back and forth, progress stays separate.
         sc.goto('http://localhost:8123/index.html?debug')
-        sc.wait_for_selector('.hero, .firstDay')
+        sc.wait_for_selector('.hero')
         xp_kit = sc.get_attribute('.stat b >> nth=0', 'data-to')
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1, 'one child chip before adding another')
         sc.click('[data-act="add-child"]')
         full_form(sc)
         sc.click('[data-act="cancel-edit"]')
-        sc.wait_for_selector('.hero, .firstDay')
+        sc.wait_for_selector('.hero')
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1, 'cancelling a new child should leave one chip')
         check('Kit' in sc.inner_text('.kid.on') or 'Kit' in sc.inner_text('.kid.on'), 'cancelling should return to the first child')
         sc.click('[data-act="add-child"]')
@@ -331,14 +337,14 @@ try:
         check('Elena' in sc.inner_text('.kid.on'), 'the new child should be active')
         check(sc.evaluate('window.__hk.state.xp') == 0, 'the new child should start with no XP')
         sc.reload()
-        sc.wait_for_selector('.hero, .firstDay')
+        sc.wait_for_selector('.hero')
         check('Elena' in sc.inner_text('.kid.on'), 'the active child should survive a reload')
         sc.click('.kid:not(.on):not(.add)')
         sc.wait_for_selector('.hero')
         check('Kit' in sc.inner_text('.kid.on'), 'tapping the other chip should switch child')
         check(sc.get_attribute('.stat b >> nth=0', 'data-to') == xp_kit and xp_kit != '0', 'the first child keeps their own XP')
         sc.click('[data-act="reset-ask"]'); sc.click('[data-act="reset-yes"]')
-        sc.wait_for_selector('.hero, .firstDay')
+        sc.wait_for_selector('.hero')
         check(len(sc.query_selector_all('.kid:not(.add)')) == 1 and 'Elena' in sc.inner_text('.kid.on'), 'clearing one child should leave the other')
         sc.wait_for_timeout(1500)
         sc.screenshot(path=f'{shots}/25-kids.png')
@@ -356,12 +362,13 @@ try:
             lg.click(f'[data-act="grade"][data-v="{grade}"]')
             lg.click('[data-act="welcome-go"]')
             leave_claw(lg)
+            lg.click('[data-act="go-progress"]'); lg.wait_for_selector('.levelCard')
             check(lg.query_selector(f'.subj[data-id="{subject}"]') is not None, f'{tag}: subject tab for {subject} should exist')
             lg.click(f'.subj[data-id="{subject}"]')
-            lg.wait_for_selector('.hero, .firstDay')
+            lg.wait_for_selector(f'.subj.on[data-id="{subject}"]')
             check(lg.query_selector(f'.subj.on[data-id="{subject}"]') is not None, f'{tag}: {subject} tab should be selected')
             lg.screenshot(path=f'{shots}/{shotn}-{tag}-home.png', full_page=True)
-            lg.click('[data-act="mission-go"][data-id="weak"]')
+            start_level(lg)
             lg.wait_for_selector('.qcard')
             n = 0
             while True:
@@ -411,10 +418,9 @@ try:
         bp.click('[data-act="grade"][data-v="3"]')
         bp.click('[data-act="welcome-go"]')
         leave_claw(bp)
-        bp.click('[data-act="explore"]')
         bp.wait_for_selector('.rewardsCard')
         check(bp.evaluate('window.__hk.state')['buddy']['coins'] == 0, 'a new player starts with no coins')
-        bp.click('[data-act="start-practice"]')
+        bp.click('[data-act="go-progress"]'); bp.click('.levelCard [data-act="start-practice"]')
         bp.wait_for_selector('.qcard')
         answer(bp, right=True)
         bp.wait_for_selector('.panel.ok')

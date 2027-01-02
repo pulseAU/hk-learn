@@ -19,7 +19,7 @@ const T = {
   insertFree: bi('免費開始', 'Start free'),
   drop: bi('放下', 'Drop'),
   left: bi('左', 'Left'), right: bi('右', 'Right'), up: bi('上', 'Up'), down: bi('下', 'Down'),
-  needCoins: (n) => bi(`要 ${n} 金幣先玩到。做練習賺金幣啦！`, `You need ${n} coins to play. Practise to earn some!`),
+  needCoins: (n) => bi(`需要 ${n} 金幣才可以玩。做練習便可賺取金幣。`, `You need ${n} coins to play. Practise to earn some!`),
   practise: bi('去做練習', 'Practise to earn'),
   win: (name, v) => bi(`夾到${name}！`, `You got the ${name}!`),
   coins: (v) => bi(`+${v} 金幣`, `+${v} coins`),

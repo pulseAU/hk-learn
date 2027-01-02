@@ -24,7 +24,7 @@ try:
         pg.goto(URL + '#welcome'); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
-        pg.wait_for_selector('.hero, .firstDay')
+        pg.wait_for_selector('.hero')
         for sid in ['en-p3-listen', 'cn-p3-listen', 'cn-p3-order', 'en-p3-card', 'en-p3-refers', 'p3-digit-clues', 'p3-fraction-same', 'p3-shape-facts']:
             pg.evaluate("sid => { const b = document.createElement('button'); b.dataset.act = 'drill'; b.dataset.id = sid; b.id = 'tmpdrill'; b.style.cssText = 'position:fixed;top:0;left:0;z-index:99'; document.getElementById('app').appendChild(b); }", sid)
             pg.click('#tmpdrill')
@@ -40,7 +40,7 @@ try:
                 check(has_passage and not cue, f'{sid} shows its passage')
             pg.screenshot(path=f'{shots}/{sid}.png')
             pg.evaluate("window.__hk.state && 0")
-            pg.goto(URL + '#home'); pg.wait_for_selector('.hero, .firstDay')
+            pg.goto(URL + '#home'); pg.wait_for_selector('.hero')
         check(not errors, f'page errors {errors}')
         b.close()
 finally:
