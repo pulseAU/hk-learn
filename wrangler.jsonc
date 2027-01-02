@@ -1,0 +1,15 @@
+// Cloudflare hosting for Learning Garden, using the same Neon database. The live site stays on Vercel until we switch.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learning-garden",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node tools/build-site.mjs" },
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Run the API near the database in Singapore rather than near each visitor.
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true },
+  // DATABASE_URL, GOOGLE_CLIENT_ID and TEACHER_EMAILS are set in the Cloudflare dashboard and kept across deploys.
+  "keep_vars": true
+}

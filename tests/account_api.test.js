@@ -1,7 +1,8 @@
 // The account API and two devices sharing one account, against a real Postgres.
 //   TEST_DATABASE_URL=postgres://... npm run test:account
 import assert from 'node:assert/strict';
-import { startServer } from './account_server.mjs';
+// Set TEST_CF=1 to run the same checks against the Cloudflare version.
+const { startServer } = await import(process.env.TEST_CF ? './cf_server.mjs' : './account_server.mjs');
 
 const PORT = 8411;
 const base = `http://127.0.0.1:${PORT}`;
