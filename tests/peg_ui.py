@@ -22,14 +22,14 @@ try:
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_' not in m.text and 'Failed to load resource' not in m.text else None)
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto('http://127.0.0.1:8128/#welcome'); pg.evaluate('localStorage.clear()')
-        pg.goto('http://127.0.0.1:8128/#welcome'); pg.wait_for_selector('[data-act="grade"]')
+        pg.goto('http://127.0.0.1:8128/#welcome'); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="4"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000)
         pg.click('[data-claw="skip"]')
         pg.goto('http://127.0.0.1:8128/#play/peg')
         pg.wait_for_selector('[data-peg="insert"]', timeout=30000)
         check(pg.query_selector('.playNav a[href="#play/peg"][aria-current="page"]') is not None, 'the third play tab is highlighted')
-        check(len(pg.query_selector_all('.playNav a')) == 4, 'four play tabs')
+        check(len(pg.query_selector_all('.playNav a')) == 5, 'five play tabs')
         check(pg.query_selector_all('.pegRow') and len(pg.query_selector_all('.pegRow')) == 4, 'the wheel panel lists four tiers')
         pg.screenshot(path=f'{shots}/01-ready.png')
 
@@ -50,7 +50,7 @@ try:
         # a forced hit puts a plush in the shared collection
         before = pg.evaluate('JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.includes("buddy")||k.includes("profile"))||"{}")||"{}")') if False else None
         pg.click('[data-peg="home"]')
-        pg.wait_for_selector('.playNav')
+        pg.wait_for_selector('.rewardsPage')
         pg.goto('http://127.0.0.1:8128/#play/peg'); pg.wait_for_selector('#pegOv .clawCard', timeout=30000)
         check(pg.evaluate('document.getElementById("pegCoins").textContent.trim()') != '', 'coins show')
         # dispose cleanly when leaving

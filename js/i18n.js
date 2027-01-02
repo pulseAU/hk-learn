@@ -29,7 +29,7 @@ const UI = {
     yourName: '你的名字',
     namePlaceholder: '例如：小明',
     yourGrade: '你讀哪一級？',
-    pickAvatar: '揀一個香港貼紙做頭像',
+    pickAvatar: '選一個香港貼紙做頭像',
     start: '開始',
     comingSoon: '',
     hi: (n) => `${n}，你好！`,

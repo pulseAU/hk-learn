@@ -18,7 +18,7 @@ const p1Measure = itemSkill({
   id: 'c-p1-measure', grade: 1, strand: 'cn-word',
   name: bi('量詞配搭', 'Measure words'),
   tag: 'measure-mix',
-  hint: bi('想一想那件東西是什麼樣子，是長長的、扁扁的，還是一本一本的。', 'Think about the thing. Is it long, flat, or bound like a book?'),
+  hint: bi('想一想那件東西是甚麼樣子，是長長的、扁扁的，還是一本一本的。', 'Think about the thing. Is it long, flat, or bound like a book?'),
   items: MEASURES.map(([n, a, w, d]) => Q(bi(`「一___${n}」，空格應填哪一個量詞？`, `Which measure word fits 「一___${n}」?`), a, w, d,
     { e: bi(`我們說「一${a}${n}」。`, `We say 「一${a}${n}」.`) })),
 });
@@ -64,7 +64,7 @@ const p2Comp = itemSkill({
   id: 'c-p2-comp', grade: 2, strand: 'cn-char',
   name: bi('認識偏旁', 'Character components'),
   tag: 'component-mix',
-  hint: bi('偏旁常常告訴我們這個字跟什麼有關，例如三點水跟水有關。', 'The component often hints at the meaning. For example, 氵 is about water.'),
+  hint: bi('偏旁常常告訴我們這個字跟甚麼有關，例如三點水跟水有關。', 'The component often hints at the meaning. For example, 氵 is about water.'),
   items: COMP.map(([c, a, w, d, nm]) => Q(bi(`「${c}」的偏旁是哪一個？`, `Which component does 「${c}」 have?`), a, w, d,
     { v: { type: 'glyph', text: c }, e: bi(`「${c}」的偏旁是「${a}」（${nm}）。`, `「${c}」 has the component 「${a}」.`) })),
 });

@@ -19,7 +19,7 @@ const PAST = [
   ['On its last trip, the bus ___ at the corner.', 'stopped', 'stop|stoped|stops', 2], ['My uncle ___ me a present on my birthday.', 'gave', 'give|gived|given', 2], ['The bird ___ away when we came near.', 'flew', 'fly|flyed|flown', 3],
   ['Yesterday I ___ my wallet in the shop.', 'left', 'leave|leaved|leaves', 3], ['We ___ our grandparents last Sunday.', 'visited', 'visit|visits|visiting', 1], ['Last night he ___ his friend at the station.', 'met', 'meet|meeted|meets', 2],
   ['Did you ___ the film yesterday?', 'enjoy', 'enjoyed|enjoys|enjoying', 3], ['She did not ___ the answer.', 'know', 'knew|knows|known', 3], ['___ he go to school by bus last week?', 'Did', 'Do|Does|Was', 3],
-  ['We ___ in the sea last summer.', 'swam', 'swim|swimmed|swum', 3], ['The tall man ___ over the fence.', 'jumped', 'jump|jumps|jumping', 1], ['The dog ___ its bone under the tree.', 'buried', 'bury|burys|burying', 3],
+  ['We ___ in the sea last summer.', 'swam', 'swim|swimmed|swum', 3], ['Yesterday the tall man ___ over the fence.', 'jumped', 'jump|jumps|jumping', 1], ['The dog ___ its bone under the tree.', 'buried', 'bury|burys|burying', 3],
 ];
 const p4Past = itemSkill({
   id: 'en-p4-past', grade: 4, strand: 'en-gram',
@@ -57,7 +57,7 @@ const WH = [
   ['___ is your bag, the red one or the blue one?', 'Which', 'Who|When|Why', 2], ['___ bag is this? It is Tom\'s.', 'Whose', 'Who|Which|Where', 2], ['___ is the film? It is two hours long.', 'How long', 'How old|How many|How much', 3],
   ['___ do you get up? At six o\'clock.', 'What time', 'How time|Which time|Whose time', 2], ['___ do you play football? Twice a week.', 'How often', 'How long|How many|How much', 3], ['___ is the weather today? It is sunny.', 'How', 'Who|Which|When', 2],
   ['___ is your teacher? Miss Chan is my teacher.', 'Who', 'What|Where|Whose', 1], ['___ are you doing? I am reading.', 'What', 'Who|When|Whose', 1], ['___ is the bank? It is next to the post office.', 'Where', 'When|Who|Why', 1],
-  ['___ is tall, Tom or Peter?', 'Who', 'Whose|How|Where', 2], ['___ do you like, apples or oranges?', 'Which', 'Whose|Who|Why', 2], ['___ water is there in the bottle? Half a litre.', 'How much', 'How many|How long|How old', 3],
+  ['___ is taller, Tom or Peter?', 'Who', 'Whose|How|Where', 2], ['___ do you like, apples or oranges?', 'Which', 'Whose|Who|Why', 2], ['___ water is there in the bottle? Half a litre.', 'How much', 'How many|How long|How old', 3],
 ];
 const p4Wh = itemSkill({
   id: 'en-p4-wh', grade: 4, strand: 'en-gram',
@@ -164,8 +164,8 @@ const CONN = [
   ['I stayed at home ___ it was raining.', 'because', 'but|so|although', 1], ['It was raining, ___ I stayed at home.', 'so', 'because|although|unless', 1], ['___ it was raining, we went out.', 'Although', 'Because|So|Unless', 2],
   ['You cannot enter ___ you have a ticket.', 'unless', 'because|although|so', 3], ['Wash your hands ___ you eat.', 'before', 'because|so|but', 1], ['Wait here ___ I come back.', 'until', 'because|but|although', 2],
   ['I like tea, ___ I do not like coffee.', 'but', 'so|because|until', 1], ['She was tired, ___ she went to bed early.', 'so', 'but|although|until', 1], ['He studied hard ___ he wanted to pass the exam.', 'because', 'so|but|although', 1],
-  ['___ he is very young, he can cook well.', 'Although', 'Because|So|Unless', 2], ['I will call you ___ I arrive.', 'when', 'although|but|because', 1], ['He listened to music ___ he did his homework.', 'while', 'but|so|unless', 2],
-  ['We will go hiking ___ the weather is good.', 'if', 'but|although|because', 2], ['___ you leave now, you will be late.', 'Unless', 'If not|Although|Because', 3], ['I did not go out ___ I had a cold.', 'because', 'so|but|if', 1],
+  ['___ he is very young, he can cook well.', 'Although', 'Because|So|Unless', 2], ['I will call you ___ I arrive.', 'when', 'although|but|because', 1], ['He listened to music ___ he did his homework.', 'while', 'or|so|unless', 2],
+  ['We will go hiking ___ the weather is good.', 'if', 'but|although|unless', 2], ['___ you leave now, you will be late.', 'Unless', 'If not|Although|Because', 3], ['I did not go out ___ I had a cold.', 'because', 'so|but|if', 1],
   ['He is rich, ___ he is not happy.', 'but', 'because|so|if', 2], ['She was ill, ___ she still went to school.', 'but', 'so|because|if', 2], ['Brush your teeth ___ you go to bed.', 'before', 'after|until|but', 1],
   ['We stayed inside ___ the rain stopped.', 'until', 'unless|because|although', 3], ['___ she was very tired, she kept working.', 'Although', 'So|Because|Unless', 2], ['I was late ___ the bus broke down.', 'because', 'so|but|unless', 2],
   ['The shop was closed, ___ we went home.', 'so', 'because|although|unless', 2], ['Turn off the light ___ you leave the room.', 'when', 'although|so|but', 2],
@@ -180,7 +180,7 @@ const p6Connect = itemSkill({
 
 // [sentence, answer, wrongs, tier]
 const COND = [
-  ['If it ___ tomorrow, we will stay at home.', 'rains', 'will rain|rained|is raining', 1], ['If you study hard, you ___ pass the test.', 'will', 'would|did|are', 1], ['If I ___ time, I will help you.', 'have', 'will have|had|am having', 1],
+  ['If it ___ tomorrow, we will stay at home.', 'rains', 'will rain|rained|rain', 1], ['If you study hard, you ___ pass the test.', 'will', 'would|did|are', 1], ['If I ___ time, I will help you.', 'have', 'will have|had|am having', 1],
   ['If she ___ late, she will miss the bus.', 'is', 'will be|was|would be', 2], ['We will go to the beach if the weather ___ fine.', 'is', 'will be|was|would be', 2], ['If you heat ice, it ___.', 'melts', 'melted|is melted|would melt', 3],
   ['Unless you hurry, you ___ miss the train.', 'will', 'would|did|are', 3], ['If you ___ me, I will tell you the answer.', 'ask', 'will ask|asked|asking', 1], ['If he ___ hard, he will not pass.', 'does not work', 'will not work|did not work|is not work', 3],
   ['I will give you my book if you ___ it back.', 'bring', 'will bring|brought|brings', 2], ['If it is sunny tomorrow, we ___ for a picnic.', 'will go', 'went|go to|would go', 1], ['If I see him, I ___ him your message.', 'will give', 'gave|gives|would give', 2],

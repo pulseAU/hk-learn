@@ -660,7 +660,7 @@ const p5Unitary = {
   id: 'p5-unitary', grade: 5, strand: 'number',
   name: bi('歸一法', 'The unitary method'),
   gen(r, l) {
-    const word = r.pick([bi('支筆', 'pens'), bi('本簿', 'notebooks'), bi('個麵包', 'rolls')]);
+    const word = r.pick([bi('支筆', 'pens'), bi('本簿', 'notebooks'), bi('個麪包', 'rolls')]);
     let n, unit, m;
     if (l === 1) { n = r.int(3, 8); unit = r.int(3, 12); m = 1; }
     else if (l === 2) { n = r.int(3, 8); unit = r.int(3, 12); do { m = r.int(2, 12); } while (m === n); }
@@ -705,7 +705,7 @@ const p6Equation = {
         kind: 'number', text: bi(`解方程 ${d}x ${plus ? '+' : '−'} ${e}x = ${c}。x = ?`, `Solve ${d}x ${plus ? '+' : '−'} ${e}x = ${c}. x = ?`), answer: x,
         tags: { [fmtNum(c / d)]: 'ignores-second-term' },
         hint: bi(`先把 x 的項合併：${d}x ${plus ? '+' : '−'} ${e}x = ${plus ? d + e : d - e}x。`, `Combine the x terms first. ${d}x ${plus ? '+' : '−'} ${e}x = ${plus ? d + e : d - e}x.`),
-        explain: bi(`${plus ? d + e : d - e}x = ${c}，x = ${x}`, `${plus ? d + e : d - e}x = ${c}, so x = ${x}`),
+        explain: !plus && d - e === 1 ? bi(`x = ${x}`, `x = ${x}`) : bi(`${plus ? d + e : d - e}x = ${c}，x = ${x}`, `${plus ? d + e : d - e}x = ${c}, so x = ${x}`),
       };
     }
     const p = r.pick([20, 25, 40, 50, 60]), tot = r.pick([20, 40, 60, 80, 100, 120, 200]), part = (tot * p) / 100;

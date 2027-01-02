@@ -43,7 +43,7 @@ export const SOLID = {
 
 const k1Count = {
   id: 'k1-count', grade: -2, strand: 'number',
-  name: bi('數數（5以內）', 'Counting to 5'),
+  name: bi('數數', 'Counting'),
   gen(r, l) {
     const n = l === 1 ? r.int(1, 3) : l === 2 ? r.int(2, 5) : r.int(5, 10);
     const [emoji, text] = r.pick(LOCAL_COUNT);
@@ -116,7 +116,7 @@ const k1Size = {
     const items = lens.map((len, i) => ({ len, label: labels[i] }));
     const target = big ? Math.max(...lens) : Math.min(...lens);
     const tied = lens.length === 2 && lens[0] === lens[1];
-    const SAME = bi('一樣長', 'The same');
+    const SAME = vert ? bi('一樣高', 'The same') : bi('一樣長', 'The same');
     let correct, wrongs;
     if (tied) {
       correct = SAME; wrongs = [{ label: 'A' }, { label: 'B' }];
@@ -137,7 +137,7 @@ const k1Size = {
       visual: { type: 'bars', items, dir: vert ? 'v' : 'h' },
       choices: makeChoices(r, { label: correct }, wrongs, 3),
       hint: vert ? bi('看看哪一條升得比較高。', 'Look at which one reaches higher.') : bi('看看哪一條伸得比較遠。', 'Look at which one stretches further.'),
-      explain: tied ? bi('兩條一樣長。', 'The two bars are the same length.') : bi(`答案是 ${typeof correct === 'string' ? correct : ''}。`, `The answer is ${typeof correct === 'string' ? correct : ''}.`),
+      explain: tied ? bi(`兩條${SAME.zh}。`, `The two bars are the same ${vert ? 'height' : 'length'}.`) : bi(`答案是 ${typeof correct === 'string' ? correct : ''}。`, `The answer is ${typeof correct === 'string' ? correct : ''}.`),
     };
   },
 };
@@ -156,7 +156,7 @@ const k1Shape = {
         text: bi('這個圖形有多少條邊？', 'How many sides does this shape have?'),
         visual: { type: 'shape', shape: s, color },
         choices: numChoices(r, n, [[n - 1, 'off-by-one'], [n + 1, 'off-by-one'], [0]], 0),
-        hint: bi('用手指沿著邊走一圈，每走過一條直直的邊就數一個。', 'Trace around the edge with your finger. Count each straight side.'),
+        hint: bi('用手指沿着邊走一圈，每走過一條直直的邊就數一個。', 'Trace around the edge with your finger. Count each straight side.'),
         explain: bi(`${SHAPE[s].zh}有 ${n} 條邊。`, `A ${SHAPE[s].en.toLowerCase()} has ${n} sides.`),
       };
     }
@@ -200,7 +200,7 @@ const k1Pattern = {
 
 const k2Count = {
   id: 'k2-count', grade: -1, strand: 'number',
-  name: bi('數數（10以內）', 'Counting to 10'),
+  name: bi('數數（二）', 'Counting further'),
   gen(r, l) {
     const n = l === 1 ? r.int(4, 8) : l === 2 ? r.int(6, 10) : r.int(9, 15);
     const [emoji, text] = r.pick(LOCAL_COUNT);
@@ -226,7 +226,7 @@ const k2Order = {
         kind: 'choice',
         text: after ? bi(`${n} 後面是哪一個數？`, `Which number comes right after ${n}?`) : bi(`${n} 前面是哪一個數？`, `Which number comes right before ${n}?`),
         choices: numChoices(r, ans, [[after ? n - 1 : n + 1, 'before-after-mixup'], [after ? n + 2 : n - 2]], 1),
-        hint: bi('由 1 開始數：1、2、3⋯⋯，看看哪個數緊接著。', 'Count from 1. See which number comes right next.'),
+        hint: bi('由 1 開始數：1、2、3⋯⋯，看看哪個數緊接着。', 'Count from 1. See which number comes right next.'),
         explain: bi(`答案是 ${ans}。`, `The answer is ${ans}.`),
       };
     }
@@ -283,7 +283,7 @@ const k2Add = {
       text: bi('兩邊加起來，一共有多少個？', 'Put both sides together. How many altogether?'),
       visual: { type: 'groups', groups: [{ emoji: e1, n: a }, { emoji: e2, n: b }] },
       choices: numChoices(r, s, wrongs, 1),
-      hint: bi('先數左邊，再接著數右邊。', 'Count the left side, then keep counting on the right side.'),
+      hint: bi('先數左邊，再接着數右邊。', 'Count the left side, then keep counting on the right side.'),
       explain: bi(`${a} 個和 ${b} 個，一共 ${s} 個。`, `${a} and ${b} make ${s}.`),
     };
   },
@@ -362,7 +362,7 @@ const k2Sides = {
       text: corners ? bi('這個圖形有多少個角？', 'How many corners does this shape have?') : bi('這個圖形有多少條邊？', 'How many sides does this shape have?'),
       visual: { type: 'shape', shape: s, color: r.int(0, 4) },
       choices: numChoices(r, n, [[n - 1, 'off-by-one'], [n + 1, 'off-by-one']], 0),
-      hint: corners ? bi('角是兩條邊相遇的尖尖位置。逐個點著數。', 'A corner is where two sides meet. Touch each one as you count.') : bi('沿著邊走一圈，逐條邊數。', 'Trace around the edge and count each side.'),
+      hint: corners ? bi('角是兩條邊相遇的尖尖位置。逐個點着數。', 'A corner is where two sides meet. Touch each one as you count.') : bi('沿着邊走一圈，逐條邊數。', 'Trace around the edge and count each side.'),
       explain: bi(`${SHAPE[s].zh}有 ${n} 條邊和 ${n} 個角。`, `A ${SHAPE[s].en.toLowerCase()} has ${n} sides and ${n} corners.`),
     };
   },
@@ -432,7 +432,7 @@ const k3Bond = {
 
 const k3Add = {
   id: 'k3-add', grade: 0, strand: 'number',
-  name: bi('加法（10以內）', 'Adding within 10'),
+  name: bi('加法', 'Adding'),
   gen(r, l) {
     let a, b;
     if (l === 3) { a = r.int(6, 9); b = r.int(11 - a, 9); }
@@ -454,7 +454,7 @@ const k3Add = {
 
 const k3Sub = {
   id: 'k3-sub', grade: 0, strand: 'number',
-  name: bi('減法（10以內）', 'Subtracting within 10'),
+  name: bi('減法', 'Subtracting'),
   gen(r, l) {
     const top = l === 3 ? r.int(11, 18) : r.int(4, 10);
     const k = l === 3 ? r.int(3, 9) : r.int(1, top - 1);
@@ -532,7 +532,7 @@ const k3Position = {
         visual: { type: 'row', items, mark: i },
         choices: makeChoices(r, { label: ans }, [{ label: other, tag: 'left-right-mixup' }, ...items.filter((x) => x !== ans && x !== other && x !== items[i]).slice(0, 2).map((x) => ({ label: x }))], 4),
         hint: bi('想一想：用寫字的那隻手是右手。', 'Think of your writing hand. That is usually your right hand.'),
-        explain: bi('照著圖由左向右看。', 'Look along the picture from left to right.'),
+        explain: bi('照着圖由左向右看。', 'Look along the picture from left to right.'),
       };
     }
     if (l === 2) {
@@ -616,7 +616,7 @@ const k3Clock = {
       kind: 'choice', text: bi('現在是甚麼時間？', 'What time is it?'),
       visual: { type: 'clock', h, m: half ? 30 : 0 },
       choices: makeChoices(r, { label: clockLabel(h, half ? 30 : 0) }, wrongs, l === 1 ? 3 : 4),
-      hint: bi('短針指著幾，就是幾點。長針指著 12 就是整點。', 'The short hand shows the hour. When the long hand points to 12 it is exactly o\'clock.'),
+      hint: bi('短針指着幾，就是幾點。長針指着 12 就是整點。', 'The short hand shows the hour. When the long hand points to 12 it is exactly o\'clock.'),
       explain: bi(`現在是 ${clockLabel(h, half ? 30 : 0)}。`, `The time is ${clockLabel(h, half ? 30 : 0)}.`),
     };
   },

@@ -1,5 +1,6 @@
 // The interface. One page, hash routing, no build step.
 
+import { icon, subjectIcon, logo } from './icons.js';
 import { load, save, removeActive, listProfiles, switchProfile, addProfile } from './store.js';
 import { account, startAccount, signOut, deleteAccount, googleButton } from './account.js';
 import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
@@ -113,7 +114,7 @@ const BT = {
   hungry: bi('想食小食', 'Fancies a snack'),
   sleepy: bi('睏睏的，等你回來', 'Sleepy, waiting for you'),
   earn: bi('做練習、答對題目就可以賺金幣。', 'Answer questions to earn coins.'),
-  dressing: (n) => bi(`幫${n}揀服飾`, `Dressing ${n}`),
+  dressing: (n) => bi(`為${n}選服飾`, `Dressing ${n}`),
   growing: (n) => bi(`幫${n}成長`, `Growing up ${n}`),
   peckish: bi('有點肚餓', 'Peckish'),
   fed: bi('飽足', 'Satisfied'),
@@ -180,6 +181,7 @@ function awardPoints(points) {
   toast(label(`⭐ +${points} 分`, `⭐ +${points} points`));
 }
 const speaking = createSpeaking({
+  linkTile: (o) => linkTile(o),
   getState: () => S,
   shell: (...args) => shell(...args),
   esc: (x) => esc(x),
@@ -187,6 +189,7 @@ const speaking = createSpeaking({
   say: (text) => { if (canRead) speakQuestion({ readAloud: { text, lang: 'pth' } }); else toast(label('這部裝置未能朗讀', 'This device can’t read aloud')); },
 });
 const writing = createWriting({
+  linkTile: (o) => linkTile(o),
   getState: () => S,
   persist,
   account,
@@ -379,31 +382,6 @@ function countUp(el, to, format = (v) => String(v), ms = 700) {
   requestAnimationFrame(step);
 }
 
-// Floating maths symbols, maths icons and the learning icons behind everything.
-const FLOAT_SYMBOLS = ['＋', '－', '×', '÷', '＝', '½', '∠', '△', '○', '□', 'π', '√', '%', '²', '7', '3'];
-const FLOAT_ICONS = ['📐', '📏', '🌱', '🍃', '🔢'];
-function floaters() {
-  if (reduceMotion()) return;
-  if (document.querySelector('.floaters')) return;
-  const host = document.createElement('div');
-  host.className = 'floaters';
-  host.setAttribute('aria-hidden', 'true');
-  const items = [];
-  FLOAT_SYMBOLS.forEach((c) => items.push({ c, icon: false }));
-  FLOAT_ICONS.forEach((c) => items.push({ c, icon: true }));
-  items.forEach((it, i) => {
-    const e = document.createElement('span');
-    e.textContent = it.c;
-    if (it.icon) e.className = 'ic';
-    e.style.left = `${(i * 37 + 5) % 96}%`;
-    e.style.fontSize = `${it.icon ? 26 + (i * 5) % 18 : 24 + (i * 7) % 30}px`;
-    e.style.animationDuration = `${16 + (i * 5) % 16}s`;
-    e.style.animationDelay = `-${(i * 3.7) % 24}s`;
-    host.appendChild(e);
-  });
-  document.body.prepend(host);
-}
-
 // The clock only runs while a child is on their first try, and stops when the tab is hidden.
 let lastTick = performance.now();
 setInterval(() => {
@@ -502,27 +480,25 @@ function speakQuestion(question, key = '') {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopQuestionReading(); });
 window.addEventListener('pagehide', stopQuestionReading);
 
-// Buttons along the banner. They reuse the same actions as the buttons on the home screen.
+// The main menu. Along the top on a computer, along the bottom on a phone.
 function topNav() {
   const page0 = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
-  const zoneId = page0 === 'zone' ? (location.hash.split('/')[1] || 'p3') : '';
-  const page = page0 === 'progress' ? 'home' : zoneId ? `zone-${zoneId}` : page0;
+  const page = { progress: 'home', writing: 'home', speak: 'home', zone: 'year' }[page0] || page0;
   if (!S.profile || page === 'welcome' || page === 'quiz' || location.hash === '#assessments/exam') return '';
   const items = [
-    ['home', 'home', '📚', '學習', 'Learning'],
-    ['go-zone', 'zone-p3', ZONES.p3.icon, L(ZONES.p3.short), L(ZONES.p3.short), 'p3'],
-    ['go-zone', 'zone-s1', ZONES.s1.icon, L(ZONES.s1.short), L(ZONES.s1.short), 's1'],
-    ['assessments', 'assessments', '📝', '評估', 'Assessments'],
-    ['report', 'report', '📊', '家長', 'Parents'],
-    ['go-play', 'play', '🎁', '獎勵', 'Rewards'],
+    ['home', 'home', 'home', '學習', 'Learn'],
+    ['go-year', 'year', 'practice', '練習', 'Practise'],
+    ['assessments', 'assessments', 'assess', '評估', 'Tests'],
+    ['go-play', 'play', 'play', '獎勵', 'Rewards'],
+    ['report', 'report', 'report', '家長', 'Parents'],
   ];
-  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, icon, zh, en, arg]) =>
-    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${arg ? ` data-id="${arg}"` : ''}${page === id ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span><span>${label(zh, en)}</span></button>`).join('')}</nav>`;
+  return `<nav class="topNav noprint" aria-label="${label('主選單', 'Main menu')}">${items.map(([act, id, ic, zh, en]) =>
+    `<button class="navBtn ${page === id ? 'on' : ''}" data-act="${act}"${page === id ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label(zh, en)}</span></button>`).join('')}</nav>`;
 }
 
 function playNav(active) {
   return `<nav class="playNav" aria-label="${label('獎勵', 'Rewards')}">
-    <a class="btn soft" href="#play" >${esc(bt('title'))}</a>
+    <a class="btn soft" href="#play" ${active ? '' : 'aria-current="page"'}>${label('全部', 'All')}</a>
     <a class="btn soft" href="#play/claw" ${active === 'claw' ? 'aria-current="page"' : ''}>${esc(bt('claw'))}</a>
     <a class="btn soft" href="#play/peg" ${active === 'peg' ? 'aria-current="page"' : ''}>${esc(bt('peg'))}</a>
     <a class="btn soft" href="#play/rainbow" ${active === 'rainbow' ? 'aria-current="page"' : ''}>${esc(bt('rainbow'))}</a>
@@ -551,11 +527,11 @@ function shell(inner, cls = '', keepScroll = false) {
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="#home" aria-label="AAA 三A學堂"><span class="logo" aria-hidden="true"><span class="gardenSprout"></span><span class="gardenBook"></span></span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></span></a>
+        <a class="brand" href="#home" aria-label="AAA 三A學堂">${logo(36)}<span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></span></a>
         ${topNav()}
         <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button>${meButton()}</div>
+        ${statusBar()}
       </div>
-      ${statusBar()}
     </header>
     <main class="screen ${cls}">${inner}</main>`;
   if (!keepScroll) window.scrollTo(0, 0);
@@ -595,7 +571,6 @@ function route() {
   if (pegCtl) { pegCtl.dispose?.(); pegCtl = null; }
   if (rainbowCtl) { rainbowCtl.dispose?.(); rainbowCtl = null; }
   ui.enter = true;
-  floaters();
   const page = (location.hash.match(/^#(\w+)/) || [])[1] || 'home';
   if (!S.profile && !['welcome', 'year', 'account'].includes(page)) return go('#welcome');
   switch (page) {
@@ -643,7 +618,7 @@ async function renderClaw() {
     clawCtl = ctl;
   } catch (e) {
     console.error(e);
-    root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="${welcome ? 'home' : 'go-buddy'}">${esc(L(BT.back))}</button></section>`;
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('暫時未能開啟，請稍後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="${welcome ? 'home' : 'go-buddy'}">${esc(L(BT.back))}</button></section>`;
   }
 }
 
@@ -670,7 +645,7 @@ async function renderPeg() {
     pegCtl = ctl;
   } catch (e) {
     console.error(e);
-    root.innerHTML = `<section class="card center"><p>${esc(L(bi('機器暫時開唔到，之後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('暫時未能開啟，請稍後再試。', 'The machine could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
   }
 }
 
@@ -697,7 +672,7 @@ async function renderRainbow() {
     rainbowCtl = ctl;
   } catch (e) {
     console.error(e);
-    root.innerHTML = `<section class="card center"><p>${esc(L(bi('遊戲暫時開唔到，之後再試。', 'The game could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
+    root.innerHTML = `<section class="card center"><p>${esc(L(bi('暫時未能開啟，請稍後再試。', 'The game could not open. Please try again later.')))}</p><button class="btn primary" data-act="go-buddy">${esc(L(BT.back))}</button></section>`;
   }
 }
 
@@ -738,16 +713,21 @@ function renderYear(g) {
   const chosen = g !== null;
   shell(`
     <section class="card quickStart">
-      <h1>${chosen ? label(`${gradeName(g, 'zh')}練習`, `${gradeName(g, 'en')} practice`) : esc(t('welcomeTitle'))}</h1>
+      <h1>${chosen ? label(`${gradeName(g, 'zh')}練習`, `${gradeName(g, 'en')} practice`) : S.profile ? label('按年級練習', 'Practise by year') : esc(t('welcomeTitle'))}</h1>
       <p class="muted">${chosen ? label('選一個科目，馬上開始做題目。', 'Choose a subject and the questions start straight away.') : label('選年級，再選科目，就可以開始做題目。', 'Pick your year, then a subject, and start answering.')}</p>
       ${chosen ? '' : `<h2 class="stepHead">1. ${label('你讀哪一級？', 'Which year are you in?')}</h2>`}
       ${yearPicker(g)}
       ${chosen ? `<h2 class="stepHead">${label('選科目開始', 'Pick a subject to start')}</h2>
       <div class="startGrid">${subjectsFor(g).map((x) => {
     const topics = paperTopics(x.id, g);
-    return `<button class="startCard" data-act="year-start" data-id="${x.id}" data-v="${g}"><span class="startIcon" aria-hidden="true">${x.emoji}</span><b>${esc(L(x.name))}</b><small>${topics.slice(0, 3).map((id) => esc(L(topicLabel(id, STRANDS)))).join(label('、', ', '))}${topics.length > 3 ? '…' : ''}</small><span class="startGo">${label('開始 ›', 'Start ›')}</span></button>`;
+    return `<button class="startCard" data-act="year-start" data-id="${x.id}" data-v="${g}">${subjectIcon(x.id)}<b>${esc(L(x.name))}</b><small>${topics.slice(0, 3).map((id) => esc(L(topicLabel(id, STRANDS)))).join(label('、', ', '))}${topics.length > 3 ? '…' : ''}</small><span class="startGo">${label('開始 ›', 'Start ›')}</span></button>`;
   }).join('')}</div>
-      ${S.profile && ZONES[yearCode(g)] ? `<p><a class="linkbtn" href="#zone/${yearCode(g)}">${esc(L(ZONES[yearCode(g)].short))}</a></p>` : ''}` : ''}
+      ${S.profile ? `<h2 class="stepHead">${label('準備考試', 'Get ready for exams')}</h2>
+      <div class="tileGrid">
+        ${ZONES[yearCode(g)] ? linkTile({ href: `#zone/${yearCode(g)}`, ic: 'assess', title: label('考試題型專區', 'Exam question types'), sub: label('按題型逐項練習', 'Practise one question type at a time') }) : ''}
+        ${linkTile({ href: '#assessments', ic: 'exam', title: label('年級評估', 'Year assessment'), sub: label('完成後查看強項和弱項', 'See strengths and gaps afterwards') })}
+        ${linkTile({ href: '#assessments/papers', ic: 'write', title: label('自訂試卷', 'Make a paper'), sub: label('選範圍，列印或儲存', 'Choose topics, then print or save') })}
+      </div>` : ''}` : ''}
       ${S.profile ? `<button class="linkbtn" data-act="home">${esc(t('toHome'))}</button>` : `<button class="linkbtn" data-act="set-up">${label('先設定名字', 'Add a name first')}</button>${accountSlot()}`}
     </section>`, 'quickPage');
   showCurrentYear();
@@ -804,9 +784,15 @@ function fitSubject() {
   if (S.profile && !SUBJECTS[S.subject]?.grades.includes(S.profile.grade)) { S.subject = 'maths'; persist(); }
 }
 
+// A row that opens another page, with an icon, a title and one line about it.
+function linkTile({ act, href, ic, title, sub, cls = '' }) {
+  const inner = `${icon(ic)}<span><b>${title}</b><small>${sub}</small></span>`;
+  return href ? `<a class="linkTile ${cls}" href="${href}">${inner}</a>` : `<button class="linkTile ${cls}" data-act="${act}">${inner}</button>`;
+}
+
 // One tab per subject. Each subject keeps its own level and skill map.
 function subjectTabs() {
-  return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${subjectsFor(S.profile.grade).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>`;
+  return `<div class="subjects noprint" role="group" aria-label="${label('科目', 'Subject')}">${subjectsFor(S.profile.grade).map((x) => `<button class="subj ${x.id === S.subject ? 'on' : ''}" aria-pressed="${x.id === S.subject}" data-act="subject" data-id="${x.id}">${subjectIcon(x.id)} ${esc(L(x.name))}</button>`).join('')}</div>`;
 }
 
 // Today's mission. Three short steps and one button for the next one.
@@ -814,13 +800,13 @@ function missionCard() {
   const m = mission(), n = Mi.doneCount(m), next = Mi.nextStep(m), skill = m.skill ? SKILL_BY_ID[m.skill] : null;
   const game = Mi.gameOfDay(m.day);
   const steps = [
-    ['weak', m.level ? label('找出我的程度', 'Find my level') : label('溫習一個弱項', 'Fix a weak spot'), m.level ? label('約 10 條題目', 'About 10 questions') : skill ? L(skill.name) : label('5 條題目', '5 questions')],
+    ['weak', m.level ? label('找出我的程度', 'Find my level') : label('温習一個弱項', 'Fix a weak spot'), m.level ? label('約 10 條題目', 'About 10 questions') : skill ? L(skill.name) : label('5 條題目', '5 questions')],
     ['mix', label('綜合練習', 'Mixed practice'), label('6 條題目', '6 questions')],
     ['play', label('玩一次遊戲', 'Play one game'), bt(game)],
   ];
   const placed = !!plc();
   return `<section class="card mission ${next ? '' : 'done'}" aria-label="${label('今日任務', "Today's mission")}">
-    <div class="missionHead"><h2>🎯 ${label('今日任務', "Today's mission")}</h2><span class="chip">${n}/3</span></div>
+    <div class="missionHead"><h2>${label('今日任務', "Today's mission")}</h2><span class="chip">${n}/3</span></div>
     <div class="missionBar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${n}"><i style="width:${Math.round(100 * n / 3)}%"></i></div>
     <ol class="missionSteps">${steps.map(([id, title, sub], i) => `<li class="${m.done[id] ? 'done' : id === next ? 'now' : ''}">
       <span class="mDot" aria-hidden="true">${m.done[id] ? '✓' : i + 1}</span>
@@ -838,20 +824,20 @@ const isNewChild = () => !ui.explore && !S.rounds && !Object.keys(S.placements |
 function renderFirstDay() {
   const p = S.profile;
   const steps = [
-    ['🎯', label('找出我的程度', 'Find my level'), label('約 10 條題目，答錯都冇問題', 'About 10 questions, and wrong answers are fine')],
-    ['✏️', label('做一輪練習', 'Do a practice round'), label('每輪 6 條，答啱就有金幣', 'Six questions a round, with coins for right answers')],
+    ['🎯', label('找出我的程度', 'Find my level'), label('約 10 條題目，答錯也沒有關係', 'About 10 questions, and wrong answers are fine')],
+    ['✏️', label('做一輪練習', 'Do a practice round'), label('每輪 6 條，答對可得金幣', 'Six questions a round, with coins for right answers')],
     ['🎁', label('玩一次遊戲', 'Play a game'), label('用金幣玩轉盤、夾公仔和掟彩虹', 'Spend coins on the claw, spin and rainbow games')],
   ];
   shell(`
     ${profileStrip()}
     <section class="card firstDay">
-      <div class="fdBuddy">${avatar(p.avatar, 'xl')}</div>
-      <div class="fdBubble">${p.name ? label(`你好 ${p.name}！`, `Hi ${p.name}!`) : label('你好！', 'Hi!')}<br>${label('先做個小熱身，找出你學到邊度。冇合格同唔合格，慢慢嚟。', "Let's start with a short warm up so I know where you are. There's no pass or fail, so take your time.")}</div>
+      <div class="fdBuddy">${avatar(p.avatar, 'lg')}</div>
+      <div class="fdBubble">${p.name ? label(`你好 ${p.name}！`, `Hi ${p.name}!`) : label('你好！', 'Hi!')}<br>${label('先做一個短短的熱身，找出適合你的程度。這不設合格線，慢慢來就可以。', "Let's start with a short warm up so I know where you are. There's no pass or fail, so take your time.")}</div>
       ${subjectTabs()}
-      <ol class="fdSteps">${steps.map(([e, a, b], i) => `<li><span class="fdNum">${i + 1}</span><span class="fdIcon" aria-hidden="true">${e}</span><div><b>${a}</b><small>${b}</small></div></li>`).join('')}</ol>
+      <ol class="fdSteps">${steps.map(([, a, b], i) => `<li><span class="fdNum">${i + 1}</span><div><b>${a}</b><small>${b}</small></div></li>`).join('')}</ol>
       <p class="tiny muted fdBonus">${labelHtml(`三步都完成，今日有額外 ${CI} ${Mi.MISSION_BONUS} 金幣。`, `Finish all three today for ${CI} ${Mi.MISSION_BONUS} bonus coins.`)}</p>
       <button class="btn primary big clawPulse" data-act="mission-go" data-id="weak">${label('開始熱身', "Let's start")}</button>
-      <button class="linkbtn" data-act="explore">${label('先睇睇其他地方', 'Look around first')}</button>
+      <button class="linkbtn" data-act="explore">${label('先看看其他地方', 'Look around first')}</button>
       <a class="linkbtn" href="#year/${yearCode(p.grade)}">${label('按年級和科目練習', 'Practise by year and subject')}</a>
       ${accountSlot()}
     </section>`, 'homePage firstDayPage');
@@ -875,35 +861,29 @@ function renderHome() {
       <p class="learningLevel"><b>${esc(L(subj.name))}</b> <span>${placed ? esc(t('workingAt', gradeName(placed.level))) : esc(t('placementNote'))}</span></p>
     </section>
 
-    ${missionCard()}
-
-    <section class="card yearCard"><h2>${label('按年級練習', 'Practise by year')}</h2>${yearPicker(p.grade)}</section>
-
-    <div class="homeOverview">
-      <section class="card rewardsCard">
-        <h2>${esc(bt('title'))} <span class="chip cash" aria-label="${esc(bt('coins'))} ${S.buddy.coins}">${CI} ${S.buddy.coins}</span></h2>
-        <button class="btn soft sm" data-act="go-play">${label('前往獎勵屋', 'Go to Rewards')}</button>
-        <button class="btn soft sm" data-act="go-shop">${label('貼紙店', 'Sticker shop')}</button>
-      </section>
+    <div class="homeCols">
+      <div class="homeMain">
+        ${missionCard()}
+        <section class="card yearCard"><h2>${label('按年級練習', 'Practise by year')}</h2>${yearPicker(p.grade)}</section>
+      </div>
+      <div class="homeSide">
+        <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
+          <div class="statRow">
+            <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
+            <div class="stat"><b data-to="${streakShown()}">${streakShown()}</b><span>${esc(t('days'))}</span></div>
+            <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
+          </div>
+        </section>
+        <section class="card moreCard"><h2>${label('更多', 'More')}</h2><div class="tileGrid">
+          ${linkTile({ act: 'go-progress', ic: 'map', title: label('技能地圖', 'Skill map'), sub: label('看看已掌握和要加強的技能', 'What is secure and what needs work') })}
+          ${writing.homeCard()}
+          ${speaking.homeCard()}
+          ${linkTile({ act: 'go-shop', ic: 'shop', title: label('貼紙店', 'Sticker shop'), sub: labelHtml(`你有 ${S.buddy.coins} 金幣`, `You have ${S.buddy.coins} coins`), cls: 'rewardsCard' })}
+        </div></section>
+      </div>
     </div>
 
-    ${writing.homeCard()}
-    ${speaking.homeCard()}
-
-    <section class="homeProgress" aria-label="${label('學習進度', 'Learning progress')}">
-      <div class="statRow">
-        <div class="stat"><b data-to="${S.xp}">${S.xp}</b><span>${esc(t('xp'))}</span></div>
-        <div class="stat"><b data-to="${streakShown()}">${streakShown()}</b><span>${esc(t('days'))}</span></div>
-        <div class="stat"><b data-to="${S.rounds}">${S.rounds}</b><span>${esc(t('rounds'))}</span></div>
-      </div>
-    </section>
-
     ${Object.values(S.stats).some((x) => x?.hist?.length) ? subjectProgressCard(p.grade, S.stats, ui.homeSubject || S.subject) : ''}
-
-    <section class="card progressLink">
-      <div><h2>${label('我的進度', 'My progress')}</h2><p class="muted">${label('技能地圖和貼紙', 'Skill map and stickers')}</p></div>
-      <div class="row"><button class="btn soft" data-act="go-progress">${label('查看技能地圖', 'Open the skill map')}</button><button class="btn soft" data-act="report">${label(`${subj.name.zh}家長報告`, `${subj.name.en} parent report`)}</button></div>
-    </section>
 
     <section class="footLinks">
       <button class="linkbtn" data-act="edit-profile">${esc(t('changeProfile'))}</button>
@@ -922,10 +902,10 @@ function streakCard() {
   const nx = St.nextMilestone(n);
   const earned = new Set(bk.claimed);
   return `<section class="card streakCard">
-    <div class="streakHead"><div><h2>🔥 ${label('連續練習', 'Streak')}</h2><p class="muted">${n ? label(`已經連續 ${n} 日`, `${n} ${n === 1 ? 'day' : 'days'} in a row`) : label('今日做一輪就開始', 'Finish a round today to start one')}</p></div>
-      <div class="freezeChip" title="${esc(L(bi('凍結卡可以保住一日冇練習嘅連續日數', 'A freeze covers one missed day')))}">❄️ <b>${bk.freezes}</b><small>${label('凍結卡', 'freezes')}</small></div></div>
+    <div class="streakHead"><div><h2>${label('連續練習', 'Streak')}</h2><p class="muted">${n ? label(`已經連續 ${n} 日`, `${n} ${n === 1 ? 'day' : 'days'} in a row`) : label('今日做一輪就開始', 'Finish a round today to start one')}</p></div>
+      <div class="freezeChip" title="${esc(L(bi('凍結卡可以保留一日沒有練習時的連續日數', 'A freeze covers one missed day')))}">❄️ <b>${bk.freezes}</b><small>${label('凍結卡', 'freezes')}</small></div></div>
     <ol class="miles">${St.MILESTONES.slice(0, 4).map((m) => `<li class="${earned.has(m.days) && n >= m.days ? 'got' : n >= m.days ? 'got' : ''}"><b>${m.days}</b><small>${label('日', 'days')}</small><span>${CI} ${m.coins}${m.freeze ? ' ❄️' : ''}</span></li>`).join('')}</ol>
-    <p class="tiny muted">${nx ? label(`再 ${nx.days - n} 日就有 ${nx.coins} 金幣`, `${nx.days - n} more ${nx.days - n === 1 ? 'day' : 'days'} for ${nx.coins} coins`) : label('你已經去到最高目標！', 'You have reached every milestone!')} ${label('隔一日冇練習都唔緊要，凍結卡會幫你保住。', 'Miss a day and a freeze keeps your streak.')}</p>
+    <p class="tiny muted">${nx ? label(`再練習 ${nx.days - n} 日，可得 ${nx.coins} 金幣。`, `${nx.days - n} more ${nx.days - n === 1 ? 'day' : 'days'} for ${nx.coins} coins.`) : label('你已達到最高目標！', 'You have reached every milestone!')} ${label('隔一日沒有練習也不要緊，凍結卡會保留你的連續日數。', 'Miss a day and a freeze keeps your streak.')}</p>
   </section>`;
 }
 
@@ -943,9 +923,9 @@ function renderShop(keepScroll = false) {
         const action = using === x.emoji ? label('使用中', 'In use') : have ? label('使用', 'Use') : locked ? '🔒' : `${CI} ${tier.price}`;
         return `<button class="picCard ${using === x.emoji ? 'on' : ''} ${locked ? 'locked' : ''}" data-act="sticker-pick" data-v="${x.emoji}" ${locked || (short && !have) ? 'disabled' : ''}>${avatar(x.emoji, 'lg')}<small>${esc(L(x.name))}</small><span>${action}</span></button>`;
       }).join('')}</div></section>`).join('')}
-    <section class="card shelf vouchers"><h2>🎟️ ${label('百佳超級市場現金券', 'PARKnSHOP vouchers')}</h2>
-      <p>${label('溫習金幣', 'Study coins')} <b>${S.study || 0}</b></p>
-      <p class="muted">${label('即將推出，暫時未能換領。只計算溫習賺到的金幣，遊戲獎品不計。本網站與百佳超級市場沒有任何合作或認可關係。', "Coming soon, so they can't be claimed yet. Only coins earned by studying count, not game prizes. This site isn't affiliated with or endorsed by PARKnSHOP.")}</p>
+    <section class="card shelf vouchers"><h2>${label('百佳超級市場現金券', 'PARKnSHOP vouchers')}</h2>
+      <p>${label('温習金幣', 'Study coins')} <b>${S.study || 0}</b></p>
+      <p class="muted">${label('即將推出，暫時未能換領。只計算温習賺到的金幣，遊戲獎品不計。本網站與百佳超級市場沒有任何合作或認可關係。', "Coming soon, so they can't be claimed yet. Only coins earned by studying count, not game prizes. This site isn't affiliated with or endorsed by PARKnSHOP.")}</p>
       <div class="picGrid">${VOUCHERS.map((v) => `<button class="picCard" disabled><span class="voucherValue">HK$${v.hkd}</span><span>${CI} ${v.coins.toLocaleString('en-HK')}</span><small>${label('即將推出', 'Coming soon')}</small><progress max="${v.coins}" value="${Math.min(S.study || 0, v.coins)}" aria-label="HK$${v.hkd}"></progress></button>`).join('')}</div></section>`, 'shopPage', keepScroll);
 }
 function pickSticker(emoji) {
@@ -1093,7 +1073,7 @@ function answerExplanation(q) {
 }
 
 function answerReview(q) {
-  return q ? `<details class="card answerReview"><summary>${label('重溫上一題', 'Review previous answer')}</summary>
+  return q ? `<details class="card answerReview"><summary>${label('重温上一題', 'Review previous answer')}</summary>
     ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
     <div class="quizPrompt"><p>${rich(L(q.text))}</p>${sayButton('review', q)}</div>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
     ${answerExplanation(q)}</details>` : '';
@@ -1414,15 +1394,16 @@ function renderRewards() {
   const games = [
     ['claw', '🕹️', label('用金幣夾公仔。', 'Use coins on the claw machine.')],
     ['peg', '🎡', label('轉一轉，看看停在哪裏。', 'Spin the wheel and see where it stops.')],
-    ['rainbow', '🌈', label('把金幣掟到彩虹上。', 'Toss a coin onto the rainbow.')],
+    ['rainbow', '🌈', label('把金幣擲到彩虹上。', 'Toss a coin onto the rainbow.')],
   ];
   shell(`
     <section class="rewardsHead">
       <h1>${esc(bt('title'))}</h1>
       <span class="chip cash big">${CI} ${S.buddy.coins}</span>
     </section>
-    <p class="rewardNote">${label('在「學習」賺金幣，在這裡玩遊戲。', 'Earn coins in Learning and spend them on the games here.')} <button class="linkbtn" data-act="home">${label('去賺金幣', 'Earn coins')}</button></p>
-    ${games.map(([id, icon, text]) => `<a class="card gameCard" href="#play/${id}"><span aria-hidden="true">${icon}</span><div><b>${esc(bt(id))}</b><small>${text}</small></div></a>`).join('')}`, 'rewardsPage');
+    <p class="rewardNote">${label('在「學習」賺金幣，在這裏玩遊戲。', 'Earn coins in Learning and spend them on the games here.')} <button class="linkbtn" data-act="home">${label('去賺金幣', 'Earn coins')}</button></p>
+    ${games.map(([id, pic, text]) => `<a class="card gameCard" href="#play/${id}"><span aria-hidden="true">${pic}</span><div><b>${esc(bt(id))}</b><small>${text}</small></div></a>`).join('')}
+    <a class="card gameCard" href="#play/shop"><span aria-hidden="true">🛍️</span><div><b>${label('貼紙店', 'Sticker shop')}</b><small>${label('用金幣換貼紙和禮券。', 'Swap coins for stickers and vouchers.')}</small></div></a>`, 'rewardsPage');
 }
 
 // ---------------------------------------------------------------- result
@@ -1449,7 +1430,7 @@ function missionLine(m) {
 function streakLine(r) {
   if (!r) return '';
   const bits = [`<p class="streakLine">🔥 ${label(`連續練習 ${r.count} 日`, `${r.count} day streak`)}</p>`];
-  if (r.froze) bits.push(`<p class="streakFroze">❄️ ${label('用咗一張凍結卡，連續日數保住咗。', 'A freeze covered the day you missed. Your streak is safe.')}</p>`);
+  if (r.froze) bits.push(`<p class="streakFroze">❄️ ${label('用了一張凍結卡，連續日數得以保留。', 'A freeze covered the day you missed. Your streak is safe.')}</p>`);
   for (const m of r.won) {
     bits.push(`<div class="streakWin"><span>🏆</span><div><b>${label(`連續 ${m.days} 日！`, `${m.days} days in a row!`)}</b><small>${labelHtml(`${CI} +${m.coins} 金幣${m.freeze ? '，另加一張凍結卡 ❄️' : ''}`, `${CI} +${m.coins} coins${m.freeze ? ', plus a freeze ❄️' : ''}`)}</small></div></div>`);
   }
@@ -1867,6 +1848,7 @@ app.addEventListener('click', (ev) => {
         button.setAttribute('aria-pressed', String(selected));
       });
       return;
+    case 'go-year': return go(`#year/${yearCode(S.profile.grade)}`);
     case 'year-start': return startYear(el.dataset.id, Number(el.dataset.v));
     case 'set-up': ui.setUp = true; return renderWelcome();
     case 'first-claw': ui.clawWelcome = true; return go('#play/claw');
@@ -2080,6 +2062,5 @@ if (location.search.includes('debug')) {
   window.__hk = { get q() { if (!ui.q) return null; const { item, ...rest } = ui.q.q; return { ...rest, kindOfItem: item.kind }; }, get phase() { return ui.q && ui.q.phase; }, get state() { return S; } };
 }
 
-floaters();
 route();
 startAccount({ canApply: () => !/^#(quiz|play|result)/.test(location.hash) && !ui.editing, onPulled: pulled, onStatus: accountChanged });

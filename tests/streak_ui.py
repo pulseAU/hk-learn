@@ -45,7 +45,7 @@ def one_round(page):
 
 def fresh_child(pg, name):
     pg.goto(URL + '#welcome'); pg.evaluate('localStorage.clear()')
-    pg.goto(URL + '#welcome'); pg.wait_for_selector('[data-act="grade"]')
+    pg.goto(URL + '#welcome'); pg.reload(); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
     pg.fill('#name', name); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
     pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
     pg.goto(URL + '#home'); pg.wait_for_selector('.firstDay, .mission')

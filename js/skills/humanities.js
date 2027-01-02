@@ -27,7 +27,7 @@ export const HUMANITIES_SKILLS = [
   match('hum-k1-society', -2, C, '幫助我們的人', 'People who help us', [
     ['👩‍⚕️', '醫生=doctor', '看病=treats the sick'], ['👨‍🚒', '消防員=firefighter', '救火=puts out fires'], ['👮', '警察=police officer', '維持治安=keeps us safe'],
     ['👩‍🏫', '老師=teacher', '教導學生=teaches'], ['👨‍🍳', '廚師=chef', '煮食=cooks'], ['🚌', '司機=driver', '駕車=drives']]),
-  sort('hum-k1-china', -2, H, '節日食物', 'Festival food', ['中秋節=Mid-Autumn', '端午節=Tuen Ng', '農曆新年=Lunar New Year'], [
+  sort('hum-k1-china', -2, H, '節日食物和活動', 'Festival food and fun', ['中秋節=Mid-Autumn', '端午節=Tuen Ng', '農曆新年=Lunar New Year'], [
     ['🥮', '月餅=mooncake', 0], ['🏮', '玩燈籠=lanterns', 0], ['🌕', '賞月=watching the moon', 0], ['🍙', '糉子=rice dumpling', 1], ['🐉', '龍舟=dragon boat', 1], ['🥁', '划龍舟打鼓=drumming on a dragon boat', 1],
     ['🧧', '利是=red packet', 2], ['🍊', '年桔=New Year kumquats', 2], ['🌸', '行年宵=New Year flower market', 2]]),
   sort('hum-k1-world', -2, W, '愛護環境', 'Looking after our world', habits, [
@@ -124,7 +124,7 @@ export const HUMANITIES_SKILLS = [
   match('hum-p3-china', 3, H, '漢代人物和傳統美德', 'Han figures and virtues', [
     ['🐫', '張騫=Zhang Qian', '出使西域=travelled to the Western Regions'], ['📄', '蔡倫=Cai Lun', '改良造紙術=improved papermaking'],
     ['📖', '司馬遷=Sima Qian', '寫《史記》=wrote the Records of the Grand Historian'], ['🍐', '孔融讓梨=Kong Rong and the pears', '謙讓=giving way'],
-    ['🛏️', '黃香溫席=Huang Xiang warms the bed', '孝順=caring for parents'], ['🕳️', '匡衡鑿壁偷光=Kuang Heng borrows light', '勤學=hard study']]),
+    ['🛏️', '黃香温席=Huang Xiang warms the bed', '孝順=caring for parents'], ['🕳️', '匡衡鑿壁偷光=Kuang Heng borrows light', '勤學=hard study']]),
   pick('hum-p3-world', 3, W, '香港氣候、古蹟和環境', 'Climate, heritage and places', [
     ['香港夏天的天氣通常怎樣？', 'What is summer usually like in Hong Kong?', '炎熱潮濕=Hot and humid|寒冷乾燥=Cold and dry|經常下雪=Often snowy'],
     ['香港的熱帶氣旋通常在甚麼時候較多？', 'When are tropical cyclones most common in Hong Kong?', '夏季和秋季=Summer and autumn|冬季=Winter|農曆新年=Lunar New Year'],

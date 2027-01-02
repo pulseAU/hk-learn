@@ -1,6 +1,7 @@
 // The Primary 3 and S1 zones. Each one gathers a year level's exam style practice in one place, so a child
 // preparing for the P3 TSA or the S1 school exams can work through a timed paper or drill one task at a time.
 
+import { subjectIcon } from './icons.js';
 import { L, gradeName } from './i18n.js';
 import { SUBJECTS, subjectsFor, skillsOfGrade } from './skills/index.js';
 import { assessmentLength } from './assessment.js';
@@ -54,10 +55,10 @@ export function zoneView({ zone, subject, stats, draft, summary }) {
   const otherDraft = draft && !resume;
   const writtenId = subject;
   return `<section class="card zoneHero" data-zone="${z.id}">
-      <h1><span aria-hidden="true">${z.icon}</span> ${esc(L(z.name))}</h1>
+      <h1>${esc(L(z.name))}</h1>
       <p>${esc(L(z.blurb))}</p>
       <div class="subjects zoneSubjects" role="group" aria-label="${esc(tr('科目', 'Subject'))}">${subjectsFor(z.grade).map((x) =>
-        `<button class="subj ${x.id === subject ? 'on' : ''}" aria-pressed="${x.id === subject}" data-act="zone-subject" data-id="${x.id}"><span aria-hidden="true">${x.emoji}</span> ${esc(L(x.name))}</button>`).join('')}</div>
+        `<button class="subj ${x.id === subject ? 'on' : ''}" aria-pressed="${x.id === subject}" data-act="zone-subject" data-id="${x.id}">${subjectIcon(x.id)} ${esc(L(x.name))}</button>`).join('')}</div>
     </section>
     <section class="card zonePaper">
       <h2>${esc(tr('限時模擬卷', 'Timed mock paper'))}</h2>

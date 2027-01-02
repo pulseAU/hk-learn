@@ -37,6 +37,14 @@ function checkBi(b, where) {
 }
 
 // Independent arithmetic check for questions written as "a op b = ?".
+// Algebra that should never be shown: a log of a negative number, or a stray "+ 0" or "1x".
+const UGLY = /log −|[a-z\)²] \+ 0(?![.\d])|(?<![\d.{])1x|0cos|0sin/;
+function formCheck(q, where) {
+  if (q.skillId.startsWith('s') && UGLY.test(`${q.text.en} ${q.explain.en}`)) fail(`${where}: untidy algebra "${q.text.en}" ${q.explain.en}`);
+  const f = q.skillId === 's2-factor' && /^(\d+)x\(([\d]*)x [+−] (\d+)\)$/.exec(q.choices.find((c) => c.correct).label);
+  if (f && gcd(Number(f[2] || 1), Number(f[3])) > 1) fail(`${where}: not fully factorised`);
+}
+
 function arithmeticCheck(q, where) {
   const m = /^(\d+(?:\.\d+)?) ([+−×÷]) (\d+(?:\.\d+)?) = \?$/.exec(q.text.en);
   if (!m || q.kind !== 'number') return;
@@ -150,6 +158,7 @@ for (const skill of ALL_SKILLS) {
       checkBi(q.text, where + ' text');
       checkBi(q.hint, where + ' hint');
       checkBi(q.explain, where + ' explain');
+      formCheck(q, where);
 
       if (q.kind === 'number') {
         if (!Number.isFinite(q.answer)) fail(`${where}: bad answer ${q.answer}`);

@@ -33,7 +33,7 @@ export const LANG_TAGS = {
   'sound-mix': bi('沒有聽清楚詞語的第一個聲音。', 'misses the first sound of the word.'),
   'number-word-mix': bi('數字和英文數字詞對不上。', 'does not match number words to numbers yet.'),
   'rhyme-mix': bi('分不清哪些詞的尾音相同。', 'cannot tell which words end with the same sound yet.'),
-  'greeting-mix': bi('不知道在什麼情景該說什麼日常用語。', 'is not sure which everyday phrase fits the situation.'),
+  'greeting-mix': bi('不知道在甚麼情景該說甚麼日常用語。', 'is not sure which everyday phrase fits the situation.'),
   'article-mix': bi('a、an、the 用錯了，沒有留意後面詞語的第一個聲音。', 'mixes up a, an and the, without listening to the next sound.'),
   'plural-mix': bi('眾數的拼法錯了，例如加錯 s 或 es，或沒記住不規則的眾數。', 'forms plurals wrongly, adding the wrong ending or missing irregular ones.'),
   'demonstrative-mix': bi('this、that、these、those 用錯了，沒有分清遠近和單複數。', 'mixes up this, that, these and those.'),

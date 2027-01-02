@@ -79,7 +79,7 @@ export const PAPER_ENGLISH = [
   pick('en-p5-tense', 5, 'en-gram', '書信中的時態', 'Tenses in a letter', '找時間詞，例如 yesterday、now、next 和 since。=Look for time words such as yesterday, now, next and since.', [
     gap('I ___ to you for two months.', 'have not written|do not write|am not writing|will not write'), gap('I ___ to Hong Kong this coming Sunday.', 'will come|came|have come|was coming'),
     gap('Yesterday we ___ to the museum.', 'went|go|have gone|will go'), gap('Last week I ___ many old buildings.', 'visited|visit|have visited|will visit'),
-    gap('I know you love ___ stickers.', 'collecting|collected|collects|collect'), gap('This morning I ___ a gift for you.', 'bought|buy|will buy|buying'),
+    gap('I know you love ___ stickers.', 'collecting|collected|collects|collect'), gap('This morning I ___ a gift for you.', 'bought|buy|buys|buying'),
     gap('Now I ___ my holiday with Grandma.', 'am spending|spent|spend to|was spending'), gap('We ___ here since Monday.', 'have been|are|were|will be'),
   ]),
   pick('en-p5-plan', 5, 'en-read', '閱讀行程表', 'Reading a day plan', '找出時間和地點，再回答。=Find the time and place first.', [
@@ -224,7 +224,7 @@ export const PAPER_ENGLISH = [
     gap('Please wait here ___ 3 o\'clock.', 'until|during|while|since'),
     gap('I read a book ___ the car ride.', 'during|until|while|by'),
     gap('The shop is open ___ 8 p.m.', 'until|during|for|since'),
-    gap('It rained ___ the whole night.', 'during|until|while|by'),
+    gap('I fell asleep ___ the film.', 'during|until|while|by'),
     gap('Do not talk ___ the exam.', 'during|until|while|since'),
     gap('I stayed up ___ midnight.', 'until|during|in|for'),
   ]),

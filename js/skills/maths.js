@@ -22,6 +22,7 @@ import {
   bi, NAMES, fmtTime, clockLabel, frac, mixed, gcd, lcm, fmtNum, makeChoices,
 } from '../util.js';
 
+const bothLangs = (text) => bi(text, text);
 const nm = (r) => r.pick(NAMES);
 const toMin = (h, m) => h * 60 + m;
 const fromMin = (t) => {
@@ -59,7 +60,7 @@ const p1Count = {
       text: bi('數一數，這裏有多少個？', 'Count the objects. How many are there?'),
       visual: { type: 'emoji', emoji, n, group: l === 3 ? 5 : 0 },
       answer: n,
-      hint: bi('逐個點著數，不要重複數同一個。', 'Touch each one as you count so none is counted twice.'),
+      hint: bi('逐個點着數，不要重複數同一個。', 'Touch each one as you count so none is counted twice.'),
       explain: bi(`一共有 ${n} 個。`, `There are ${n} altogether.`),
     };
   },
@@ -179,7 +180,7 @@ const p1Clock = {
       text: bi('現在是甚麼時間？', 'What time is it?'),
       visual: { type: 'clock', h, m },
       choices: makeChoices(r, { label: clockLabel(h, m) }, wrongs.map(([label, tag]) => ({ label, tag }))),
-      hint: bi('短針指小時，長針指分鐘。長針指著 12 是整點，指著 6 是半點。', 'The short hand shows the hour and the long hand the minutes. Long hand on 12 is o\'clock, on 6 is half past.'),
+      hint: bi('短針指小時，長針指分鐘。長針指着 12 是整點，指着 6 是半點。', 'The short hand shows the hour and the long hand the minutes. Long hand on 12 is o\'clock, on 6 is half past.'),
       explain: bi(`時間是 ${clockLabel(h, m)}。`, `The time is ${clockLabel(h, m)}.`),
     };
   },
@@ -550,7 +551,7 @@ const p4Decimal = {
     return {
       kind: 'number',
       visual: { type: 'prices', items: [{ e: '🍞', v: A / 100 }, { e: '🥤', v: B / 100 }] },
-      text: bi(`${n.zh}買了 $${A / 100} 的麵包和 $${B / 100} 的飲品，一共用了多少元？`, `${n.en} buys bread for $${A / 100} and a drink for $${B / 100}. How much is that altogether?`),
+      text: bi(`${n.zh}買了 $${A / 100} 的麪包和 $${B / 100} 的飲品，一共用了多少元？`, `${n.en} buys bread for $${A / 100} and a drink for $${B / 100}. How much is that altogether?`),
       answer: (A + B) / 100, unit: bi('元', 'dollars'),
       hint: bi('把兩個價錢的小數點對齊再相加。', 'Line up the decimal points of both prices, then add.'),
       explain: bi(`${A / 100} + ${B / 100} = ${(A + B) / 100}`, `${A / 100} + ${B / 100} = ${(A + B) / 100}`),
@@ -678,7 +679,7 @@ const p5FracAdd = {
       kind: 'choice', text: bi(`${frac(n1, d1)} ${op} ${frac(n2, d2)} = ?`, `${frac(n1, d1)} ${op} ${frac(n2, d2)} = ?`),
       choices: makeChoices(r, { label: correct }, wr),
       hint: bi(`先把分母通分成 ${L}：${frac(n1, d1)} = ${frac(a, L)}，${frac(n2, d2)} = ${frac(b, L)}。再把分子${sub ? '相減' : '相加'}。`, `Make the denominators the same, ${L}. ${frac(n1, d1)} = ${frac(a, L)} and ${frac(n2, d2)} = ${frac(b, L)}. Then ${sub ? 'subtract' : 'add'} the numerators.`),
-      explain: bi(`${frac(a, L)} ${op} ${frac(b, L)} = ${frac(res, L)} = ${correct}`, `${frac(a, L)} ${op} ${frac(b, L)} = ${frac(res, L)} = ${correct}`),
+      explain: bothLangs(`${frac(a, L)} ${op} ${frac(b, L)} = ${frac(res, L)}${frac(res, L) === correct ? '' : ` = ${correct}`}`),
     };
   },
 };
@@ -827,7 +828,7 @@ const p6FracDiv = {
         kind: 'choice', text: bi(`${frac(n1, d1)} × ${frac(n2, d2)} = ?`, `${frac(n1, d1)} × ${frac(n2, d2)} = ?`),
         choices: makeChoices(r, { label: res }, [{ label: mixed(n1 * d2, d1 * n2), tag: 'wrong-operation' }, { label: mixed(n1 + n2, d1 + d2), tag: 'add-straight' }, { label: mixed(n1 * n2 + 1, d1 * d2) }, { label: mixed(n1 * n2, d1 * d2 + 1) }]),
         hint: bi('分子乘分子，分母乘分母，最後約分。', 'Multiply the numerators, multiply the denominators, then simplify.'),
-        explain: bi(`${frac(n1 * n2, d1 * d2)} = ${res}`, `${frac(n1 * n2, d1 * d2)} = ${res}`),
+        explain: bothLangs(`${frac(n1, d1)} × ${frac(n2, d2)} = ${frac(n1 * n2, d1 * d2)}${frac(n1 * n2, d1 * d2) === res ? '' : ` = ${res}`}`),
       };
     }
     if (l === 2) {

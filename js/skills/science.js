@@ -84,7 +84,7 @@ export const SCIENCE_SKILLS = [
     ['', '根=roots', '吸收水分=take in water'], ['', '莖=stem', '支撐和運送水分=holds up and carries water'], ['', '葉=leaves', '製造食物=make food'],
     ['', '花=flower', '幫助繁殖=help make seeds'], ['', '果實=fruit', '保護種子=protects the seeds']]),
   sort('sci-p2-matter', 2, M, '推和拉', 'Push or pull', ['推=Push', '拉=Pull'], [
-    ['🛒', '把購物車向前送=sending a trolley forward', 0], ['🚪', '關上向外開的門=shutting a door away from you', 0], ['🔘', '按門鈴=pressing a doorbell', 0], ['⚽', '踢足球出去=kicking a ball away', 0],
+    ['🛒', '把購物車向前送=sending a trolley forward', 0], ['🪑', '把椅子推進桌下=sliding a chair under a desk', 0], ['🔘', '按門鈴=pressing a doorbell', 0], ['⚽', '踢足球出去=kicking a ball away', 0],
     ['🗄️', '打開抽屜=opening a drawer', 1], ['🪢', '拔河=tug of war', 1], ['🧳', '拖着行李喼=dragging a suitcase behind you', 1], ['🌱', '拔蘿蔔=pulling up a radish', 1]]),
   pick('sci-p2-earth', 2, E, '天氣和四季', 'Weather and seasons', [
     ['量度氣温要用甚麼？', 'What do we use to measure air temperature?', '温度計=Thermometer|直尺=Ruler|磅=Scales|指南針=Compass'],
@@ -145,7 +145,7 @@ export const SCIENCE_SKILLS = [
   ], '一次只改變一項。=Change only one thing at a time.'),
   sort('sci-p4-matter', 4, M, '物理變化和化學變化', 'Physical or chemical change', ['物理變化=Physical', '化學變化=Chemical'], [
     ['🧊', '冰塊融化=ice melting', 0], ['✂️', '把紙剪開=cutting paper', 0], ['🧂', '鹽溶在水裏=salt dissolving in water', 0], ['💨', '水沸騰=water boiling', 0],
-    ['🔥', '紙燃燒=paper burning', 1], ['🔩', '鐵釘生鏽=a nail rusting', 1], ['🥚', '煮熟雞蛋=boiling an egg', 1], ['🍞', '麵包烤焦=toast burning', 1]]),
+    ['🔥', '紙燃燒=paper burning', 1], ['🔩', '鐵釘生鏽=a nail rusting', 1], ['🥚', '煮熟雞蛋=boiling an egg', 1], ['🍞', '麪包烤焦=toast burning', 1]]),
   pick('sci-p4-earth', 4, E, '天氣、氣候和四季', 'Weather, climate and seasons', [
     ['地球分為哪三層？', 'Which three layers make up the Earth?', '地殼、地幔、地核=Crust, mantle, core|泥土、沙、水=Soil, sand, water|海洋、陸地、空氣=Sea, land, air'],
     ['日夜交替主要是因為甚麼？', 'What mainly causes day and night?', '地球自轉=The Earth spinning|太陽繞着地球轉=The Sun circling the Earth|雲遮住太陽=Clouds covering the Sun|月亮繞地球轉=The Moon circling the Earth'],

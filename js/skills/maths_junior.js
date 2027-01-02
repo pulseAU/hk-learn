@@ -78,7 +78,7 @@ const s1Directed = {
       if (op === '−' && y < 0) tags[x - Math.abs(y)] = 'minus-minus';
       tags[-ans] = 'sign-error';
       hint = bi('減去一個負數，等於加上它的正數。', 'Taking away a negative is the same as adding the positive.');
-      explain = bi(`${expr.replace(/[()]/g, '')} 的結果是 ${sgn(ans)}。`, `The result is ${sgn(ans)}.`);
+      explain = bi(`${expr} 的結果是 ${sgn(ans)}。`, `The result is ${sgn(ans)}.`);
     } else if (l === 2) {
       const a = r.int(2, 12), b = r.int(2, 12), t = r.int(0, 3);
       if (t === 0) { expr = `${par(-a)} × ${b}`; ans = -a * b; tags[a * b] = 'sign-error'; }
@@ -163,7 +163,7 @@ const s1Algebra = {
       const wr = [`${a + b}xy`, `${b}x + ${a}y`, `${a + b}(x + y)`, `${a}x × ${b}y`].map((label) => ({ label, tag: 'collect-unlike' }));
       wr[1].tag = 'swap-coefficients';
       return {
-        kind: 'choice', text: bi(`每${things[0].zh.slice(-1)}$x，每${things[1].zh.slice(-1)}$y。買 ${a} ${things[0].zh} 和 ${b} ${things[1].zh}，總價是多少？`, `One of the ${things[0].en} costs $x and one of the ${things[1].en} costs $y. What do ${a} ${things[0].en} and ${b} ${things[1].en} cost altogether?`),
+        kind: 'choice', text: bi(`一${things[0].zh}售 $x，一${things[1].zh}售 $y。買 ${a} ${things[0].zh}和 ${b} ${things[1].zh}，總價是多少？`, `One of the ${things[0].en} costs $x and one of the ${things[1].en} costs $y. What do ${a} ${things[0].en} and ${b} ${things[1].en} cost altogether?`),
         choices: makeChoices(r, { label: right }, wr),
         hint: bi('每種物品的數量乘單價，再相加。不同的字母項不能合併。', 'Multiply each number by its own price, then add. Terms with different letters cannot be combined.'),
         explain: bi(`總價是 ${right} 元。`, `The total is $(${right}).`),
@@ -206,10 +206,10 @@ const s1Lineq = {
     }
     const c = r.int(1, 4), a = c + r.int(1, 5), x = nz(r, -6, 8), b = nz(r, -9, 9), d = (a - c) * x + b;
     return {
-      kind: 'number', text: bi(`解 ${a}x${addn(b)} = ${c}x${addn(d)}。`, `Solve ${a}x${addn(b)} = ${c}x${addn(d)}.`), answer: x,
+      kind: 'number', text: bi(`解 ${a}x${addn(b)} = ${c === 1 ? '' : c}x${addn(d)}。`, `Solve ${a}x${addn(b)} = ${c === 1 ? '' : c}x${addn(d)}.`), answer: x,
       tags: { [-x]: 'move-term-sign', [rnd((d - b) / (a + c))]: 'unlike-terms' },
       hint: bi('把有 x 的項移到一邊，常數項移到另一邊。移項要變號。', 'Collect the x terms on one side and the numbers on the other. A term changes sign when it crosses the equals sign.'),
-      explain: bi(`${a - c}x = ${sgn(d - b)}，x = ${sgn(x)}。`, `${a - c}x = ${sgn(d - b)}, so x = ${sgn(x)}.`),
+      explain: a - c === 1 ? bi(`移項後得 x = ${sgn(x)}。`, `Collecting terms gives x = ${sgn(x)}.`) : bi(`${a - c}x = ${sgn(d - b)}，x = ${sgn(x)}。`, `${a - c}x = ${sgn(d - b)}, so x = ${sgn(x)}.`),
     };
   },
 };

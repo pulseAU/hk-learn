@@ -4,8 +4,8 @@
 export const M = '−';
 export const sgn = (n) => (n < 0 ? M + Math.abs(n) : String(n));
 export const par = (n) => (n < 0 ? `(${M}${-n})` : String(n));
-// " + 5" or " − 5"
-export const addn = (n) => (n < 0 ? ` ${M} ${-n}` : ` + ${n}`);
+// " + 5" or " − 5", and nothing for 0
+export const addn = (n) => (n === 0 ? '' : n < 0 ? ` ${M} ${-n}` : ` + ${n}`);
 // a coefficient with its letter, 3x, x, −x
 export const coef = (c, v) => (c === 1 ? v : c === -1 ? M + v : sgn(c) + v);
 export const pw = (v, e) => (e === 0 ? '1' : e === 1 ? v : `${v}^{${e}}`);

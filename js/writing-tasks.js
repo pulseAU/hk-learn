@@ -9,11 +9,11 @@ export const WRITING_TASKS = [
   task('en-up-ferry', 'en', 'upper', 'The last ferry', 'You and your cousin miss the last ferry home from an outlying island. Write a story of about 120 words.', ['Where and when are you?', 'What is the problem?', 'How do you solve it?', 'What did you learn?']),
   task('en-up-letter', 'en', 'upper', 'An email to the principal', 'Write an email to your school principal suggesting one change that would make lunchtime better. Give two reasons.', ['Your idea', 'First reason and an example', 'Second reason and an example', 'A polite ending']),
   task('en-sec-view', 'en', 'secondary', 'Should students have phones at school?', 'Write about 200 words giving your view. Include one point someone might make against you, and answer it.', ['Your view', 'Two points for it', 'One point against and your answer']),
-  task('zh-low-park', 'zh', 'lower', '在公園的一天', '寫一寫你在公園看到和做過的事情,寫四至八句。', ['你和誰一起去?', '你看到甚麼?', '你有甚麼感受?']),
-  task('zh-low-help', 'zh', 'lower', '我幫了一個忙', '寫一寫你幫助別人的一件事。', ['你幫了誰?', '你怎樣幫?', '對方有甚麼反應?']),
-  task('zh-up-rain', 'zh', 'upper', '一場突如其來的大雨', '記敘一次遇上大雨的經歷,約二百字,寫出事情的經過和你的感受。', ['時間和地點', '事情的起因', '經過和你的做法', '結果和感受']),
-  task('zh-up-letter', 'zh', 'upper', '給朋友的一封信', '寫信給一位轉校的同學,告訴他學校最近發生的一件事,約二百字。', ['稱呼和問候', '要告訴他的事', '你的想法', '祝福語和署名']),
-  task('zh-sec-view', 'zh', 'secondary', '做家務是否子女的責任?', '寫一篇約三百字的文章,說明你的看法,並回應一個相反的意見。', ['你的立場', '兩個理由和例子', '相反意見和你的回應']),
+  task('zh-low-park', 'zh', 'lower', '在公園的一天', '寫一寫你在公園看到和做過的事情，寫四至八句。', ['你和誰一起去？', '你看到甚麼？', '你有甚麼感受？']),
+  task('zh-low-help', 'zh', 'lower', '我幫了一個忙', '寫一寫你幫助別人的一件事。', ['你幫了誰？', '你怎樣幫？', '對方有甚麼反應？']),
+  task('zh-up-rain', 'zh', 'upper', '一場突如其來的大雨', '記敘一次遇上大雨的經歷，約二百字，寫出事情的經過和你的感受。', ['時間和地點', '事情的起因', '經過和你的做法', '結果和感受']),
+  task('zh-up-letter', 'zh', 'upper', '給朋友的一封信', '寫信給一位轉校的同學，告訴他學校最近發生的一件事，約二百字。', ['稱呼和問候', '要告訴他的事', '你的想法', '祝福語和署名']),
+  task('zh-sec-view', 'zh', 'secondary', '做家務是否子女的責任？', '寫一篇約三百字的文章，說明你的看法，並回應一個相反的意見。', ['你的立場', '兩個理由和例子', '相反意見和你的回應']),
 ];
 
 export const bandOf = (grade) => (grade <= 3 ? 'lower' : grade <= 6 ? 'upper' : 'secondary');

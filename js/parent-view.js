@@ -83,7 +83,7 @@ export function subjectProgressCard(grade, stats, subjectId = 'maths') {
         <button class="btn soft" data-act="report" data-subject="${subject.id}">${esc(tr('查看完整報告', 'Open the full report'))}</button>
       </div>
     </div>
-    <p class="tiny muted">${esc(tr('近期正確率。斜體範疇來自較低年級，用來溫習基礎。', 'Recent accuracy. Italic topics come from earlier years, to keep the basics fresh.'))}</p>
+    <p class="tiny muted">${esc(tr('近期正確率。斜體範疇來自較低年級，用來温習基礎。', 'Recent accuracy. Italic topics come from earlier years, to keep the basics fresh.'))}</p>
   </section>`;
 }
 
@@ -115,13 +115,13 @@ export function evidenceCard(subject, grade, stats) {
         <table class="parentTable"><thead><tr><th>${esc(tr('範疇', 'Topic'))}</th><th>${esc(tr('近期', 'Recent'))}</th>
           ${hasPrevious ? `<th>${esc(tr('較早', 'Earlier'))}</th>` : ''}
           <th>${esc(tr('技能覆蓋', 'Skills tried'))}</th></tr></thead>
-        <tbody>${rows.map((row) => `<tr${row.revision ? ' class="revision"' : row.upcoming ? ' class="outsideGrade"' : ''}><th scope="row">${esc(row.label)}${row.revision ? ` <small>${esc(tr('溫習', 'revision'))}</small>` : row.upcoming ? ` <small>${esc(tr('之後學習', 'later'))}</small>` : ''}</th>
+        <tbody>${rows.map((row) => `<tr${row.revision ? ' class="revision"' : row.upcoming ? ' class="outsideGrade"' : ''}><th scope="row">${esc(row.label)}${row.revision ? ` <small>${esc(tr('温習', 'revision'))}</small>` : row.upcoming ? ` <small>${esc(tr('之後學習', 'later'))}</small>` : ''}</th>
           <td>${row.value ?? 0}% <small>· ${row.value === null ? esc(tr('未評估', 'Unassessed')) : `${row.answers} ${esc(tr('題', 'answers'))}`}</small>${row.value !== null && row.answers >= 3 ? ' ' + levelTag(row.value, 100) : ''}</td>
           ${hasPrevious ? `<td>${row.previous === null ? '—' : `${row.previous}%`}</td>` : ''}
           <td>${row.upcoming ? '—' : `${row.seen}/${row.total}`}</td></tr>`).join('')}</tbody></table>
         ${!graphic ? `<p class="tiny muted">${esc(tr('這個年級的範疇太少，正確率以表格顯示。', 'This year has fewer than three topics, so scores are shown in the table.'))}</p>` : ''}
         ${rows.some((row) => row.value === null) ? `<p class="tiny muted">${esc(tr('未有作答紀錄的範疇在圖中顯示為 0%。', 'The chart shows 0% for topics with no recorded answers.'))}</p>` : ''}
-        ${hasRevision ? `<p class="tiny muted">${esc(tr('標示「溫習」的範疇來自較低年級，用來顯示基礎是否穩固。', 'Topics marked revision come from earlier years, to show whether the foundations are secure.'))}</p>` : ''}
+        ${hasRevision ? `<p class="tiny muted">${esc(tr('標示「温習」的範疇來自較低年級，用來顯示基礎是否穩固。', 'Topics marked revision come from earlier years, to show whether the foundations are secure.'))}</p>` : ''}
         ${hasUpcoming ? `<p class="tiny muted">${esc(tr('灰色範疇會在較高年級學習。', 'Grey topics are studied in later years.'))}</p>` : ''}
         ${hasPrevious
           ? `<p class="tiny muted">${esc(tr('較早分數使用同一批技能在近期五題之前的三至五次作答。', 'Earlier scores use the preceding three to five answers per skill, for the same set of skills.'))}</p>`

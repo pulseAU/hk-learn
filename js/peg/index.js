@@ -38,7 +38,7 @@ const T = {
   zin: bi('放大', 'Zoom in'), zout: bi('縮小', 'Zoom out'),
   loading: bi('準備緊機器…', 'Warming up the machine…'),
   noGL: bi('這部機需要 3D 顯示，這個瀏覽器暫時不支援。', 'This machine needs 3D graphics, which this browser does not offer.'),
-  how: bi('轉盤停下前，手臂會在紅色箭咀下面伸出去。摸中釘就得獎品，摸中空位就冇。', 'The arm reaches down under the red arrow. If it touches a peg you get that prize, and if it finds a gap you get nothing.'),
+  how: bi('轉盤停下前，手臂會在紅色箭咀下面伸出去。摸中釘就得獎品，摸中空位便沒有獎品。', 'The arm reaches down under the red arrow. If it touches a peg you get that prize, and if it finds a gap you get nothing.'),
 };
 const t = (k, ...a) => L(typeof T[k] === 'function' ? T[k](...a) : T[k]);
 const PLAY_SECONDS = 20;

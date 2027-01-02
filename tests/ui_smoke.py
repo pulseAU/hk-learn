@@ -204,6 +204,7 @@ try:
         # Drill a single skill by tapping its tile.
         page.click('[data-act="go-progress"]')
         page.wait_for_selector('details.stage[open] .tile')
+        page.eval_on_selector('details.stage[open] .tile', "el => el.scrollIntoView({ block: 'center' })")
         page.click('details.stage[open] .tile >> nth=0', force=True)
         page.wait_for_selector('.qcard')
         check('Skill practice' in page.inner_text('.qhead'), 'drill mode label')
@@ -270,7 +271,7 @@ try:
         sc.click('[data-act="home"]')
         sc.wait_for_selector('.mission')
         check(sc.query_selector('details.stage[data-stage="mp"][open]') is None, 'the primary stage should start closed for an S5 child')
-        check(sc.query_selector('.floaters span') is not None, 'floating background should be present')
+        check(sc.query_selector('.floaters') is None, 'nothing should drift behind the page')
         sc.wait_for_timeout(1800)
         sc.screenshot(path=f'{shots}/21-home-s5.png', full_page=True)
         sc.click('[data-act="mission-go"][data-id="weak"]')
@@ -431,7 +432,7 @@ try:
         check(st['buddy']['coins'] >= 5 + coins_now, 'the daily bonus should be paid on the first round of the day')
         bp.click('.result [data-act="go-play"]')
         bp.wait_for_selector('.gameCard')
-        check(bp.locator('.gameCard').count() == 3, 'the rewards page should offer the three games')
+        check(bp.locator('.gameCard').count() == 4, 'the rewards page should offer the three games and the shop')
         check(bp.locator('.pet, .scene, .foodTile').count() == 0, 'there should be no pet room or food')
         bp.screenshot(path=f'{shots}/44-rewards.png', full_page=True)
         # An old profile that stored an animal shows a Hong Kong sticker instead.

@@ -23,7 +23,7 @@ const PICCHARS = [
 const k1Pic = itemSkill({
   id: 'c-k1-pic', grade: -2, strand: 'cn-char',
   name: bi('看圖認字', 'Match the picture to the character'),
-  hint: bi('先看圖畫，想一想它叫什麼，再找一找哪個字最像它的樣子。', 'Look at the picture, say what it is, then find the character that goes with it.'),
+  hint: bi('先看圖畫，想一想它叫甚麼，再找一找哪個字最像它的樣子。', 'Look at the picture, say what it is, then find the character that goes with it.'),
   tag: 'picture-char-mix',
   auto: true,
   items: PICCHARS.flatMap(([e, c, d]) => [
@@ -65,7 +65,7 @@ const k2Opp = pairSkill({
   pairs: [
     ['大', '小', 1, ['細']], ['上', '下', 1], ['多', '少', 1], ['長', '短', 1], ['高', '矮', 1, ['低']], ['前', '後', 1], ['左', '右', 1],
     ['開', '關', 1], ['冷', '熱', 1], ['快', '慢', 1], ['遠', '近', 1], ['黑', '白', 1],
-    ['輕', '重', 2], ['新', '舊', 2], ['男', '女', 2], ['天', '地', 2], ['日', '夜', 2], ['早', '晚', 2], ['胖', '瘦', 2], ['好', '壞', 2], ['進', '出', 2],
+    ['輕', '重', 2], ['新', '舊', 2], ['男', '女', 2], ['天', '地', 2], ['哭', '笑', 2], ['早', '晚', 2], ['胖', '瘦', 2], ['好', '壞', 2], ['進', '出', 2],
     ['深', '淺', 3], ['厚', '薄', 3], ['乾', '濕', 3], ['真', '假', 3], ['苦', '甜', 3],
   ],
 });
@@ -73,13 +73,13 @@ const k2Opp = pairSkill({
 // [picture, word, tier]
 const PICWORDS = [
   ['🍎', '蘋果', 1], ['🍌', '香蕉', 1], ['🍉', '西瓜', 1], ['🐶', '小狗', 1], ['🐱', '小貓', 1], ['🚗', '汽車', 1], ['✈️', '飛機', 1], ['🌞', '太陽', 1],
-  ['🌙', '月亮', 2], ['⭐', '星星', 2], ['🌸', '花朵', 2], ['🦋', '蝴蝶', 2], ['🐘', '大象', 2], ['🐒', '猴子', 2], ['🐰', '兔子', 2], ['🚌', '巴士', 2], ['🚢', '輪船', 2], ['🍞', '麵包', 2], ['🥛', '牛奶', 2], ['🏠', '房子', 2],
+  ['🌙', '月亮', 2], ['⭐', '星星', 2], ['🌸', '花朵', 2], ['🦋', '蝴蝶', 2], ['🐘', '大象', 2], ['🐒', '猴子', 2], ['🐰', '兔子', 2], ['🚌', '巴士', 2], ['🚢', '輪船', 2], ['🍞', '麪包', 2], ['🥛', '牛奶', 2], ['🏠', '房子', 2],
   ['☂️', '雨傘', 3], ['🎒', '書包', 3], ['⌚', '手錶', 3], ['🚲', '單車', 3], ['🎈', '氣球', 3], ['🏫', '學校', 3], ['🍦', '雪糕', 3], ['🧦', '襪子', 3], ['👟', '鞋子', 3], ['🚇', '地鐵', 3],
 ];
 const k2Word = itemSkill({
   id: 'c-k2-word', grade: -1, strand: 'cn-word',
   name: bi('看圖認詞語', 'Match the picture to the word'),
-  hint: bi('先說出圖畫是什麼，再看哪個詞語的字最像你說的。', 'Say what the picture is, then pick the word that matches.'),
+  hint: bi('先說出圖畫是甚麼，再看哪個詞語的字最像你說的。', 'Say what the picture is, then pick the word that matches.'),
   tag: 'picture-char-mix',
   auto: true,
   items: PICWORDS.map(([e, w, d]) => Q(bi('這幅圖是哪一個詞語？', 'Which word goes with this picture?'), w, [], d, { v: pic(e), g: 'f', e: bi(`這是「${w}」。`, `This picture is 「${w}」.`) })),
@@ -93,7 +93,7 @@ export const STROKES = [
   ['日', 4], ['月', 4], ['水', 4], ['火', 4], ['木', 4], ['手', 4], ['中', 4], ['天', 4], ['不', 4], ['心', 4], ['王', 4], ['牛', 4],
   ['田', 5], ['目', 5], ['白', 5], ['石', 5], ['出', 5], ['生', 5], ['左', 5], ['右', 5], ['立', 5], ['母', 5], ['本', 5], ['正', 5],
   ['老', 6], ['回', 6], ['先', 6], ['年', 6], ['好', 6], ['耳', 6], ['米', 6], ['竹', 6],
-  ['男', 7], ['見', 7], ['花', 7], ['足', 7], ['走', 7], ['車', 7], ['每', 7], ['住', 7],
+  ['男', 7], ['見', 7], ['吹', 7], ['足', 7], ['走', 7], ['車', 7], ['每', 7], ['住', 7],
   ['雨', 8], ['門', 8], ['長', 8], ['金', 8], ['青', 8], ['明', 8], ['的', 8], ['林', 8],
 ];
 const k3Stroke = itemSkill({
@@ -117,7 +117,7 @@ const PICSENT = [
 const k3Sent = itemSkill({
   id: 'c-k3-picsent', grade: 0, strand: 'cn-sent',
   name: bi('看圖選句子', 'Match the picture to the sentence'),
-  hint: bi('先看看圖畫裏的人在做什麼，再讀句子最後的幾個字。', 'Look at what the person is doing, then read the end of each sentence.'),
+  hint: bi('先看看圖畫裏的人在做甚麼，再讀句子最後的幾個字。', 'Look at what the person is doing, then read the end of each sentence.'),
   tag: 'picture-char-mix',
   auto: true,
   items: PICSENT.map(([e, s, d]) => Q(bi('哪一句最合這幅圖？', 'Which sentence goes with this picture?'), s, [], d, { v: pic(e), g: 'f', e: bi(`圖畫裏是：${s}`, `The picture shows 「${s}」.`) })),
