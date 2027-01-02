@@ -118,4 +118,30 @@ export const PAPER_CHINESE = [
     ...[['我們應該珍惜食水。', '難道我們不應該珍惜食水嗎？', '難道我們應該珍惜食水嗎？|我們應該珍惜食水嗎？也許不必。|難道我們不可以浪費食水嗎？'], ['這麼美的景色不能不令人讚歎。', '這麼美的景色，怎能不令人讚歎呢？', '這麼美的景色，怎能令人讚歎呢？|這麼美的景色，為甚麼要讚歎呢？|這麼美的景色，難道令人失望嗎？']]
       .map(([s, right, wrong]) => rewrite(s, '哪一句反問句的意思和原句相同？', 'Which rhetorical question keeps the meaning?', `${right}|${wrong}`)),
   ]),
+  pick('c-k1-weather', -2, 'cn-word', '天氣', 'The weather', '看看圖畫，天氣是怎樣的？=Look at the picture. What is the weather like?',
+    [['☀️', '晴天'], ['🌧️', '雨天'], ['☁️', '陰天'], ['🌬️', '大風'], ['❄️', '下雪']]
+      .map(([e, w], i, all) => ask(`${e} 是甚麼天氣？`, `What is the weather? ${e}`, [w, ...[1, 2, 3].map((k) => all[(i + k) % all.length][1])].join('|')))),
+  pick('c-k1-daytime', -2, 'cn-word', '早上、中午、晚上', 'Times of day', '想一想你甚麼時候做這件事。=Think about when you do it.', [
+    ask('🌅 太陽剛剛升起，是甚麼時候？', 'The sun has just come up. What time of day is it?', '早上|中午|晚上'), ask('🌙 天黑了，看見月亮，是甚麼時候？', 'It is dark and the moon is out. What time of day is it?', '晚上|早上|中午'),
+    ask('🍱 吃午飯的時候是甚麼時候？', 'When do we eat lunch?', '中午|早上|晚上'), ask('⏰ 起牀上學是甚麼時候？', 'When do we get up for school?', '早上|中午|晚上'),
+    ask('🛌 睡覺前聽故事是甚麼時候？', 'When do we hear a bedtime story?', '晚上|早上|中午'),
+  ]),
+  ...passage('c-p2-idiom-story', 2, '成語故事：鑿壁借光', 'An old story: borrowing light', '古時候，有個叫匡衡的孩子很喜歡讀書，可是家裏窮，晚上沒有錢點燈。他發現鄰居家的燈光很亮，便在牆上開了一個小洞，讓光線照過來。匡衡借着這一點光，每晚用心讀書，長大後成了很有學問的人。', [
+    ['匡衡晚上為甚麼沒有燈？', 'Why had Kuang Heng no lamp at night?', '家裏貧窮|他怕光|家人不准|天氣太熱'], ['他在哪裏開了一個小洞？', 'Where did he make a small hole?', '牆上|屋頂|地上|窗簾上'], ['光線是從哪裏來的？', 'Where did the light come from?', '鄰居家|月亮|街燈|學校'],
+    ['匡衡長大後怎樣？', 'What was he like when he grew up?', '很有學問|很有氣力|很會做飯|很愛睡覺'], ['這個故事讚賞匡衡甚麼？', 'What does the story praise?', '勤奮好學|喜歡玩耍|善於唱歌|跑得很快'],
+  ]),
+  pick('c-p5-wordsense', 5, 'cn-word', '詞義辨析', 'Choosing between close words', '把每個詞放進句子裏讀一次。=Read the sentence with each word in it.', [
+    blank('站在山頂上，整個維港的景色＿＿眼前。', '呈現|表現|出現過|展覽'), blank('爸爸做事很＿＿，每個細節都檢查清楚。', '仔細|詳盡|精緻|細小'),
+    blank('經過大家的努力，問題終於得到＿＿。', '解決|解釋|解散|了解'), blank('圖書館裏要＿＿安靜，以免打擾別人。', '保持|保存|保護|保證'),
+    blank('老師＿＿我們多閱讀課外書。', '鼓勵|鼓掌|獎勵|勉強'), blank('這次旅行給我留下了深刻的＿＿。', '印象|想像|現象|形象'),
+    blank('他雖然失敗了，但沒有＿＿。', '氣餒|氣憤|氣派|氣味'), blank('天氣突然轉涼，媽媽＿＿我要多穿衣服。', '叮囑|囑託|委託|請教'),
+  ]),
+  ...passage('c-p5-trip', 5, '閱讀理解：登山頂', 'Reading: a trip to the Peak', '星期六清晨，我和表哥乘纜車到太平山頂。車廂沿着陡峭的路軌慢慢上升，兩旁的樓房彷彿都傾斜了，我緊張得握住扶手。到了山頂，薄霧仍未散去，我不免有些失望。我們沿着小路走了半圈，陽光忽然穿過雲層，維港和九龍的高樓一下子清晰起來。表哥笑着說：「幸好沒有急着下山。」', [
+    ['他們乘甚麼上山頂？', 'How did they go up the Peak?', '纜車|巴士|地鐵|渡輪'], ['樓房「彷彿都傾斜了」是因為甚麼？', 'Why did the buildings seem to lean?', '纜車沿陡坡上升|樓房快要倒塌|那天刮大風|「我」閉着眼睛'], ['剛到山頂時「我」有甚麼感受？', 'How did the writer feel on arriving?', '失望|自豪|憤怒|害怕'],
+    ['景色甚麼時候清晰起來？', 'When did the view become clear?', '陽光穿過雲層後|剛下纜車時|下山以後|天黑以後'], ['表哥的話表示甚麼？', 'What does the cousin mean?', '耐心等一會是值得的|下次不要再來|纜車走得太慢|應該早點回家'],
+  ]),
+  ...passage('c-p6-roof', 6, '閱讀理解：天台上的綠色', 'Reading: green roofs', '不少城市開始在天台栽種植物。泥土和植物能阻擋部分陽光，使頂層室內較為清涼，從而減少開冷氣的需要。下雨時，綠化天台可暫時留住一些雨水，減輕排水渠的壓力。不過，天台綠化並非處處可行：樓宇結構必須承受得起泥土和水的重量，日後亦要有人定期打理。因此，動工之前應先請專業人士評估。', [
+    ['綠化天台怎樣令頂層較清涼？', 'How does a green roof cool the top floor?', '阻擋部分陽光|製造冷風|反射雨水|增加窗戶'], ['下雨時綠化天台有甚麼作用？', 'What does it do when it rains?', '暫時留住雨水|令雨停止|把雨水變成食水|阻止颱風'], ['下列哪一項是文中提到的限制？', 'Which limit does the text mention?', '樓宇要承受得起重量|植物一定不能開花|只限郊區樓宇|每天要更換泥土'],
+    ['作者建議動工前做甚麼？', 'What should be done before starting?', '請專業人士評估|先買冷氣機|拆除排水渠|通知全港市民'], ['本文的寫作手法以甚麼為主？', 'What kind of writing is this mainly?', '說明|抒情|記敘人物|詩歌'],
+  ]),
 ];

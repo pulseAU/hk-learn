@@ -199,6 +199,40 @@ const compass8 = skill('p4-compass8', 4, 'shape', '八個主要方向', 'The eig
     explain: bi(`向${right ? '右' : '左'}轉 ${deg}° 即移 ${steps} 格，面向${D[to][0]}。`, `${deg}° is ${steps} steps, so he faces ${D[to][1]}.`) };
 });
 
+const kPosition = pickSkill({
+  id: 'k1-position', grade: -2, strand: 'shape', name: bi('上面、下面、裏面、外面', 'Above, below, inside, outside'), hint: '想一想它在哪裏。=Think about where it is.',
+  items: [['天花板在我們的哪裏？', 'Where is the ceiling?', '上面|下面|裏面'], ['地板在我們的哪裏？', 'Where is the floor?', '下面|上面|裏面'], ['牛奶倒進杯子後，在杯子的哪裏？', 'Where is milk after you pour it into a cup?', '裏面|外面|上面'],
+    ['下雨時我們不出門，是留在屋的哪裏？', 'When it rains and we stay in, where are we?', '裏面|外面|下面'], ['在公園玩耍時，我們在屋的哪裏？', 'When we play in the park, where are we?', '外面|裏面|下面'], ['走路時，地面在鞋子的哪裏？', 'When you walk, where is the ground compared with your shoes?', '下面|上面|裏面']],
+});
+
+const skipTwo = skill('k2-skip', -1, 'number', '找規律：下一個數', 'What number comes next', (r, level) => {
+  const step = level === 1 ? 1 : level === 2 ? 2 : r.pick([2, 5]), start = step === 5 ? r.int(1, 5) * 5 : r.int(1, 8), seq = [0, 1, 2].map((i) => start + i * step), a = start + 3 * step;
+  return { kind: 'choice', text: bi(`${seq.join('、')}、？ 下一個是甚麼？`, `${seq.join(', ')}, ? What comes next?`), choices: makeChoices(r, { label: String(a) }, [a - 1, a + 1, a + 2].map((n) => ({ label: String(n) }))),
+    hint: bi('看看每次多了多少。', 'See how much it goes up each time.'), explain: bi(`每次加 ${step}，下一個是 ${a}。`, `It goes up by ${step}, so ${a} is next.`) };
+});
+
+const howMany = skill('k2-howmany-more', -1, 'number', '多了幾個', 'How many more', (r, level) => {
+  const [a, b] = r.shuffle(['🐱', '🐶', '🐰', '🐻']).slice(0, 2), few = r.int(2, level === 1 ? 3 : 5), d = r.int(1, level === 3 ? 4 : 3);
+  return { kind: 'choice', text: bi(`${a.repeat(few + d)}\n${b.repeat(few)}\n${a} 比 ${b} 多幾隻？`, `${a.repeat(few + d)}\n${b.repeat(few)}\nHow many more ${a} than ${b}?`), choices: makeChoices(r, { label: String(d) }, [d + 1, d + 2, 2 * few + d].map((n) => ({ label: String(n) }))),
+    hint: bi('一隻對一隻，看看剩下幾隻。', 'Match them one to one and count the ones left over.'), explain: bi(`多 ${d} 隻。`, `There are ${d} more.`) };
+});
+
+const reflex = skill('p6-reflex', 6, 'shape', '反角', 'Reflex angles', (r, level) => {
+  const a = level === 1 ? r.int(3, 16) * 10 : r.int(21, 169), back = level === 3 && r.int(0, 1) === 1;
+  return back
+    ? number(`一個反角是 ${360 - a}°，圍成一周的另一個角是多少度？`, `A reflex angle is ${360 - a}°. What is the other angle in the full turn?`, a, ['一周是 360°。', 'A full turn is 360°.'], [`360° − ${360 - a}° = ${a}°`, `360° − ${360 - a}° = ${a}°`])
+    : number(`一個角是 ${a}°，與它合成一周的反角是多少度？`, `An angle is ${a}°. What is the reflex angle that completes the full turn?`, 360 - a, ['一周是 360°。', 'A full turn is 360°.'], [`360° − ${a}° = ${360 - a}°`, `360° − ${a}° = ${360 - a}°`]);
+});
+
+const journey = skill('p6-journey', 6, 'measures', '行程應用題', 'Journeys and speed', (r, level) => {
+  const v = r.int(8, 16) * 5, t = r.int(2, 5);
+  if (level === 1) return number(`一輛車以每小時 ${v} 公里行駛，${t} 小時可行多少公里？`, `A car travels at ${v} km/h. How far does it go in ${t} hours?`, v * t, ['路程 = 速率 × 時間。', 'Distance = speed × time.'], [`${v} × ${t} = ${v * t}`, `${v} × ${t} = ${v * t}`]);
+  if (level === 2) return number(`路程 ${v * t} 公里，以每小時 ${v} 公里行駛，需要多少小時？`, `How many hours does it take to travel ${v * t} km at ${v} km/h?`, t, ['時間 = 路程 ÷ 速率。', 'Time = distance ÷ speed.'], [`${v * t} ÷ ${v} = ${t}`, `${v * t} ÷ ${v} = ${t}`]);
+  const v2 = v + 2 * r.int(1, 4) * 5, avg = (v + v2) / 2;
+  return number(`一輛車先以每小時 ${v} 公里行駛 ${t} 小時，再以每小時 ${v2} 公里行駛 ${t} 小時。全程平均速率是每小時多少公里？`, `A car goes at ${v} km/h for ${t} hours, then at ${v2} km/h for ${t} hours. What is its average speed in km/h?`, avg,
+    ['平均速率 = 總路程 ÷ 總時間。', 'Average speed = total distance ÷ total time.'], [`(${v * t} + ${v2 * t}) ÷ ${2 * t} = ${avg}`, `(${v * t} + ${v2 * t}) ÷ ${2 * t} = ${avg}`]);
+});
+
 export const PAPER_MATHS = [solids, digitGap, boxes, units, buildNumber, expression, approx, factorSum,
   weigh, delivery, fractionType, mixed, toDecimal, roman, nearOne, mixedOps,
-  timesWord, interval, timeTools, addSub, primes, compass8];
+  timesWord, interval, timeTools, addSub, primes, compass8, kPosition, skipTwo, howMany, reflex, journey];
