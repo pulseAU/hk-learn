@@ -17,6 +17,8 @@ const passage = (id, grade, zh, en, text, qs) => [pick(id, grade, 'cn-read', zh,
 const order = (id, grade, sentences) => sentenceSkill({ id, grade, strand: 'cn-sent', name: bi('重組段落', 'Put the paragraph in order'), sentences,
   ask: '把句子排成通順的段落。=Put the sentences in order to make a paragraph.', lang: null });
 const sound = (s, options) => ask(`填上表示聲音的詞語。\n${s}`, `Choose the sound word.\n${s}`, options);
+const part = (s, options) => ask(s, s, options);
+const plain = (s, options) => ask(s, s, options);
 const rewrite = (s, how, howEn, options) => ask(`${how}\n${s}`, `${howEn}\n${s}`, options);
 
 export const PAPER_CHINESE = [
@@ -143,5 +145,41 @@ export const PAPER_CHINESE = [
   ...passage('c-p6-roof', 6, '閱讀理解：天台上的綠色', 'Reading: green roofs', '不少城市開始在天台栽種植物。泥土和植物能阻擋部分陽光，使頂層室內較為清涼，從而減少開冷氣的需要。下雨時，綠化天台可暫時留住一些雨水，減輕排水渠的壓力。不過，天台綠化並非處處可行：樓宇結構必須承受得起泥土和水的重量，日後亦要有人定期打理。因此，動工之前應先請專業人士評估。', [
     ['綠化天台怎樣令頂層較清涼？', 'How does a green roof cool the top floor?', '阻擋部分陽光|製造冷風|反射雨水|增加窗戶'], ['下雨時綠化天台有甚麼作用？', 'What does it do when it rains?', '暫時留住雨水|令雨停止|把雨水變成食水|阻止颱風'], ['下列哪一項是文中提到的限制？', 'Which limit does the text mention?', '樓宇要承受得起重量|植物一定不能開花|只限郊區樓宇|每天要更換泥土'],
     ['作者建議動工前做甚麼？', 'What should be done before starting?', '請專業人士評估|先買冷氣機|拆除排水渠|通知全港市民'], ['本文的寫作手法以甚麼為主？', 'What kind of writing is this mainly?', '說明|抒情|記敘人物|詩歌'],
+  ]),
+  pick('c-p1-parts', 1, 'cn-char', '部件組合', 'Putting parts together', '把兩個部件合起來寫一寫。=Write the two parts together.', [
+    part('亻 ＋ 立 ＝ ？', '位|住|倍|信'),
+    part('氵 ＋ 青 ＝ ？', '清|情|晴|請'),
+    part('扌 ＋ 丁 ＝ ？', '打|釘|訂|燈'),
+    part('犭 ＋ 句 ＝ ？', '狗|夠|拘|駒'),
+    part('忄 ＋ 白 ＝ ？', '怕|拍|伯|泊'),
+    part('女 ＋ 子 ＝ ？', '好|妙|姓|如'),
+    part('日 ＋ 月 ＝ ？', '明|朋|晶|昌'),
+    part('木 ＋ 木 ＝ ？', '林|森|相|村'),
+  ]),
+  pick('c-p2-pictograph', 2, 'cn-char', '象形字', 'Characters drawn from pictures', '想一想這個字最初像甚麼。=Think what the character first looked like.', [
+    plain('哪一個字最初是按太陽的形狀造的？', '日|月|目|白'),
+    plain('哪一個字最初像一座有三個山峯的山？', '山|上|出|土'),
+    plain('哪一個字最初像流動的水？', '水|火|木|小'),
+    plain('哪一個字最初像一棵樹？', '木|本|大|米'),
+    plain('哪一個字最初像一隻眼睛？', '目|日|口|耳'),
+    plain('哪一個字最初像彎彎的月亮？', '月|石|舟|用'),
+    plain('哪一個字最初像燃燒的火焰？', '火|水|人|大'),
+  ]),
+  pick('c-p3-choose', 3, 'cn-word', '選詞填充', 'Choosing the right word', '把詞語放進句子裏讀一次。=Read the sentence with each word in it.', [
+    blank('大家都很忙，請你不要再給我們添＿＿了。', '麻煩|可惜|精彩|欣賞'),
+    blank('這場表演十分＿＿，同學們看得目不轉睛。', '精彩|麻煩|打算|堆積'),
+    blank('明天是假期，爸爸＿＿帶我們去郊外。', '打算|打掃|打擾|打開'),
+    blank('弟弟誠懇地＿＿我出席他的表演。', '邀請|請假|舉行|欣賞'),
+    blank('學校下星期＿＿運動會。', '舉行|舉手|進步|行走'),
+    blank('這麼好看的花被人摘掉，真是＿＿。', '可惜|可愛|可以|可能'),
+    blank('書桌上＿＿了很多舊報紙。', '堆積|堆沙|積極|集合'),
+  ]),
+  pick('c-p5-connect', 5, 'cn-sent', '進階關聯詞', 'Linking words for upper primary', '先分清是因果、轉折、假設還是遞進。=Decide if it shows cause, contrast, condition or addition.', [
+    blank('＿＿天氣多惡劣，郵差叔叔＿＿按時送信。', '無論……都|雖然……所以|因為……但是|如果……卻'),
+    blank('他＿＿沒有氣餒，＿＿更加努力練習。', '不但……反而|因為……所以|只要……就|與其……不如'),
+    blank('＿＿坐着空想，＿＿動手試一試。', '與其……不如|雖然……但是|不但……而且|因為……所以'),
+    blank('＿＿大家肯合作，問題＿＿能解決。', '只要……就|即使……也|雖然……卻|不是……而是'),
+    blank('＿＿明天下大雨，比賽＿＿會照常舉行。', '即使……也|只要……就|因為……所以|不但……而且'),
+    blank('這＿＿是他一個人的責任，＿＿是我們全組的責任。', '不是……而是|一邊……一邊|因為……所以|雖然……但是'),
   ]),
 ];
