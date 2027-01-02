@@ -118,7 +118,7 @@ export function createScene(canvas, opts = {}) {
     g.lineJoin = 'round'; g.lineWidth = 18; g.strokeStyle = '#fff'; g.strokeText('轉盤抓寶', 60, 100);
     g.fillStyle = '#3a37c9'; g.fillText('轉盤抓寶', 60, 100);
     g.font = `800 52px system-ui, "Arial Rounded MT Bold", sans-serif`;
-    g.fillStyle = '#c9288f'; g.fillText('SPIN & GRAB  ·  學習樂園', 66, 202);
+    g.fillStyle = '#c9288f'; g.fillText('SPIN & GRAB  ·  三A學堂', 66, 202);
     g.fillStyle = '#3a37c9'; g.beginPath(); g.roundRect(w - 330, 40, 270, 180, 24); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = `900 72px ${FONT}`; g.fillText('㩒停 STOP', w - 195, 104);

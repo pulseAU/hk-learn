@@ -20,7 +20,7 @@ function canvasTex(w, h, draw, repeat) {
 }
 
 
-// The Learning Garden mark, an abacus, drawn with paths so it does not depend on an emoji font.
+// The site mark, an abacus, drawn with paths so it does not depend on an emoji font.
 function drawAbacus(g, x, y, w, h) {
   const r = Math.min(w, h) * 0.12;
   g.save();
@@ -239,10 +239,10 @@ export function createScene(canvas, sim, opts = {}) {
     drawAbacus(g, 70, 34, 210, 172);
     g.textBaseline = 'middle'; g.textAlign = 'left';
     g.font = '900 118px "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif';
-    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#ffffff'; g.strokeText('學習樂園', 320, 96);
-    g.fillStyle = '#1b4fc4'; g.fillText('學習樂園', 320, 96);
+    g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#ffffff'; g.strokeText('三A學堂', 320, 96);
+    g.fillStyle = '#1b4fc4'; g.fillText('三A學堂', 320, 96);
     g.font = '800 46px system-ui, "Arial Rounded MT Bold", sans-serif';
-    g.fillStyle = '#e5484d'; g.fillText('LEARNING GARDEN', 326, 186);
+    g.fillStyle = '#e5484d'; g.fillText('AAA', 326, 186);
     // price flag
     g.fillStyle = '#e5484d'; g.beginPath(); g.roundRect(w - 330, 38, 270, 164, 22); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center';

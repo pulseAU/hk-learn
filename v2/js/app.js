@@ -479,7 +479,7 @@ function shell(inner, cls = '', keepScroll = false) {
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="#home" aria-label="學習樂園 Learning Garden"><span class="logo" aria-hidden="true"><span class="gardenSprout"></span><span class="gardenBook"></span></span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">Learning Garden</small></span></a>
+        <a class="brand" href="#home" aria-label="AAA 三A學堂"><span class="logo" aria-hidden="true"><span class="gardenSprout"></span><span class="gardenBook"></span></span><span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></span></a>
         ${topNav()}
         <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button></div>
       </div>

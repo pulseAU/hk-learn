@@ -20,7 +20,7 @@ export const stageName = (st, l = lang) => ({
 
 const UI = {
   zh: {
-    appName: '學習樂園',
+    appName: 'AAA 三A學堂',
     friend: '小朋友',
     langToggle: 'EN',
     home: '學習',
@@ -138,7 +138,7 @@ const UI = {
     cancel: '取消',
   },
   en: {
-    appName: 'Learning Garden',
+    appName: 'AAA 三A學堂',
     friend: 'Your child',
     langToggle: '中文',
     home: 'Learning',

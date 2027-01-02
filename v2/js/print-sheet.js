@@ -6,7 +6,7 @@ const tr = (zh, en) => (getLang() === 'zh' ? zh : en);
 
 // Same sprout-and-book mark as the page banner, drawn as SVG so it prints in colour even when background printing is off.
 export function logoSvg(size = 46) {
-  return `<svg class="sheetLogo" width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Learning Garden">
+  return `<svg class="sheetLogo" width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="AAA 三A學堂">
     <rect width="48" height="48" rx="13" fill="#e7f0e2"/>
     <path d="M24 31V17" stroke="#28563e" stroke-width="2.4" stroke-linecap="round"/>
     <path d="M24 22c-1-6-5-8-10-7 0 5 4 8 10 7z" fill="#678d43"/>
@@ -21,7 +21,7 @@ export function printHead({ title, sub = '', fields = [], note = '' }) {
   const field = (f) => `<span class="sheetField"><span>${esc(f.label)}</span>${f.value ? `<b>${esc(f.value)}</b>` : `<i style="min-width:${f.width || 9}em"></i>`}${f.suffix ? `<span>/ ${esc(f.suffix)}</span>` : ''}</span>`;
   return `<header class="sheetHead">
     <div class="sheetBrand">${logoSvg()}
-      <div class="sheetWord"><b lang="zh-Hant-HK">學習樂園</b><small lang="en">LEARNING GARDEN</small></div>
+      <div class="sheetWord"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></div>
       <div class="sheetTitle"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>
     </div>
     ${fields.length ? `<div class="sheetFields">${fields.map(field).join('')}</div>` : ''}
