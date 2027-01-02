@@ -1605,6 +1605,13 @@ body:has(.assessmentPage, .reportPage, .examPage) > .floaters { display: none; }
 .zoneSkill .zsScore { font-size: .8rem; font-weight: 700; color: var(--garden, #2f7d4f); background: var(--garden-soft, #e6f3ea); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .zoneSkill .btn { flex: none; }
 .zoneLinks a.btn { text-decoration: none; }
+.timeList { text-align: left; margin: 8px 0; }
+.timeList summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.timeList ol { padding-left: 1.4em; margin: 6px 0; }
+.timeList li { padding: 4px 0; }
+.timeList .tq { display: inline-block; width: calc(100% - 7em); min-width: 0; vertical-align: top; overflow-wrap: anywhere; }
+.timeList small { display: block; opacity: 0.75; }
+.timeList li > b { float: right; }
 
 /* Data tables inside printable papers must fit a phone screen. */
 .writtenSheet .v-table { width: 100%; table-layout: fixed; font-size: .8rem; }

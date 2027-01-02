@@ -98,4 +98,29 @@ export const PAPER_ENGLISH = [
     fix('One day, he saw my and helped me home.', 'me|I|mine|myself'), fix('He had his thirtyth birthday party last week.', 'thirtieth|thirty|thirteenth|thirtyieth'),
     fix('The party lasted from 7 p.m. between 10 p.m.', 'to|and|at|with'), fix('He received an watch from his parents.', 'a|an a|many|much'),
   ]),
+
+  pick('en-p2-third', 2, 'en-gram', '改正動詞', 'Fix the verb', 'he、she、it 或一個人，動詞要加 s。兩個人不用加。=One person takes a verb with s. Two people do not.', [
+    fix('May go to bed at nine every night.', 'goes|going|gos|to go'), fix('Ken get up at seven.', 'gets|getting|to get|geting'),
+    fix('Lily have a shower every day.', 'has|haves|having|is have'), fix('Tom and Ann doesn\'t like milk.', 'don\'t|isn\'t|aren\'t|not'),
+    fix('I like eat ice cream.', 'eating|eats|ate|eaten'), fix('My sister brush her teeth after breakfast.', 'brushes|brushs|brushing|to brush'),
+    fix('He watch television after dinner.', 'watches|watchs|watching|to watch'), fix('We goes to school by bus.', 'go|going|gone|to going'),
+  ]),
+  pick('en-p2-wh', 2, 'en-gram', 'What、Why 和 What time', 'What, Why and What time', '看答句講的是事情、原因還是時間。=Is the answer a thing, a reason or a time?', [
+    gap('"___ does Ben do on Sundays?" "He draws."', 'What|Why|What time|Which'), gap('"___ do you like summer?" "Because I can swim."', 'Why|What|What time|Where'),
+    gap('"___ does Miss Lam go to school?" "At eight o\'clock."', 'What time|Why|What colour|Who'), gap('"___ do you wear in winter?" "A thick coat."', 'What|Why|What time|When'),
+    gap('"___ colour does Amy like?" "Pink."', 'What|Why|What time|Who'), gap('"___ is Tim crying?" "Because he lost his toy."', 'Why|What|What time|Which'),
+    gap('"___ do you have lunch?" "At one o\'clock."', 'What time|What colour|Why|Who'), gap('"___ is in your bag?" "Two books."', 'What|Why|What time|How'),
+  ]),
+  pick('en-p2-festival', 2, 'en-vocab', '節日', 'Festivals', '想想這個節日大家做甚麼。=Think about what people do at this festival.', [
+    gap('We watch boat races at the ___ Festival.', 'Dragon Boat|Mid-Autumn|Lantern|Christmas'), gap('We eat mooncakes at the ___ Festival.', 'Mid-Autumn|Dragon Boat|Easter|Christmas'),
+    gap('We get red packets at Chinese ___.', 'New Year|Christmas|Easter|Halloween'), gap('We decorate a tree at ___.', 'Christmas|Easter|the Dragon Boat Festival|Chinese New Year'),
+    gap('We look for chocolate eggs at ___.', 'Easter|Christmas|the Mid-Autumn Festival|New Year'), gap('Children dress up and say "Trick or treat!" at ___.', 'Halloween|Easter|Christmas|the Dragon Boat Festival'),
+  ]),
+  pick('en-p3-punct', 3, 'en-gram', '標點和省略號', 'Punctuation and apostrophes', '大寫：句首、人名、地名、節日。所有格和縮寫要用撇號。=Capitals for sentence starts, names, places and festivals. Use an apostrophe for belonging and short forms.', [
+    ...[['Amy\'s dog is so cute.', 'Amys dog is so cute.|amy\'s dog is so cute.|Amys\' dog is so cute.'], ['We shouldn\'t step on the grass.', 'We shouldnt step on the grass.|We should\'nt step on the grass.|we shouldn\'t step on the grass.'],
+      ['It is seven o\'clock now.', 'It is seven oclock now.|It is seven o clock now.|it is seven o\'clock now.'], ['Mum and I visited Ocean Park last Easter.', 'Mum and i visited Ocean Park last Easter.|Mum and I visited ocean park last Easter.|Mum and I visited Ocean Park last easter.'],
+      ['I like apples, pears and mangoes.', 'I like apples pears and mangoes.|I like, apples pears and mangoes.|i like apples, pears and mangoes.'], ['What a lovely garden!', 'what a lovely garden!|What a lovely garden?|What a lovely Garden!'],
+      ['Where is Tom\'s school bag?', 'Where is Toms school bag?|Where is tom\'s school bag?|Where is Tom\'s school bag.']]
+      .map(([right, wrong]) => ['哪一句寫得正確？', 'Which sentence is written correctly?', `${right}|${wrong}`]),
+  ]),
 ];

@@ -1,7 +1,7 @@
 // Simulates children with a known true level to see how well placement finds it,
 // and checks the practice round keeps its promises.
 
-import { Placement, placementSummary, PracticeRound, roundSummary, recordAnswer, status, speedStatus, targetSecs, speedBonus } from '../js/engine.js';
+import { Placement, placementSummary, PracticeRound, roundSummary, recordAnswer, status, speedStatus, targetSecs, QUICK_XP } from '../js/engine.js';
 import { makeRng } from '../js/util.js';
 import { GRADE_MIN, GRADE_MAX, ALL_SKILLS, generate } from '../js/skills/index.js';
 
@@ -85,11 +85,10 @@ check(maxQ <= 18, 'placement should stay short');
       const q = generate(sk, level, makeRng(level * 31 + sk.grade + 9));
       const t = targetSecs(q);
       lo = Math.min(lo, t); hi = Math.max(hi, t);
-      check(Number.isInteger(t) && t >= 8 && t <= 120, `target ${t}s out of range for ${sk.id} L${level}`);
+      check(Number.isInteger(t) && t >= 8 && t <= 180, `target ${t}s out of range for ${sk.id} L${level}`);
     }
   }
   console.log(`Target times run from ${lo}s to ${hi}s.`);
-  check(speedBonus(0.4) === 5 && speedBonus(0.5) === 5 && speedBonus(0.8) === 3 && speedBonus(1) === 3 && speedBonus(1.01) === 0, 'speed bonus bands');
 
   const st = {};
   recordAnswer(st, 'x', true, undefined, 0.4);
@@ -108,12 +107,16 @@ check(maxQ <= 18, 'placement should stay short');
   check(sl.y.sp.length === 6 && speedStatus(sl.y) === 'ok', 'only the last six samples are kept');
 
   const round = new PracticeRound('maths', { grade: 3 }, {}, null, makeRng(5), 3);
-  round.next(); round.record({ firstTry: true, ratio: 0.4, secs: 6, bonus: 7, timed: true });
-  round.next(); round.record({ firstTry: true, ratio: 1.5, secs: 30, bonus: 0, timed: true });
-  round.next(); round.record({ firstTry: false, recovered: true, tag: 'x', timed: true });
+  round.next(); round.record({ firstTry: true, ratio: 0.4, secs: 6, target: 15, bonus: 7 });
+  round.next(); round.record({ firstTry: true, ratio: 1.5, secs: 30, target: 20 });
+  round.next(); round.record({ firstTry: false, recovered: true, tag: 'x', secs: 8, target: 20 });
   const sum = roundSummary(round.results);
   check(sum.xp === 10 + 7 + 10 + 5, `round xp should include bonus, got ${sum.xp}`);
-  check(sum.timedQs === 3 && sum.quick === 1 && sum.fastest === 6 && sum.bonusXp === 7, 'round speed summary');
+  check(sum.seconds === 44 && sum.times.filter((x) => x.slow).length === 1 && sum.bonusXp === 7, 'round time summary');
+  const quick = Array.from({ length: 5 }, () => ({ firstTry: true, kind: 'new', secs: 5, target: 20 }));
+  check(roundSummary(quick).quickBonus === QUICK_XP && roundSummary(quick).xp === 50 + QUICK_XP, 'a quick round earns the bonus');
+  check(roundSummary([...quick.slice(1), { ...quick[0], secs: 25 }]).quickBonus === 0, 'one slow question means no bonus');
+  check(roundSummary(quick.map((r) => ({ ...r, firstTry: false }))).quickBonus === 0, 'quick wrong guesses earn nothing');
 }
 
 if (failures) { console.error(`${failures} failure(s)`); process.exit(1); }

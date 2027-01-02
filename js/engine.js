@@ -62,20 +62,18 @@ export function speedStatus(stat) {
 
 // Seconds a child gets to earn the speed bonus. These are starting guesses, not measured on children.
 // A skill can set its own `secs` to override.
+// A question with a passage gets extra reading time: about one second for every three characters past the first 40.
+const readingSecs = (q) => Math.ceil(Math.max(0, String(q.text?.zh || '').length - 40) / 3);
+
 export function targetSecs(q) {
   const skill = SKILL_BY_ID[q.skillId];
-  if (skill && skill.secs) return skill.secs;
+  if (skill && skill.secs) return skill.secs + readingSecs(q);
   const g = q.grade;
   const base = g <= 1 ? 15 : g === 2 ? 20 : g === 3 ? 25 : g === 4 ? 30 : g === 5 ? 40 : g === 6 ? 45 : g === 7 ? 40 : g === 8 ? 50 : g === 9 ? 55 : g === 10 ? 60 : g === 11 ? 70 : 75;
   const lv = q.level === 1 ? 0.8 : q.level === 3 ? 1.4 : 1;
   const kind = q.kind === 'number' ? 1.2 : q.kind === 'sort' || q.kind === 'order' ? 1.8 : 1;
   const vis = q.visual ? 1.2 : 1;
-  return Math.min(120, Math.max(8, Math.round(base * lv * kind * vis)));
-}
-
-// Bonus XP for a first-try right answer. Quick earns 3, very quick earns 5. Base XP is 10, so accuracy still counts most.
-export function speedBonus(ratio) {
-  return ratio <= 0.5 ? 5 : ratio <= 1 ? 3 : 0;
+  return Math.min(180, Math.max(8, Math.round(base * lv * kind * vis)) + readingSecs(q));
 }
 
 export const COMBO_AT = 3;
@@ -223,10 +221,10 @@ export class PracticeRound {
   }
 
   // firstTry: right on the first attempt. recovered: right after the hint.
-  record({ firstTry, recovered = false, tag, ratio = null, secs = null, bonus = 0, timed = false }) {
+  record({ firstTry, recovered = false, tag, ratio = null, secs = null, target = null, bonus = 0 }) {
     const q = this.cur;
     const kind = q.item.kind;
-    this.results.push({ skillId: q.skillId, kind, firstTry, recovered, tag, level: q.level, ratio, secs, bonus, timed });
+    this.results.push({ skillId: q.skillId, kind, firstTry, recovered, tag, level: q.level, ratio, secs, target, bonus, text: q.text });
     if (!firstTry && kind !== 'fix') {
       // A fresh question on the same skill a couple of turns later, to see if it stuck.
       this.queue.splice(Math.min(this.queue.length, 2), 0, { skill: q.item.skill, level: q.item.level, kind: 'fix' });
@@ -239,16 +237,15 @@ export class PracticeRound {
   get done() { return !this.cur && !this.queue.length; }
 }
 
+// A round earns a bonus at the end when every question was answered within its expected time and most were right,
+// so rushing through with guesses earns nothing. Nobody sees a clock while answering.
+export const QUICK_XP = 20;
+export const QUICK_COINS = 10;
+
 export function roundSummary(results) {
-  let xp = 0, first = 0, fixed = 0, fixTotal = 0, timed = 0, timedQs = 0, quick = 0, bonusXp = 0, fastest = null;
+  let xp = 0, first = 0, fixed = 0, fixTotal = 0, bonusXp = 0;
   const mains = results.filter((r) => r.kind !== 'fix');
   for (const r of results) {
-    if (r.timed) timedQs++;
-    if (r.firstTry && r.ratio != null) {
-      timed++;
-      if (r.ratio <= 1) quick++;
-      if (fastest == null || r.secs < fastest) fastest = r.secs;
-    }
     bonusXp += r.bonus || 0;
     xp += r.bonus || 0;
     if (r.firstTry) { xp += r.kind === 'fix' ? 15 : 10; if (r.kind !== 'fix') first++; }
@@ -257,7 +254,11 @@ export function roundSummary(results) {
   }
   const acc = mains.length ? first / mains.length : 0;
   const stars = acc >= 0.85 ? 3 : acc >= 0.6 ? 2 : 1;
-  return { xp, first, total: mains.length, fixed, fixTotal, stars, timed, timedQs, quick, bonusXp, fastest };
+  const times = results.filter((r) => r.secs != null).map((r) => ({ skillId: r.skillId, text: r.text, secs: r.secs, slow: r.secs > r.target }));
+  const seconds = times.reduce((a, x) => a + x.secs, 0);
+  const quickBonus = mains.length >= 5 && acc >= 0.8 && times.length === results.length && times.every((x) => !x.slow) ? QUICK_XP : 0;
+  xp += quickBonus;
+  return { xp, first, total: mains.length, fixed, fixTotal, stars, bonusXp, times, seconds, quickBonus };
 }
 
 // ---------------------------------------------------------------- rewards

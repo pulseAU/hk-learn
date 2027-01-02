@@ -15,7 +15,7 @@ import * as Sfx from './sfx.js';
 import { bi } from './util.js';
 import {
   Placement, PracticeRound, placementSummary, roundSummary, recordAnswer, status,
-  speedStatus, targetSecs, speedBonus, COMBO_AT, COMBO_BONUS,
+  speedStatus, targetSecs, COMBO_AT, COMBO_BONUS, QUICK_COINS,
   STICKERS, nextSticker, touchDay, recurringSlips, focusSkills,
 } from './engine.js';
 
@@ -301,21 +301,14 @@ function stageOpen(prefix, st) {
 const stageBlock = (prefix, st, inner) => `<details class="stage" data-stage="${prefix}${st}" ${stageOpen(prefix, st) ? 'open' : ''}><summary>${esc(stageName(st))}</summary>${inner}</details>`;
 document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.stage) ui.stage[d.dataset.stage] = d.open; }, true);
 
-// Beat the clock runs on every question, placement included.
-const timerCls = (frac) => (frac > 0.5 ? 'ok' : frac > 0.25 ? 'mid' : frac > 0 ? 'low' : 'out');
-const clockShown = () => !!(ui.q && ui.q.timed && ui.q.tries === 0 && ui.q.phase === 'answer');
-
-function paintTimer() {
-  const st = ui.q, bar = document.getElementById('tbar');
-  if (!st || !bar) return;
-  const left = Math.max(0, st.target - st.ms / 1000), frac = left / st.target;
-  bar.className = `tbar ${timerCls(frac)}`;
-  bar.firstElementChild.style.width = `${Math.round(frac * 100)}%`;
-  const num = document.getElementById('tnum');
-  num.className = `tnum ${timerCls(frac)}`;
-  num.textContent = left > 0 ? t('secsLeft', Math.ceil(left)) : '⏰';
-  document.getElementById('tmsg').textContent = left > 0 ? '' : t('timeUp');
-}
+// There is no countdown. Time on each question is noted quietly, until the first answer is checked.
+const timing = () => !!(ui.q && ui.q.tries === 0 && ui.q.phase === 'answer');
+const ROUND_LOG = 200; // how many question times the record keeps
+// How long as "45 秒" or "2 分 5 秒".
+const duration = (secs) => {
+  const s = Math.round(secs), m = Math.floor(s / 60);
+  return m ? label(`${m} 分 ${s % 60} 秒`, `${m} min ${s % 60} s`) : label(`${s} 秒`, `${s} s`);
+};
 
 // ---------------------------------------------------------------- motion
 
@@ -417,9 +410,8 @@ setInterval(() => {
   const now = performance.now(), dt = Math.min(now - lastTick, 400);
   lastTick = now;
   if (location.hash === '#assessments/exam' && S.assessmentDraft) paintExamTimer();
-  if (!session || !clockShown() || document.hidden || questionReading?.started) return;
+  if (!session || !timing() || document.hidden || questionReading?.started) return;
   ui.q.ms += dt;
-  paintTimer();
 }, 100);
 
 const label = (zh, en) => esc(L(bi(zh, en)));
@@ -1018,7 +1010,7 @@ function startSession(mode, only = null, year = null) {
 function renderQuestion() {
   const q = session.engine.next();
   if (!q) return finishSession();
-  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, sb: 0, cb: 0, timed: q.grade > 0, ms: 0, target: targetSecs(q), fresh: true, taps: [], fx: null };
+  ui.q = { q, typed: '', picked: null, tries: 0, phase: 'answer', firstTag: undefined, wrongIds: [], msg: null, gain: 0, cb: 0, ms: 0, target: targetSecs(q), fresh: true, taps: [], fx: null };
   drawQuestion();
 }
 
@@ -1147,7 +1139,7 @@ function drawQuestion() {
   } else if (st.phase === 'correct') {
     panel = `<div class="panel ok" aria-live="polite">
         <div class="bubble" id="celebrate"><b>${esc(st.msg)}</b>
-          <div class="rewards"><span class="rw xp">${esc(t('xpGain', st.gain))}</span><span class="rw cn">${CI} +${st.coins || 0}</span>${st.sb ? `<span class="rw sp">${esc(t('speedBonus', st.sb))}</span>` : ''}${st.cb ? `<span class="rw sp">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>
+          <div class="rewards"><span class="rw xp">${esc(t('xpGain', st.gain))}</span><span class="rw cn">${CI} +${st.coins || 0}</span>${st.cb ? `<span class="rw sp">${esc(t('comboBonus', st.cb))}</span>` : ''}</div>
           ${st.milestone ? `<div class="mile">${FI} ${esc(bt('milestone', st.combo, st.milestone))}</div>` : ''}</div></div>`;
   } else if (st.phase === 'final') {
     panel = `<div class="panel final" aria-live="polite">${answerExplanation(q)}</div>`;
@@ -1160,7 +1152,6 @@ function drawQuestion() {
     <div class="qhead">
       <div class="bar" role="progressbar" aria-label="${label('練習進度', 'Round progress')}" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="meta"><span class="mode">${esc(modeLabel())}</span><span class="skillname">${esc(L(skill.name))}</span></div>
-      ${clockShown() ? `<div class="tline"><div class="tbar ok" id="tbar"><i style="width:100%"></i></div><span class="tnum" id="tnum"></span></div><small class="tmsg" id="tmsg"></small>` : ''}
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
     <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
@@ -1192,10 +1183,9 @@ function drawQuestion() {
     content.scrollTop = feedback.getBoundingClientRect().top - content.getBoundingClientRect().top;
   }
   applyTaps();
-  if (clockShown()) paintTimer();
   if (fx === 'ok' && session.mode !== 'placement') celebrate(st);
   if (fx === 'bad' && session.mode !== 'placement') Sfx.oops();
-  if (fx === 'ok' && (st.sb || st.cb)) confetti(st.cb ? 26 : 16, 1.2);
+  if (fx === 'ok' && st.cb) confetti(26, 1.2);
   if (fx === 'ok' && navigator.vibrate) navigator.vibrate(25);
   if (fx === 'bad' && navigator.vibrate) navigator.vibrate([30, 40, 30]);
 }
@@ -1291,9 +1281,14 @@ function resolve(correct, tag, advance = false) {
   const e = session.engine, st = ui.q, q = st.q;
   st.tries++;
 
+  // Seconds spent before the first answer, noted whether it was right or not.
+  const secs = Math.round(st.ms / 100) / 10, ratio = secs / st.target;
+  const timed = { secs, target: st.target };
+  if (st.tries === 1) S.times = [...(S.times || []), { subject: S.subject, skillId: q.skillId, secs, slow: secs > st.target, right: correct, at: Date.now() }].slice(-ROUND_LOG);
+
   if (session.mode === 'placement') {
     e.record(correct, tag);
-    recordAnswer(S.stats, q.skillId, correct, tag, correct ? st.ms / 1000 / st.target : null);
+    recordAnswer(S.stats, q.skillId, correct, tag, correct ? ratio : null);
     persist();
     return renderQuestion();
   }
@@ -1302,18 +1297,14 @@ function resolve(correct, tag, advance = false) {
   let gain = 0, coins = 0;
   if (st.tries === 1) {
     if (correct) {
-      const secs = st.timed ? Math.round((st.ms / 1000) * 10) / 10 : null;
-      const ratio = st.timed ? secs / st.target : null;
-      const sb = ratio != null ? speedBonus(ratio) : 0;
       session.combo = (session.combo || 0) + 1;
       const cb = session.combo >= COMBO_AT ? COMBO_BONUS : 0;
       st.milestone = B.milestoneCoins(session.combo);
       st.combo = session.combo;
-      e.record({ firstTry: true, ratio, secs, bonus: sb + cb, timed: st.timed });
+      e.record({ firstTry: true, ratio, ...timed, bonus: cb });
       recordAnswer(S.stats, q.skillId, true, undefined, ratio);
-      gain = (fix ? 15 : 10) + sb + cb;
-      coins = B.coinsForAnswer({ firstTry: true, speed: sb, combo: cb, fix }) + st.milestone;
-      st.sb = sb;
+      gain = (fix ? 15 : 10) + cb;
+      coins = B.coinsForAnswer({ firstTry: true, combo: cb, fix }) + st.milestone;
       st.cb = cb;
       st.phase = 'correct';
       st.fx = 'ok';
@@ -1322,10 +1313,11 @@ function resolve(correct, tag, advance = false) {
       session.combo = 0;
       st.fx = 'bad';
       st.firstTag = tag;
+      st.firstSecs = secs;
       st.phase = 'hint';
     }
   } else if (correct) {
-    e.record({ firstTry: false, recovered: true, tag: st.firstTag, timed: st.timed });
+    e.record({ firstTry: false, recovered: true, tag: st.firstTag, secs: st.firstSecs, target: st.target });
     recordAnswer(S.stats, q.skillId, false, st.firstTag);
     gain = 5;
     coins = B.coinsForAnswer({ firstTry: false });
@@ -1334,7 +1326,7 @@ function resolve(correct, tag, advance = false) {
     st.msg = t('gotItNow');
   } else {
     const tg = st.firstTag || tag;
-    e.record({ firstTry: false, recovered: false, tag: tg, timed: st.timed });
+    e.record({ firstTry: false, recovered: false, tag: tg, secs: st.firstSecs ?? secs, target: st.target });
     recordAnswer(S.stats, q.skillId, false, tg);
     st.phase = 'final';
     st.fx = 'bad';
@@ -1391,6 +1383,11 @@ function finishSession() {
     pendingStreak = null;
   } else {
     const sum = roundSummary(e.results);
+    if (sum.quickBonus) {
+      S.xp += sum.quickBonus;
+      studyEarn(QUICK_COINS);
+      session.coins = (session.coins || 0) + QUICK_COINS;
+    }
     S.rounds++;
     const daily = dailyBonus();
     // A personal best only counts for full rounds, and not the very first one.
@@ -1432,6 +1429,14 @@ function renderRewards() {
 
 function resultFx() {
   Sfx.streak(4);
+}
+
+// Every question with the time it took. The slower ones are marked so they can be looked at again.
+function timeList(s) {
+  if (!s.times.length) return '';
+  const slow = s.times.filter((x) => x.slow).length;
+  return `<details class="timeList"><summary>${slow ? label(`有 ${slow} 題用了較長時間`, `${slow} took longer`) : label('每題用時', 'Time on each question')}</summary>
+    <ol>${s.times.map((x) => `<li class="${x.slow ? 'slow' : ''}"><div class="tq">${x.slow ? '🐢 ' : ''}${esc(L(SKILL_BY_ID[x.skillId].name))}<small>${rich(L(x.text))}</small></div><b>${duration(x.secs)}</b></li>`).join('')}</ol></details>`;
 }
 
 // A line on the result screen when the round ticked off a mission step.
@@ -1486,11 +1491,13 @@ function renderResult() {
       <h1>${esc(t('roundDone'))}</h1>
       <p class="big">${esc(t('firstTry', s.first, s.total))}</p>
       ${s.fixTotal ? `<p class="muted">${esc(t('fixedLine', s.fixed, s.fixTotal))}</p>` : ''}
-      ${s.timedQs ? `<p class="muted">⚡ ${esc(t('quickLine', s.quick, s.timedQs))}${s.fastest != null ? ' · ' + esc(t('fastestLine', s.fastest)) : ''}</p>` : ''}
+      ${s.times.length ? `<p class="muted">⏱ ${label('總用時', 'Total time')} ${duration(s.seconds)}</p>` : ''}
+      ${s.quickBonus ? `<p class="newbest">⚡ ${label(`全部題目都答得快，加 ${s.quickBonus} 經驗值和 ${QUICK_COINS} 金幣！`, `Every question was quick. +${s.quickBonus} XP and ${QUICK_COINS} coins!`)}</p>` : ''}
       <p class="xpgain big2" data-to="${s.xp}">${esc(t('xpGain', s.xp))}</p>
       ${s.bonusXp ? `<p class="tiny muted">${esc(t('bonusTotal', s.bonusXp))}</p>` : ''}
       ${r.isBest ? `<p class="newbest">${esc(t('newBest'))}</p>` : r.best && !r.only ? `<p class="tiny muted">${esc(t('bestLine', r.best))}</p>` : ''}
       ${r.sticker ? stickerCard(r.sticker) : ''}
+      ${timeList(s)}
       ${answerReview(r.review)}
       <p class="coinline">${CI} ${esc(bt('coinsEarned', r.coins + (r.daily || 0)))}${r.daily ? ` <small>(${esc(bt('daily'))} +${r.daily})</small>` : ''}</p>
       ${streakLine(r.streak)}
@@ -1775,6 +1782,8 @@ function renderReport() {
     const xs = timedSkills.filter((x) => x.v === v);
     return xs.length ? `<div class="spgroup"><span class="lg ${cls}">${esc(v === 'fast' ? t('speedFast') : v === 'slow' ? t('speedSlow') : t('speedOk'))}</span> ${xs.map((x) => `<b>${esc(L(x.s.name))}</b> <small>(${esc(gradeName(x.s.grade))})</small>`).join(getLang() === 'zh' ? '、' : ', ')}</div>` : '';
   };
+  const slowTimes = (S.times || []).filter((x) => x.subject === S.subject && x.slow && SKILL_BY_ID[x.skillId]).slice(-8).reverse();
+  const slowList = slowTimes.length ? `<h3>${label('最近用時較長的題目', 'Recent questions that took longer')}</h3><ul>${slowTimes.map((x) => `<li>${esc(L(SKILL_BY_ID[x.skillId].name))} · ${duration(x.secs)}${x.right ? '' : ` · ${label('首次未答對', 'not right first time')}`}</li>`).join('')}</ul>` : '';
   const speedBlock = timedSkills.length
     ? group('fast', 'st-strong') + group('ok', 'st-early') + group('slow', 'st-shaky') + (timedSkills.some((x) => x.v === 'slow') ? `<p class="tiny muted">${esc(t('speedSlowHint'))}</p>` : '')
     : `<p class="muted">${esc(t('speedNone'))}</p>`;
@@ -1811,7 +1820,7 @@ function renderReport() {
     <details class="card repMore" data-more="speed">
       <summary>⏱ ${esc(t('speedTitle'))}</summary>
       <p class="muted">${esc(t('speedSub'))}</p>
-      ${speedBlock}
+      ${speedBlock}${slowList}
     </details>
 
     <details class="card repMore reportSkills" data-more="skills">

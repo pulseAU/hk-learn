@@ -62,4 +62,13 @@ export const PUTONGHUA_SKILLS = [
   pinyin('pth-p6-pinyin', 6, '多音字', 'Characters with two readings', [['銀行', 'yín háng'], ['行走', 'xíng zǒu'], ['長大', 'zhǎng dà'], ['長短', 'cháng duǎn'], ['音樂', 'yīn yuè'], ['快樂', 'kuài lè'], ['重要', 'zhòng yào'], ['重複', 'chóng fù'], ['覺得', 'jué de'], ['睡覺', 'shuì jiào']]),
   words('pth-p6-word', 6, [['', '爆谷', '爆米花', 'popcorn'], ['', '質素', '質量', 'quality'], ['', '寫字樓', '辦公室', 'office'], ['', '遲啲', '待會兒', 'later'], ['', '搞掂', '辦妥', 'get it done'], ['', '咁啱', '恰巧', 'by chance'], ['', '慳錢', '省錢', 'save money']]),
   say('pth-p6-say', 6, ['他 之所以 能 成功 是因為 從不 放棄', '面對 挑戰 我們 應該 保持 樂觀的 態度', '保護 環境 是 每一個市民 的 責任', '即使 遇到 挫折 也 不要 輕易 灰心', '這項 發明 大大 改善了 人們的 生活', '通過 這次 活動 我 學會了 與人合作', '香港 是 一座 中西文化 交匯的 城市', '只有 懂得 尊重 別人 才能 得到 他人的 敬重', '畢業以後我 會 常常 回來 探望 老師']),
+  pickSkill({ id: 'pth-p3-finals', grade: 3, strand: 'pth-pinyin', name: N('選韻母', 'Choose the final'), hint: '大聲讀一讀整個音節。=Say the whole syllable aloud.',
+    items: [['準', 'zh_n', 'ǔ|ě|ā|ǐ', '準 zhǔn'], ['身', 'sh_n', 'ē|ū|ā|ō', '身 shēn'], ['春', 'ch_n', 'ū|ē|ā|ī', '春 chūn'], ['坐', 'z__', 'uò|ǒu|ù|è', '坐 zuò'], ['錯', 'c__', 'uò|òu|è|ù', '錯 cuò'], ['腫', 'zh__', 'ǒng|ǔn|ǒu|ǎng', '腫 zhǒng'], ['學', 'x__', 'ué|ié|uó|éi', '學 xué'], ['選', 'x___', 'uǎn|iǎn|uǎng|ǒng', '選 xuǎn']]
+      .map(([c, frame, o, full]) => [`「${c}」的拼音是 ${frame}，應填甚麼韻母？`, `${c} is written ${frame}. Which final fills the gap?`, o, null, null, `${full}=${full}`]) }),
+  pickSkill({ id: 'pth-p4-yi', grade: 4, strand: 'pth-pinyin', name: N('「一」的變調', 'The changing tone of 一'), hint: '第四聲前讀 yí；第一、二、三聲前讀 yì；表示次序讀 yī。=Before tone 4 say yí. Before tones 1, 2 and 3 say yì. In order numbers say yī.',
+    items: [['一起', 'yì'], ['一些', 'yì'], ['一口', 'yì'], ['一天', 'yì'], ['一年', 'yì'], ['一定', 'yí'], ['一共', 'yí'], ['一下', 'yí'], ['一個', 'yí'], ['第一', 'yī']]
+      .map(([w, right]) => [`「${w}」的「一」實際讀甚麼？`, `How is 一 said in ${w}?`, [right, ...['yī', 'yí', 'yì'].filter((x) => x !== right)].map((x) => `${x}=${x}`).join('|')]) }),
+  pickSkill({ id: 'pth-p4-third', grade: 4, strand: 'pth-pinyin', name: N('三聲變調', 'Two third tones together'), hint: '兩個第三聲相連，前一個讀第二聲。=When two third tones meet, the first is said as tone 2.',
+    items: [['你好', 'ní hǎo', 'nǐ hǎo|nì hǎo'], ['很好', 'hén hǎo', 'hěn hǎo|hèn hǎo'], ['雨傘', 'yú sǎn', 'yǔ sǎn|yù sǎn'], ['水果', 'shuí guǒ', 'shuǐ guǒ|shuì guǒ'], ['可以', 'ké yǐ', 'kě yǐ|kè yǐ'], ['洗手', 'xí shǒu', 'xǐ shǒu|xì shǒu'], ['你們', 'nǐ men', 'ní men|nì men'], ['請問', 'qǐng wèn', 'qíng wèn|qìng wèn']]
+      .map(([w, right, wrong]) => [`「${w}」的實際讀音是哪一個？`, `How is ${w} actually said?`, `${right}=${right}|${wrong.split('|').map((x) => `${x}=${x}`).join('|')}`]) }),
 ];

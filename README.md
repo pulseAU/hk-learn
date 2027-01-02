@@ -56,7 +56,7 @@ Each generated question carries its own hint, worked explanation, and tagged wro
 ### Timer notes
 
 - Target time comes from `targetSecs()` in `js/engine.js` (about 15s in kindergarten and P1 up to 45s in P6, scaled by level, answer type and whether there is a picture). A skill can set its own `secs`. These are starting guesses, not measured on children, so expect to tune them.
-- The clock runs for everyone, kindergarten included, because the aim is to build speed with accuracy. The EDB kindergarten guide warns against drilling young children, so if K1 and K2 children find it stressful, lengthen the K times in `targetSecs()`.
+- There is no countdown on practice questions, because it puts children under pressure. Time on each question is noted quietly, slower ones are listed after the round and in the parent report, and a round where every question was within its expected time (with at least 80% right first time) earns a bonus. Expected times are in `targetSecs()`. The timed mock papers keep their overall timer.
 - Running out of time never ends a question and never loses points.
 - Speed is stored per skill from the last six first-try right answers, and the parent report only labels a skill fast, good pace or slow after three timed answers. A fast wrong answer never counts as speed.
 
@@ -72,7 +72,7 @@ How the banks were checked. The generator test checks the same things as for mat
 
 ### Coins and profile pictures
 
-Each child picks a Hong Kong sticker as their profile picture. There is no pet to look after. Practice earns coins (2 for a first try right answer, with extra for speed and streaks), and the coins are spent on the games in Rewards. The rules are in `js/buddy.js` and checked by `tests/buddy.test.js`.
+Each child picks a Hong Kong sticker as their profile picture. There is no pet to look after. Practice earns coins (2 for a first try right answer, with extra for streaks and quick rounds), and the coins are spent on the games in Rewards. The rules are in `js/buddy.js` and checked by `tests/buddy.test.js`.
 
 ### Practice levels, next steps and exam papers
 

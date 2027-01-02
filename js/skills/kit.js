@@ -76,17 +76,17 @@ export function orderSkill({ id, grade, strand, name, ask, hint, steps }) {
 }
 
 // Tap the words to build the sentence, read aloud in Putonghua.
-export function sentenceSkill({ id, grade, strand, name, sentences }) {
+export function sentenceSkill({ id, grade, strand, name, sentences, ask, lang = 'pth' }) {
   return {
     id, grade, strand, name,
     gen(r) {
       const words = r.pick(sentences).split(' ');
       const q = orderQuestion(r, {
-        text: tx('按普通話的說法，把詞語排成句子。=Put the words in order to make a Putonghua sentence.'),
+        text: tx(ask || '按普通話的說法，把詞語排成句子。=Put the words in order to make a Putonghua sentence.'),
         hint: tx('先找出「誰」，再找「做甚麼」。=Find who first, then what they do.'),
         labels: words.map(tx),
       });
-      q.readAloud = { lang: 'pth', text: words.join('') };
+      if (lang) q.readAloud = { lang, text: words.join('') };
       return q;
     },
   };

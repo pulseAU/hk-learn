@@ -1,6 +1,6 @@
 // Maths topics added after looking at the kinds of question in K3 to P6 school papers. All questions are written for this site.
 import { pickSkill } from './kit.js';
-import { bi, makeChoices } from '../util.js';
+import { bi, makeChoices, frac } from '../util.js';
 
 const number = (zh, en, answer, hint, explain) => ({ kind: 'number', text: bi(zh, en), answer, hint: bi(...hint), explain: bi(...explain) });
 const skill = (id, grade, strand, zh, en, gen) => ({ id, grade, strand, name: bi(zh, en), gen });
@@ -80,4 +80,76 @@ const solids = pickSkill({
     solid('🔺', '埃及金字塔', 'an Egyptian pyramid', '四角錐體=Square pyramid|圓錐體=Cone|正方體=Cube|圓柱體=Cylinder'), solid('🍊', '橙', 'an orange', '球體=Sphere|長方體=Cuboid|圓錐體=Cone|圓柱體=Cylinder')],
 });
 
-export const PAPER_MATHS = [solids, digitGap, boxes, units, buildNumber, expression, approx, factorSum];
+const weigh = pickSkill({
+  id: 'k1-weight', grade: -2, strand: 'measures', name: bi('輕和重', 'Heavy and light'), hint: '想一想拿起來費不費力。=Think about which is hardest to lift.',
+  items: [['🐘 大象', '🐶 小狗', '🐜 螞蟻'], ['🚗 汽車', '🚲 單車', '🍃 樹葉'], ['🍉 西瓜', '🍎 蘋果', '🍓 草莓'], ['🛋️ 沙發', '🎒 書包', '✏️ 鉛筆'], ['🦁 獅子', '🐱 小貓', '🦋 蝴蝶'], ['🚌 巴士', '🛵 電單車', '🎈 氣球']]
+    .flatMap(([h, m, l]) => [['哪一樣最重？', 'Which one is the heaviest?', `${h}|${m}|${l}`], ['哪一樣最輕？', 'Which one is the lightest?', `${l}|${m}|${h}`]]),
+});
+
+const delivery = skill('p3-delivery', 3, 'measures', '按重量收費', 'Charging by weight', (r, level) => {
+  const fee = r.pick([5, 8, 10, 12, 15]), steps = r.int(1, level === 1 ? 2 : 4);
+  const extra = level === 3 ? (steps - 1) * 500 + r.int(1, 4) * 100 : steps * 500;
+  const grams = 1000 + extra, kg = Math.floor(grams / 1000), g = grams % 1000;
+  const weightZh = `${kg} 公斤${g ? ` ${g} 克` : ''}`, weightEn = `${kg} kg${g ? ` ${g} g` : ''}`;
+  return number(`送貨收費：首 1 公斤免費，之後每 500 克收 ${fee} 元（不足 500 克也當作 500 克）。包裹重 ${weightZh}，運費是多少元？`,
+    `Delivery is free for the first 1 kg. After that it costs $${fee} for each 500 g, and part of 500 g counts as 500 g. What is the charge for ${weightEn}?`, steps * fee,
+    ['先找出超過 1 公斤多少克。', 'First find how many grams are over 1 kg.'], [`超過 ${extra} 克，要收 ${steps} 次：${steps} × ${fee} = ${steps * fee} 元。`, `${extra} g over, so ${steps} × $${fee} = $${steps * fee}.`]);
+});
+
+const fractionType = skill('p4-fraction-type', 4, 'number', '真分數、假分數和帶分數', 'Kinds of fraction', (r, level) => {
+  const d = r.int(3, level === 1 ? 7 : 12), kind = r.int(0, 2);
+  const n = kind === 0 ? r.int(1, d - 1) : kind === 1 ? d + r.int(level === 3 ? 0 : 1, d) : r.int(1, d - 1);
+  const shown = kind === 2 ? `${r.int(1, 5)}${frac(n, d)}` : frac(n, d);
+  const names = [bi('真分數', 'Proper fraction'), bi('假分數', 'Improper fraction'), bi('帶分數', 'Mixed number')];
+  return { kind: 'choice', text: bi(`${shown} 是哪一種分數？`, `What kind of fraction is ${shown}?`),
+    choices: makeChoices(r, { label: names[kind] }, names.filter((_, i) => i !== kind).map((label) => ({ label })), 3),
+    hint: bi('看分子和分母哪個較大，前面有沒有整數。', 'Compare top and bottom, and look for a whole number in front.'),
+    explain: bi('分子小於分母是真分數；分子等於或大於分母是假分數；整數加真分數是帶分數。', 'Proper: top smaller than bottom. Improper: top equal or bigger. Mixed: a whole number with a proper fraction.') };
+});
+
+const mixed = skill('p4-mixed-improper', 4, 'number', '帶分數化假分數', 'Mixed number to improper fraction', (r, level) => {
+  const d = r.int(3, level === 1 ? 6 : 11), w = r.int(1, level === 3 ? 9 : 4), n = r.int(1, d - 1), top = w * d + n;
+  return { kind: 'choice', text: bi(`${w}${frac(n, d)} 化為假分數是多少？`, `Write ${w}${frac(n, d)} as an improper fraction.`),
+    choices: makeChoices(r, { label: frac(top, d) }, [w + n, w * n + d, top + d, top - 1, top + 1].map((x) => ({ label: frac(x, d) }))),
+    hint: bi('整數 × 分母，再加分子。', 'Whole number × bottom, then add the top.'), explain: bi(`${w} × ${d} + ${n} = ${top}`, `${w} × ${d} + ${n} = ${top}`) };
+});
+
+const toDecimal = skill('p4-fraction-decimal', 4, 'number', '分數化小數', 'Fraction to decimal', (r, level) => {
+  const d = [10, 100, 1000][level - 1];
+  let n = r.int(1, d - 1);
+  if (n % 10 === 0) n += 1;
+  const value = n / d;
+  return number(`把 ${frac(n, d)} 寫成小數。`, `Write ${frac(n, d)} as a decimal.`, value,
+    ['分母有幾個 0，小數點後就有幾個位。', 'Count the zeros in the bottom number.'], [`${frac(n, d)} = ${value}`, `${frac(n, d)} = ${value}`]);
+});
+
+const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+const toRoman = (n) => ROMAN.reduce(([out, left], [v, s]) => [out + s.repeat(Math.floor(left / v)), left % v], ['', n])[0];
+const roman = skill('p5-roman', 5, 'number', '羅馬數字', 'Roman numerals', (r, level) => {
+  const n = level === 1 ? r.int(2, 39) : level === 2 ? r.int(40, 399) : r.int(400, 2999);
+  return number(`羅馬數字 ${toRoman(n)} 代表哪個數？`, `What number is the Roman numeral ${toRoman(n)}?`, n,
+    ['I=1、V=5、X=10、L=50、C=100、D=500、M=1000。小的寫在大的左邊要減。', 'I=1, V=5, X=10, L=50, C=100, D=500, M=1000. A smaller letter before a bigger one is taken away.'], [`${toRoman(n)} = ${n}`, `${toRoman(n)} = ${n}`]);
+});
+
+const nearOne = skill('p6-near-one', 6, 'number', '最接近 1 的分數', 'Which fraction is nearest to 1', (r, level) => {
+  const pool = [];
+  for (let d = 3; d <= (level === 1 ? 8 : level === 2 ? 12 : 16); d++) for (let n = 1; n <= d * 2 - 1; n++) if (n !== d) pool.push([n, d]);
+  const gap = ([n, d]) => Math.abs(n - d) / d;
+  const chosen = [];
+  for (const f of r.shuffle(pool)) { if (chosen.every((c) => Math.abs(gap(c) - gap(f)) > 0.04)) chosen.push(f); if (chosen.length === 4) break; }
+  const best = chosen.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
+  return { kind: 'choice', text: bi('哪一個分數的值最接近 1？', 'Which fraction is closest to 1?'),
+    choices: makeChoices(r, { label: frac(...best) }, chosen.filter((f) => f !== best).map((f) => ({ label: frac(...f) }))),
+    hint: bi('算一算每個分數和 1 相差多少。', 'Work out how far each one is from 1.'),
+    explain: bi(`${frac(...best)} 和 1 只相差 ${frac(Math.abs(best[0] - best[1]), best[1])}。`, `${frac(...best)} is only ${frac(Math.abs(best[0] - best[1]), best[1])} away from 1.`) };
+});
+
+const mixedOps = skill('p6-mixed-ops', 6, 'number', '小數四則混合計算', 'Order of operations with decimals', (r, level) => {
+  const a = r.int(11, 99) / 10, c = r.pick([2, 4, 5]), q = r.int(2, 30) / 10, b = Math.round(q * c * 10) / 10, e = r.int(2, 6);
+  const round = (x) => Math.round(x * 100) / 100;
+  const [expr, answer] = level === 1 ? [`${a} + ${b} ÷ ${c}`, round(a + q)] : level === 2 ? [`${a} + ${b} ÷ ${c} × ${e}`, round(a + q * e)] : [`(${a} + ${b}) × ${e} − ${q}`, round((a + b) * e - q)];
+  return number(`${expr} = ?`, `${expr} = ?`, answer, ['先做括號，再做乘除，最後做加減。', 'Brackets first, then × and ÷, then + and −.'], [`${expr} = ${answer}`, `${expr} = ${answer}`]);
+});
+
+export const PAPER_MATHS = [solids, digitGap, boxes, units, buildNumber, expression, approx, factorSum,
+  weigh, delivery, fractionType, mixed, toDecimal, roman, nearOne, mixedOps];

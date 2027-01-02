@@ -62,4 +62,17 @@ export const PAPER_SCIENCE = [
     q('地球自轉一周大約要多久？', 'How long does one spin of the Earth take?', '一天=A day|一星期=A week|一個月=A month|一年=A year'),
     q('地球繞太陽一周大約要多久？', 'How long does the Earth take to go round the sun?', '一年=A year|一天=A day|一個月=A month|十年=Ten years'),
   ]),
+
+  sortSkill({ id: 'sci-k1-shine', grade: -2, strand: 'sci-matter', name: bi('會發光的東西', 'Things that give light'),
+    ask: '哪些東西自己會發光？=Which things give out light?', hint: '在黑暗中還看得見它亮嗎？=Would it still shine in a dark room?',
+    bins: ['會發光=Gives light', '不會發光=No light'], items: [['☀️', '太陽=sun', 0], ['🔦', '亮着的電筒=torch switched on', 0], ['🕯️', '點着的蠟燭=lit candle', 0], ['⚡', '閃電=lightning', 0], ['🪨', '石頭=rock', 1], ['🌽', '粟米=corn', 1], ['🪞', '鏡子=mirror', 1]] }),
+  pick('sci-p5-circuit', 5, 'sci-tech', '電路和電磁鐵', 'Circuits and electromagnets', [
+    q('燈泡要亮起來，電路必須怎樣？', 'What must be true for a bulb to light?', '是一個沒有缺口的閉合電路=The circuit is complete with no gaps|有一個缺口=There is one gap|沒有電池=There is no battery|全部用膠線=It is all plastic'),
+    q('電路中的開關打開（斷開）時會怎樣？', 'What happens when the switch is open?', '電流不能通過=No current flows|燈泡更亮=The bulb is brighter|電池變大=The battery grows|電流加倍=The current doubles'),
+    q('乾電池在電路中有甚麼作用？', 'What does a dry cell do in a circuit?', '提供電力=Supplies electrical energy|阻止電流=Stops the current|發出光=Gives out light|隔熱=Blocks heat'),
+    q('電線外層為甚麼包着塑膠？', 'Why are wires covered in plastic?', '塑膠是絕緣體，可防觸電=Plastic is an insulator and prevents shocks|塑膠能導電=Plastic conducts electricity|令電線發熱=To heat the wire|增加磁力=To add magnetism'),
+    q('把通電的電線繞在鐵釘上，鐵釘會怎樣？', 'A live wire is coiled round an iron nail. What happens to the nail?', '產生磁力，成為電磁鐵=It becomes an electromagnet|變成絕緣體=It becomes an insulator|熔化=It melts|浮起來=It floats'),
+    q('怎樣可以令電磁鐵吸起更多曲別針？', 'How can an electromagnet pick up more paper clips?', '增加電線圈數=Add more turns of wire|減少電線圈數=Use fewer turns|拿走電池=Remove the battery|用木棒代替鐵釘=Swap the nail for wood'),
+    q('哪一種電器主要利用電來發熱？', 'Which appliance mainly turns electricity into heat?', '電暖爐=Electric heater|電風扇=Electric fan|收音機=Radio|電腦滑鼠=Computer mouse'),
+  ]),
 ];

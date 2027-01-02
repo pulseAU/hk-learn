@@ -45,10 +45,9 @@ def check_quiz_controls(page, *actions):
               f'{action} should fit in the viewport without scrolling')
 
 
-def answer(page, right, keep_timer=False):
+def answer(page, right):
     """Answer the current question right or wrong, as a child would, with the keypad or a tap."""
     q = page.evaluate('window.__hk.q')
-    timer = page.locator('#tbar').element_handle() if keep_timer else None
     if q['kind'] == 'number':
         val = str(q['answer']) if right else str(q['answer'] + 7)
         for ch in val:
@@ -56,9 +55,6 @@ def answer(page, right, keep_timer=False):
     else:
         want = [c for c in q['choices'] if c['correct'] == right]
         page.click(f'.choice[data-id="{want[0]["id"]}"]')
-    if keep_timer:
-        check(timer is not None and timer.evaluate('(el) => el === document.getElementById("tbar")'),
-              'entering an answer should keep the same running timer')
     page.click('[data-act="check"]')
 
 def wait_for_advance(page):
@@ -140,8 +136,8 @@ try:
             if not q: break
             if n == 0:
                 page.screenshot(path=f'{shots}/03-placement-q1.png')
-                check(page.query_selector('#tbar') is not None, 'placement should show the clock too')
-            answer(page, right=(q['grade'] <= 4), keep_timer=n == 0)
+                check(page.query_selector('#tbar') is None, 'placement has no countdown')
+            answer(page, right=(q['grade'] <= 4))
             if n == 0:
                 check(page.evaluate('testSpeech.cancelled') == 2, 'advancing the quiz should stop reading the previous question')
             n += 1
@@ -157,11 +153,9 @@ try:
         # Practice. Miss the first question to see the hint, then the retry.
         page.click('[data-act="start-practice"]')
         page.wait_for_selector('.qcard')
-        check(page.query_selector('#tbar') is not None, 'a P4 practice question should show the clock')
-        t1 = page.inner_text('#tnum')
+        check(page.query_selector('#tbar') is None, 'practice questions have no countdown')
         page.wait_for_timeout(1300)
-        check(page.inner_text('#tnum') != t1 or page.inner_text('#tnum') == '⏰', 'the clock should count down')
-        page.screenshot(path=f'{shots}/04b-practice-clock.png')
+        page.screenshot(path=f'{shots}/04b-practice.png')
         answer(page, right=False)
         page.wait_for_selector('.panel.hint')
         check_quiz_controls(page, 'retry')
@@ -171,7 +165,7 @@ try:
         page.wait_for_selector('.panel.ok')
         check(page.locator('.quizFooter .actions').count() == 0, 'Next should be hidden during feedback')
         page.screenshot(path=f'{shots}/06-recovered.png')
-        check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a speed bonus')
+        check(page.query_selector('.panel.ok .rw.sp') is None, 'a right answer after the hint should not earn a streak bonus')
         wait_for_advance(page)
         seen_fix = False
         seen_bonus = False
@@ -181,13 +175,16 @@ try:
             if page.query_selector('.qcard.fix'): seen_fix = True
             answer(page, right=True)
             if page.query_selector('.panel.ok .rw.sp'):
-                if not seen_bonus: page.screenshot(path=f'{shots}/06b-speed-bonus.png')
+                if not seen_bonus: page.screenshot(path=f'{shots}/06b-streak-bonus.png')
                 seen_bonus = True
             wait_for_advance(page)
             k += 1
-        check(seen_bonus, 'a quick first-try answer should show a speed bonus chip')
+        check(seen_bonus, 'a run of right answers should show a streak bonus chip')
         check(seen_fix, 'a missed question should return as a fix-it question')
         page.wait_for_selector('.result')
+        check(page.query_selector('.timeList') is not None, 'the round result lists the time on each question')
+        times = page.evaluate('window.__hk.state').get('times', [])
+        check(len(times) > 0 and all('secs' in x and 'slow' in x for x in times), 'question times should be kept in the record')
         page.wait_for_timeout(1500)
         page.screenshot(path=f'{shots}/07-round-result.png')
         check('⚡' in page.inner_text('.result'), 'the round result should mention fast answers')
@@ -245,13 +242,13 @@ try:
         k.click('[data-act="start-practice"]')
         k.wait_for_selector('.qcard')
         k.screenshot(path=f'{shots}/15-k3-practice.png')
-        check(k.query_selector('#tbar') is None, 'kindergarten practice is untimed')
+        check(k.query_selector('#tbar') is None, 'kindergarten practice has no countdown')
         # Tap the pictures to count them, if this question has any.
         if len(k.query_selector_all('.vis .v-emoji span:not(.x)')) >= 2:
             k.click('.vis .v-emoji span:not(.x) >> nth=0', force=True)
             k.click('.vis .v-emoji span:not(.x) >> nth=1', force=True)
             check(k.inner_text('.vis .v-emoji span.tapped >> nth=1') != '' and k.get_attribute('.vis .v-emoji span.tapped >> nth=1', 'data-n') == '2', 'tapping pictures should number them')
-        k.screenshot(path=f'{shots}/17-k3-clock.png')
+        k.screenshot(path=f'{shots}/17-k3-tapped.png')
         # A secondary school child (S5): grouped class buttons, the minus key and a parent progress report.
         ctx3 = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         sc = ctx3.new_page()

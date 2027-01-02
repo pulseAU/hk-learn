@@ -20,6 +20,7 @@ import { PAPER_MATHS } from './paper_maths.js';
 import { PAPER_CHINESE } from './paper_chinese.js';
 import { PAPER_ENGLISH } from './paper_english.js';
 import { PAPER_SCIENCE } from './paper_science.js';
+import { PAPER_HUMANITIES } from './paper_humanities.js';
 import { bi } from '../util.js';
 
 // One ladder from kindergarten to the end of secondary school. K1 is -2, K2 is -1,
@@ -58,7 +59,7 @@ export const SUBJECTS = {
 };
 
 SUBJECTS.science = { id: 'science', name: bi('科學', 'Science'), emoji: '🔬', grades: PRIMARY_GRADES, skills: [...SCIENCE_SKILLS, ...PAPER_SCIENCE].sort(byGrade) };
-SUBJECTS.humanities = { id: 'humanities', name: bi('人文', 'Humanities'), emoji: '🌏', grades: PRIMARY_GRADES, skills: [...HUMANITIES_SKILLS].sort(byGrade) };
+SUBJECTS.humanities = { id: 'humanities', name: bi('人文', 'Humanities'), emoji: '🌏', grades: PRIMARY_GRADES, skills: [...HUMANITIES_SKILLS, ...PAPER_HUMANITIES].sort(byGrade) };
 SUBJECTS.putonghua = { id: 'putonghua', name: bi('普通話', 'Putonghua'), emoji: '🗣️', grades: PRIMARY_GRADES, skills: [...PUTONGHUA_SKILLS].sort(byGrade) };
 
 export const subjectsFor = (grade) => Object.values(SUBJECTS).filter((s) => s.grades.includes(grade));

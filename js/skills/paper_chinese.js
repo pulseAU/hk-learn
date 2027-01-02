@@ -1,5 +1,5 @@
 // Chinese topics added after looking at the kinds of task in K1 to P3 worksheets. All wording is written for this site.
-import { pickSkill } from './kit.js';
+import { pickSkill, sentenceSkill } from './kit.js';
 import { bi } from '../util.js';
 
 const pick = (id, grade, strand, zh, en, hint, items) => pickSkill({ id, grade, strand, name: bi(zh, en), hint, items });
@@ -7,6 +7,12 @@ const ask = (zh, en, options) => [zh, en, options];
 const blank = (sentence, options) => ask(`填上適當的詞語。\n${sentence}`, `Fill in the blank.\n${sentence}`, options);
 const diary = '「三月五日　星期六　晴\n今天爸爸帶我到公園放風箏。起初風很小，風箏飛不起來。後來起風了，風箏越飛越高，我高興得拍起手來。」';
 const read = (zh, en, options) => ask(`閱讀日記，回答問題。\n${diary}\n${zh}`, `Read the diary.\n${diary}\n${en}`, options);
+
+const orderSentence = (id, grade, sentences) => sentenceSkill({ id, grade, strand: 'cn-sent', name: bi('重組句子', 'Put the sentence in order'), sentences,
+  ask: '把詞語排成通順的句子。=Put the words in order to make a sentence.', lang: null });
+// Questions on one short passage, which stays on screen with each of them.
+const passage = (id, grade, zh, en, text, qs) => [pick(id, grade, 'cn-read', zh, en, '答案可以在短文裏找到。=Look back at the passage.',
+  qs.map(([qz, qe, o]) => ask(`${text}\n\n${qz}`, `Read the passage.\n${text}\n\n${qe}`, o)))];
 
 export const PAPER_CHINESE = [
   pick('c-k1-bag', -2, 'cn-word', '上學用品', 'Things for school', '想一想上課時用甚麼。=Think about what you use in class.', [
@@ -42,5 +48,27 @@ export const PAPER_CHINESE = [
     read('這一天天氣怎樣？', 'What was the weather?', '晴天|雨天|陰天|颱風天'), read('「我」和誰到公園？', 'Who went to the park with the writer?', '爸爸|媽媽|老師|弟弟'),
     read('起初風箏為甚麼飛不起來？', 'Why did the kite not fly at first?', '風太小|線斷了|下大雨|風箏破了'), read('「我」的心情最後怎樣？', 'How did the writer feel at the end?', '高興|害怕|生氣|難過'),
     read('日記中的活動在哪裏進行？', 'Where did it happen?', '公園|學校|沙灘|天台'), read('這篇日記主要寫甚麼？', 'What is the diary mainly about?', '放風箏|做功課|看電影|過生日'),
+  ]),
+
+  pick('c-k2-vehicle', -1, 'cn-word', '交通工具', 'Vehicles', '看看圖畫，想想它叫甚麼。=Look at the picture and think of its name.', [
+    ...[['🚕', '的士|巴士|單車|飛機'], ['🚌', '巴士|的士|輪船|單車'], ['🚑', '救護車|消防車|的士|火車'], ['🚒', '消防車|救護車|巴士|飛機'], ['🚲', '單車|汽車|輪船|火車'], ['✈️', '飛機|輪船|巴士|單車'], ['🚢', '輪船|飛機|火車|的士'], ['🚆', '火車|單車|輪船|巴士']]
+      .map(([e, o]) => ask(`${e} 是甚麼？`, `What is ${e}?`, o)),
+  ]),
+  pick('c-p2-mouth', 2, 'cn-char', '加上「口」字旁', 'Add the mouth radical', '讀出新字，再想想意思。=Say the new character and think of its meaning.', [
+    ...[['尼', '呢|泥|妮|伲'], ['支', '吱|技|枝|肢'], ['馬', '嗎|媽|碼|罵'], ['昌', '唱|娼|菖|猖'], ['及', '吸|級|极|汲'], ['未', '味|妹|昧|沬'], ['欠', '吹|炊|坎|砍'], ['曷', '喝|渴|歇|揭']]
+      .map(([b, o]) => ask(`「${b}」加上「口」字旁，會變成哪個字？`, `Add the mouth radical to ${b}. Which character do you get?`, o)),
+  ]),
+  orderSentence('c-p2-order', 2, ['我 把 功課 做完了', '媽媽 喜歡 穿 藍色的衣服', '弟弟 在公園裏 踢足球', '老師 教 我們 摺紙', '爸爸 每天早上 看 報紙', '我們全家 昨天 去 海灘', '圖書館裏 有 很多 圖書']),
+  ...passage('c-p2-story', 2, '閱讀小故事', 'A short story', '星期天，婆婆在家裏做蘿蔔糕。我幫她洗蘿蔔，哥哥幫她擺碗碟。蒸好以後，滿屋都是香味。婆婆把第一塊蘿蔔糕送給鄰居陳伯伯。', [
+    ['婆婆做了甚麼？', 'What did Grandma make?', '蘿蔔糕|蛋糕|麪包|湯圓'], ['「我」幫忙做甚麼？', 'How did the writer help?', '洗蘿蔔|擺碗碟|掃地|買菜'], ['第一塊蘿蔔糕送給了誰？', 'Who got the first piece?', '陳伯伯|哥哥|老師|爸爸'], ['蒸好以後，屋裏怎樣？', 'What was the home like after steaming?', '充滿香味|很安靜|很寒冷|很黑暗'],
+  ]),
+  ...passage('c-p4-story', 4, '閱讀理解：重用', 'Reading: reuse', '學校最近推行「自備餐盒日」。起初不少同學嫌麻煩，認為用即棄餐盒方便得多。後來老師帶大家點算垃圾，才發現一天午飯便丟掉了三大袋飯盒。從此，大家寧願多花幾分鐘清洗餐盒，也不想讓堆填區再添負擔。', [
+    ['起初同學為甚麼不想自備餐盒？', 'Why did pupils dislike the idea at first?', '覺得麻煩|餐盒太貴|老師不准|飯菜不好吃'], ['甚麼事令同學改變了想法？', 'What changed their minds?', '點算垃圾|看了電影|得到獎品|天氣轉熱'], ['文中「添負擔」的意思是甚麼？', 'What does 添負擔 mean here?', '增加壓力|增加樂趣|減少工作|節省金錢'], ['這篇短文主要想說明甚麼？', 'What is the main point?', '減少即棄餐具|午飯要定時|垃圾要分類出售|要多做運動'],
+  ]),
+  ...passage('c-p5-story', 5, '閱讀理解：籠中鳥', 'Reading: the caged bird', '外公養了一隻畫眉。每天清晨，他提着鳥籠到公園，讓牠曬曬太陽。我起初覺得牠的叫聲十分動聽，後來才留意到，每當麻雀從頭上掠過，牠便不停地撞向籠邊。那一刻，我忽然不敢肯定，牠是在唱歌，還是在呼喚。', [
+    ['外公每天清晨做甚麼？', 'What did Grandpa do each morning?', '帶鳥到公園|到市場買鳥|清洗鳥籠後睡覺|放走畫眉'], ['畫眉看見麻雀飛過時有甚麼反應？', 'What did the bird do when sparrows passed?', '不停撞向籠邊|安靜地睡覺|低頭吃飼料|躲在角落'], ['最後一句表現了「我」怎樣的心情？', 'How does the writer feel in the last line?', '疑惑和同情|興奮和自豪|憤怒和害怕|輕鬆和滿足'], ['畫眉撞向籠邊，可能表示牠渴望甚麼？', 'What might the bird long for?', '自由|食物|睡眠|掌聲'],
+  ]),
+  ...passage('c-p6-speech', 6, '閱讀理解：畢業前夕', 'Reading: before graduation', '畢業禮前一天，我仍背不熟講辭。班主任沒有催我，只陪我在空蕩蕩的禮堂裏走了一圈，指着最後一排說：「你只要讓坐在那裏的人聽清楚便行了。」第二天，我望着最後一排，一字一句地說下去，竟忘了自己原本有多害怕。', [
+    ['「我」在畢業禮前一天遇到甚麼困難？', 'What was the problem?', '講辭背不熟|找不到禮堂|忘了帶禮物|和同學吵架'], ['班主任用甚麼方法幫助「我」？', 'How did the teacher help?', '給「我」一個清晰而簡單的目標|替「我」上台演講|嚴厲催促「我」背誦|叫「我」放棄演講'], ['「空蕩蕩」形容禮堂怎樣？', 'What does 空蕩蕩 describe?', '沒有甚麼人和東西|十分擠擁|非常吵鬧|光線昏暗'], ['第二天「我」的表現怎樣？', 'How did the speech go?', '專心地完成了演講|因害怕而中途停下|沒有出席|只看着講稿不作聲'],
   ]),
 ];
