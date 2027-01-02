@@ -17,7 +17,7 @@ export function printHead({ title, sub = '', fields = [], note = '' }) {
   const field = (f) => `<span class="sheetField"><span>${esc(f.label)}</span>${f.value ? `<b>${esc(f.value)}</b>` : `<i style="min-width:${f.width || 9}em"></i>`}${f.suffix ? `<span>/ ${esc(f.suffix)}</span>` : ''}</span>`;
   return `<header class="sheetHead">
     <div class="sheetBrand">${logoSvg()}
-      <div class="sheetWord"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></div>
+      <div class="sheetWord" data-keep><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></div>
       <div class="sheetTitle"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>
     </div>
     ${fields.length ? `<div class="sheetFields">${fields.map(field).join('')}</div>` : ''}

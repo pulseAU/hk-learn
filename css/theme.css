@@ -222,3 +222,7 @@ main a:not(.btn):not(.pill):not(.linkTile):not(.card) { color: var(--garden); }
   html[lang^="en"] .hero .startCard b { font-size: .95rem; }
   html[lang^="en"] .hero .startCard .subjIcon { width: 32px; height: 32px; font-size: .95rem; }
 }
+
+/* ---------- language menu */
+.langPick { font: inherit; font-size: .9rem; font-weight: 650; color: var(--ink); background: #fff; cursor: pointer; min-height: 40px; max-width: 84px; }
+:lang(zh-Hans) { --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }

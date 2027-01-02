@@ -84,7 +84,7 @@ try:
         pg.wait_for_timeout(1500); pg.screenshot(path=f'{shots}/rewards.png', full_page=True)
 
         # English, wide
-        pg.goto(URL + '#home'); pg.click('[data-act="lang"]'); pg.wait_for_selector('.startGrid')
+        pg.goto(URL + '#home'); pg.select_option('#langPick', 'en'); pg.wait_for_selector('.startGrid')
         check('Learn' in pg.inner_text('.topNav') and 'Rewards' in pg.inner_text('.topNav'), 'English nav')
         pg.set_viewport_size({'width': 1280, 'height': 900}); pg.wait_for_timeout(400)
         pg.screenshot(path=f'{shots}/learning-wide.png')

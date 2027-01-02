@@ -3,7 +3,7 @@
 import { icon, subjectIcon, logo } from './icons.js';
 import { load, save, removeActive, listProfiles, switchProfile, addProfile } from './store.js';
 import { account, startAccount, signOut, deleteAccount, googleButton } from './account.js';
-import { t, L, setLang, getLang, gradeName, stageName } from './i18n.js';
+import { t, L, setLang, getLang, isSimplified, langChoice, gradeName, stageName } from './i18n.js';
 import { makeRng, fmtNum } from './util.js';
 import { SUBJECTS, STRANDS, SKILL_BY_ID, GRADES, stageOf, subjectsFor, skillsOfGrade } from './skills/index.js';
 import { topicLabel } from './skills/topics.js';
@@ -37,6 +37,8 @@ import { WRITTEN_PAPERS } from './written-papers.js';
 
 const app = document.getElementById('app');
 let S = load();
+let hans = null; // the Simplified Chinese code, once it has been needed
+const useLang = () => { setLang(S.lang); return applyScript(); };
 setLang(S.lang);
 
 let session = null; // the quiz in progress
@@ -243,10 +245,10 @@ function renderMe() {
 
 // Another device's progress has arrived, so read the record again before anything saves over it.
 function pulled() {
-  const lang = getLang();
+  const lang = langChoice();
   S = load();
   if (!S.profile) S.lang = lang;
-  setLang(S.lang);
+  useLang();
   session = null; lastResult = null; // a half finished round belongs to the old record
   ui.welcome = null; ui.editing = false; ui.q = null;
   if (location.hash === '#welcome' && S.profile) return go('#home');
@@ -392,11 +394,15 @@ function paintSpeechButton() {
   });
 }
 
+// The voice a question asks for. Chinese is always Cantonese and Putonghua is always Putonghua.
+// Other subjects follow the menus, and Simplified Chinese is read in Putonghua.
+const voiceOf = (q) => q.readAloud?.lang || q.voice || (isSimplified() ? 'auto-pth' : undefined);
+
 // A speaker button for any question outside the main quiz card: previous question, printed-paper previews.
 function sayButton(key, q) {
   if (!canRead) return '';
   const text = q.readAloud?.text || L(q.text);
-  return `<button type="button" class="qRead noprint" data-act="read-item" data-key="${esc(key)}" data-say="${esc(text)}" data-lang="${esc(q.readAloud?.lang || '')}" aria-label="${esc(t('readAloud'))}" title="${esc(t('readAloud'))}">${readIcon}</button>`;
+  return `<button type="button" class="qRead noprint" data-act="read-item" data-key="${esc(key)}" data-say="${esc(text)}" data-lang="${esc(voiceOf(q) || '')}" aria-label="${esc(t('readAloud'))}" title="${esc(t('readAloud'))}">${readIcon}</button>`;
 }
 
 function readItem(button) {
@@ -426,7 +432,7 @@ function speakQuestion(question, key = '') {
   const status = app.querySelector('.quizSpeechStatus');
   if (status) status.textContent = '';
   const text = question.readAloud?.text || L(question.text);
-  const { chinese, lang, voice } = questionVoice(text, getLang(), speech.getVoices(), question.readAloud?.lang);
+  const { chinese, lang, voice } = questionVoice(text, getLang(), speech.getVoices(), voiceOf(question));
   const utterance = new SpeechSynthesisUtterance(speechText(text, chinese));
   utterance.lang = lang;
   if (voice) utterance.voice = voice;
@@ -489,18 +495,37 @@ function statusBar() {
   </div>`;
 }
 
+const LANGS = [['zh', '繁體'], ['cn', '简体'], ['en', 'EN']];
+const langPicker = () => `<select class="chip-btn langPick" id="langPick" data-keep aria-label="語言 Language">${LANGS.map(([id, name]) =>
+  `<option value="${id}" ${id === langChoice() ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+
+// Simplified Chinese is only loaded for families who pick it.
+async function applyScript() {
+  if (!isSimplified()) { if (hans) hans.stopHans(); return; }
+  try { hans ||= await import('./hans.js'); } catch { return; } // offline, so Traditional stays
+  if (isSimplified()) hans.startHans(() => listProfiles().map((p) => p.name));
+}
+async function pickLang(choice) {
+  S.lang = ['zh', 'cn', 'en'].includes(choice) ? choice : 'zh';
+  persist();
+  await useLang();
+  route();
+  document.getElementById('langPick')?.focus({ preventScroll: true });
+}
+
+const keepForm = (q) => (q?.keepForm ? ' data-keep' : '');
 function shell(inner, cls = '', keepScroll = false) {
   const enter = ui.enter;
   ui.enter = false;
   if (enter) cls += ' enter';
-  document.documentElement.lang = getLang() === 'zh' ? 'zh-Hant-HK' : 'en-HK';
+  document.documentElement.lang = getLang() === 'zh' ? (isSimplified() ? 'zh-Hans' : 'zh-Hant-HK') : 'en-HK';
   document.title = t('appName');
   app.innerHTML = `${Pets.petDefs()}
     <header class="top">
       <div class="top-inner">
-        <a class="brand" href="#home" aria-label="AAA 三A學堂">${logo(36)}<span class="wordmark" aria-hidden="true"><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></span></a>
+        <a class="brand" href="#home" aria-label="AAA 三A學堂">${logo(36)}<span class="wordmark" aria-hidden="true" data-keep><b lang="zh-Hant-HK">三A學堂</b><small lang="en">AAA</small></span></a>
         ${topNav()}
-        <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button><button class="chip-btn" data-act="lang" aria-label="${label('切換至英文', 'Switch to Traditional Chinese')}">${esc(t('langToggle'))}</button>${meButton()}</div>
+        <div class="top-actions"><button class="chip-btn snd" data-act="sound" aria-label="${label('聲音', 'Sound')}" aria-pressed="${Sfx.isOn()}">${soundIcon()}</button>${langPicker()}${meButton()}</div>
         ${statusBar()}
       </div>
     </header>
@@ -658,11 +683,11 @@ function profileStrip() {
 // Saves the child in use, swaps to another, and redraws from the top.
 function changeChild(swap) {
   persist();
-  const lang = getLang();
+  const lang = langChoice();
   const prev = swap();
   S = load();
   if (!S.profile) S.lang = lang;
-  setLang(S.lang);
+  useLang();
   session = null; lastResult = null;
   ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {}, prevProfile: prev || null };
   return go(S.profile ? '#home' : '#welcome');
@@ -999,13 +1024,13 @@ function editNumber(key) {
 }
 
 function answerExplanation(q) {
-  return `<p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p>${isArrange(q) ? '' : `<p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>`}${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}`;
+  return `<div${keepForm(q)}><p><b>${esc(t('answerIs'))}</b> ${answerText(q)}</p>${isArrange(q) ? '' : `<p><b>${esc(t('howItWorks'))}</b> ${rich(L(q.explain))}</p>`}${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}</div>`;
 }
 
 function answerReview(q) {
   return q ? `<details class="card answerReview"><summary>${label('重温上一題', 'Review previous answer')}</summary>
     ${q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
-    <div class="quizPrompt"><p>${rich(L(q.text))}</p>${sayButton('review', q)}</div>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
+    <div class="quizPrompt"${keepForm(q)}><p>${rich(L(q.text))}</p>${sayButton('review', q)}</div>${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
     ${answerExplanation(q)}</details>` : '';
 }
 
@@ -1044,7 +1069,7 @@ function drawQuestion() {
   if (!samePhase || questionReading?.question !== q) stopQuestionReading();
   let panel = '', actions = '';
   if (st.phase === 'hint') {
-    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
+    panel = `<div class="panel hint" aria-live="polite"><div class="ph">💡 ${esc(t('notQuite'))} <b>${esc(t('hint'))}</b></div><p${keepForm(q)}>${rich(L(q.hint))}</p>${q.hintVisual ? renderVisual(q.hintVisual, getLang()) : ''}<p class="tiny muted">${label('稍後會自動到下一題。', 'Moving to the next question shortly.')}</p></div>`;
     actions = `<button class="btn primary big" data-act="retry">${esc(t('tryAgain'))}</button>`;
   } else if (st.phase === 'correct') {
     panel = `<div class="panel ok" aria-live="polite">
@@ -1065,7 +1090,7 @@ function drawQuestion() {
       ${session.mode !== 'placement' ? hudHtml(st, fx) : ''}
     </div>
     <div class="quizContent" data-phase="${st.phase}" role="region" aria-label="${label('題目與回饋', 'Question and feedback')}" tabindex="0">
-      <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}">
+      <section class="card qcard ${q.item.kind === 'fix' ? 'fix' : ''} ${fx === 'bad' ? 'shake' : ''}"${keepForm(q)}>
         ${q.listenOnly && canRead && answering
           ? `<div class="passage listenCue">${label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.')}</div>`
           : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
@@ -1502,7 +1527,7 @@ function renderExam() {
       ${guided ? '' : `<span class="examTimer" id="examTimer" role="timer" aria-label="${label('剩餘時間', 'Time remaining')}"></span>`}
       <small>${d.index + 1} / ${d.questions.length}${guided ? '' : ' · ' + done + ' ' + label('已答', 'answered')}</small></div>
     <div class="quizContent" tabindex="0" role="region" aria-label="${label('評估題目', 'Assessment question')}">
-      <section class="card qcard">
+      <section class="card qcard"${keepForm(q)}>
         ${q.listenOnly
           ? `<div class="passage listenCue">${canRead ? label('按喇叭掣收聽，再回答問題。', 'Press the speaker button to listen, then answer.') : label('此裝置不能播放，請成人朗讀或略過本題。', 'This device cannot play sound. Skip this question.')}</div>`
           : q.passage ? `<div class="passage">${rich(L(q.passage))}</div>` : ''}
@@ -1748,11 +1773,6 @@ app.addEventListener('click', (ev) => {
   if (act.startsWith('w-')) return writing.click(act, el.dataset.id);
   if (act.startsWith('s-')) return speaking.click(act, el.dataset.id);
   switch (act) {
-    case 'lang':
-      S.lang = getLang() === 'zh' ? 'en' : 'zh';
-      setLang(S.lang);
-      persist();
-      return route();
     case 'grade': case 'avatar':
       if (act === 'grade') {
         w.grade = Number(el.dataset.v);
@@ -1797,7 +1817,7 @@ app.addEventListener('click', (ev) => {
     case 'edit-profile': ui.editing = true; ui.welcome = null; return go('#welcome');
     case 'reset-ask': ui.confirmReset = true; return renderHome();
     case 'reset-no': ui.confirmReset = false; return renderHome();
-    case 'reset-yes': removeActive(); S = load(); setLang(S.lang); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
+    case 'reset-yes': removeActive(); S = load(); useLang(); session = null; lastResult = null; ui = { welcome: null, editing: false, confirmReset: false, q: null, stage: {} }; return go(S.profile ? '#home' : '#welcome');
     case 'account': return go('#account');
     case 'me': return go('#me');
     case 'account-back': ui.confirmDelete = false; return go(S.profile ? '#home' : '#welcome');
@@ -1916,6 +1936,7 @@ app.addEventListener('input', (ev) => {
 });
 
 app.addEventListener('change', (event) => {
+  if (event.target.id === 'langPick') return pickLang(event.target.value);
   if (event.target.id === 'wPhoto') return writing.change(event.target);
   const { id, value, checked } = event.target;
   if (id === 'reportGrade') {
@@ -1974,5 +1995,6 @@ if (location.search.includes('debug')) {
   window.__hk = { get q() { if (!ui.q) return null; const { item, ...rest } = ui.q.q; return { ...rest, kindOfItem: item.kind }; }, get phase() { return ui.q && ui.q.phase; }, get state() { return S; } };
 }
 
+if (isSimplified()) await applyScript();
 route();
 startAccount({ canApply: () => !/^#(quiz|play|result)/.test(location.hash) && !ui.editing, onPulled: pulled, onStatus: accountChanged });

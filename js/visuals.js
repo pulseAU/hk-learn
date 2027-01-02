@@ -458,6 +458,7 @@ function pieStudy(v, lang) {
 
 export function renderVisual(v, lang, { interactive = false } = {}) {
   if (!v) return '';
+  lang = v.lang || lang; // a Chinese question keeps its picture in Chinese
   switch (v.type) {
     case 'emoji': return emoji(v);
     case 'area-diagram': return areaDiagram(v, lang);

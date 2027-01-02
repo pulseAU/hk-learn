@@ -109,7 +109,7 @@ export function paperView({ subject, grade, paper, topics, selected, count, rich
       number++;
       const passage = q.passage && JSON.stringify(q.passage) !== shown ? `<div class="passage">${rich(L(q.passage))}</div>` : '';
       shown = q.passage ? JSON.stringify(q.passage) : '';
-      return `<li>${passage}
+      return `<li${q.keepForm ? ' data-keep' : ''}>${passage}
         <p>${rich(L(q.text))}${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks - (q.followUp ? 1 : 0)))}]</span>` : ''} ${sayButton(`paper-${number}`, q)}</p>
         ${q.visual ? `<div class="vis">${renderVisual(q.visual, getLang())}</div>` : ''}
         ${isArrange(q) ? arrangeOnPaper(q, rich) : q.kind === 'choice' ? `<ol type="A" class="paperChoices">${q.choices.map((c) => `<li>${rich(L(c.label))}</li>`).join('')}</ol>`
@@ -132,7 +132,7 @@ export function paperView({ subject, grade, paper, topics, selected, count, rich
         const at = q.choices.findIndex((c) => c.correct);
         right = `${String.fromCharCode(65 + at)}. ${rich(L(q.choices[at].label))}`;
       }
-      return `<li><b>${right}</b>${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}${q.explain && !isArrange(q) ? `<br><small>${rich(L(q.explain))}</small>` : ''}${scored && isArrange(q) && q.marks >= 2 ? `<br><small>${esc(tr('全對給 2 分，至少一半正確給 1 分。', '2 marks if all correct, 1 mark if at least half are.'))}</small>` : ''}${q.followUp ? `<br><small>${esc(tr('第二部分參考答案（1 分）', 'Model answer for the second part (1 mark)'))} ${rich(L(q.followUp.key))}</small>` : ''}</li>`;
+      return `<li${q.keepForm ? ' data-keep' : ''}><b>${right}</b>${scored ? ` <span class="writtenMarks">[${esc(marks(q.marks))}]</span>` : ''}${q.explain && !isArrange(q) ? `<br><small>${rich(L(q.explain))}</small>` : ''}${scored && isArrange(q) && q.marks >= 2 ? `<br><small>${esc(tr('全對給 2 分，至少一半正確給 1 分。', '2 marks if all correct, 1 mark if at least half are.'))}</small>` : ''}${q.followUp ? `<br><small>${esc(tr('第二部分參考答案（1 分）', 'Model answer for the second part (1 mark)'))} ${rich(L(q.followUp.key))}</small>` : ''}</li>`;
     }).join('');
     return `<h3>${esc(sectionName(section, i))}</h3><ol start="${first}">${items}</ol>`;
   }).join('');

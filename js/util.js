@@ -103,3 +103,18 @@ export function numChoices(rng, correct, wrongs, min = 0, want = 4) {
   }
   return makeChoices(rng, { label: String(correct) }, list, want);
 }
+
+// Chinese and Putonghua questions stay in Chinese whichever language the menus use.
+// Every { zh, en } pair in the question shows its Chinese side, and it is read in `voice` ('zh' Cantonese, 'pth' Putonghua).
+function chineseSide(x) {
+  if (Array.isArray(x)) return x.map(chineseSide);
+  if (!x || typeof x !== 'object') return x;
+  if (typeof x.zh === 'string' && typeof x.en === 'string' && Object.keys(x).length === 2) return { zh: x.zh, en: x.zh };
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, chineseSide(v)]));
+}
+export function inChinese(q, voice) {
+  const out = chineseSide(q);
+  out.voice = voice;
+  for (const key of ['visual', 'hintVisual']) if (out[key]) out[key].lang = 'zh';
+  return out;
+}
