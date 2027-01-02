@@ -50,19 +50,19 @@ export function createWriting(ctx) {
 
   function teacherCard() {
     const h = HEAD_TEACHER;
+    if (!h.nameZh && !h.nameEn) return ''; // nothing to show until the profile is filled in
     const name = L({ zh: h.nameZh || h.nameEn, en: h.nameEn || h.nameZh });
     const bio = L({ zh: h.bioZh, en: h.bioEn });
     return `<section class="card teacherCard">
       ${h.photo ? `<img src="${esc(h.photo)}" alt="${esc(name)}" width="88" height="88">` : '<span class="teacherBlank" aria-hidden="true">👩‍🏫</span>'}
       <div><p class="tiny muted">${label('總教師', 'Head Teacher')}</p>
-      <h2>${name ? esc(name) : label('簡介即將公布', 'Profile coming soon')}</h2>
+      <h2>${esc(name)}</h2>
       ${bio ? `<p>${esc(bio)}</p>` : ''}
       ${h.email ? `<p><a href="mailto:${esc(h.email)}">${esc(h.email)}</a></p>` : ''}</div></section>`;
   }
 
-  const homeCard = () => (ctx.getState().profile.grade < 1 ? '' : `<section class="card progressLink">
-    <div><h2>✍️ ${label('寫作批改', 'Writing check')}</h2><p class="muted">${label('先計劃,再寫作,然後看老師的批改和建議。', 'Plan, write, then get corrections and suggestions from a teacher.')}</p></div>
-    <div class="row"><button class="btn soft" data-act="w-open">${label('開始寫作', 'Start writing')}</button></div></section>`);
+  const homeCard = () => (ctx.getState().profile.grade < 1 ? ''
+    : ctx.linkTile({ act: 'w-open', ic: 'write', title: label('寫作批改', 'Writing check'), sub: label('先計劃，再寫作，然後看批改', 'Plan, write, then read the marking') }));
 
   function marked(text, marks) {
     // Put a number after the first place each marked phrase appears.
@@ -103,9 +103,9 @@ export function createWriting(ctx) {
     const tasks = tasksFor(grade);
     const sent = mine();
     return `
-      <section class="card"><h1>✍️ ${label('寫作批改', 'Writing check')}</h1>
-        <p class="muted">${label('第一步計劃,第二步寫作,第三步看批改。', 'Step one, plan. Step two, write. Step three, read the marking.')}</p>
-        ${server && !server.enabled ? `<p class="notice">${label('老師批改服務尚未開放。現在可以先練習,並自行檢查或列印。', "Teacher marking isn't open yet. You can still practise, check your work and print it.")}</p>` : ''}
+      <section class="card"><h1>${label('寫作批改', 'Writing check')}</h1>
+        <p class="muted">${label('第一步計劃，第二步寫作，第三步看批改。', 'Step one, plan. Step two, write. Step three, read the marking.')}</p>
+        ${server && !server.enabled ? `<p class="notice">${label('老師批改服務尚未開放。現在可以先練習，並自行檢查或列印。', "Teacher marking isn't open yet. You can still practise, check your work and print it.")}</p>` : ''}
       </section>
       ${tasks.length ? `<div class="taskGrid">${tasks.map((t) => `<button class="card taskCard" data-act="w-task" data-id="${t.id}">
         <span class="tiny muted">${L(LANG_NAME[t.lang])}${store().sent.includes(t.id) ? ' · ✅' : draft(t.id).text ? ` · ${label('草稿', 'Draft')}` : ''}</span>
@@ -119,7 +119,7 @@ export function createWriting(ctx) {
     if (!server) return `<p class="muted">${label('載入中……', 'Loading…')}</p>`;
     if (!server.enabled) return `<p class="notice">${label('老師批改服務尚未開放。', "Teacher marking isn't open yet.")}</p>`;
     if (!ctx.account.parent) return `<p>${label('請家長登入後提交給老師。', 'A parent needs to sign in to send this to the teacher.')}</p><button class="btn soft" data-act="account">${label('家長登入', 'Parent sign in')}</button>`;
-    return `<label class="consent"><input type="checkbox" id="wConsent"> <span>${label('我是家長,同意把這份作品和小朋友的暱稱傳給老師批改。', "I'm the parent and agree to send this work and my child's nickname to the teacher.")} <a href="privacy.html" target="_blank" rel="noopener">${label('私隱說明', 'Privacy notice')}</a></span></label>
+    return `<label class="consent"><input type="checkbox" id="wConsent"> <span>${label('我是家長，同意把這份作品和小朋友的暱稱傳給老師批改。', "I'm the parent and agree to send this work and my child's nickname to the teacher.")} <a href="privacy.html" target="_blank" rel="noopener">${label('私隱說明', 'Privacy notice')}</a></span></label>
       <button class="btn primary" data-act="w-send" ${busy ? 'disabled' : ''}>${label('提交給老師', 'Send to the teacher')}</button>`;
   }
 
@@ -183,7 +183,7 @@ export function createWriting(ctx) {
     const id = location.hash.split('/')[1];
     message = '';
     try { photo = await shrink(el.files[0]); photoFor = id; }
-    catch { photo = null; message = L({ zh: '未能讀取這張照片,請再拍一次。', en: "That photo couldn't be read. Try taking it again." }); }
+    catch { photo = null; message = L({ zh: '未能讀取這張照片，請再拍一次。', en: "That photo couldn't be read. Try taking it again." }); }
     if (onPage()) render(true);
   }
 
@@ -211,8 +211,8 @@ export function createWriting(ctx) {
       busy = false;
       return ctx.go('#writing');
     } catch (error) {
-      message = error.status === 429 ? L({ zh: '這星期提交次數已滿,下星期再來。', en: "You've reached this week's limit. Try again next week." })
-        : L({ zh: '提交失敗,草稿仍然保留。', en: "That didn't send. Your draft is still here." });
+      message = error.status === 429 ? L({ zh: '這星期提交次數已滿，下星期再來。', en: "You've reached this week's limit. Try again next week." })
+        : L({ zh: '提交失敗，草稿仍然保留。', en: "That didn't send. Your draft is still here." });
     }
     busy = false;
     render(true);
@@ -228,8 +228,8 @@ export function createWriting(ctx) {
       return render(true);
     }
     if (act === 'w-delete') {
-      if (!window.confirm(L({ zh: '刪除這份作品和批改?', en: 'Delete this work and its marking?' }))) return null;
-      try { await call('DELETE', { id }); } catch { ctx.toast(L({ zh: '未能刪除,請再試。', en: "Couldn't delete it. Try again." })); }
+      if (!window.confirm(L({ zh: '刪除這份作品和批改？', en: 'Delete this work and its marking?' }))) return null;
+      try { await call('DELETE', { id }); } catch { ctx.toast(L({ zh: '未能刪除，請再試。', en: "Couldn't delete it. Try again." })); }
       return render(true);
     }
     return null;

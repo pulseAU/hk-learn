@@ -12,16 +12,16 @@ const mk = (rows, e) => rows.map(([s, a, w, d]) => C(s, a, w.split('|'), d, { e:
 // ---------------------------------------------------------------- S1
 
 const PC = [
-  ['I ___ TV when the phone rang.', 'was watching', 'watched|have been watching|am watching', 1], ['She ___ in the park when it started to rain.', 'was walking', 'walked|has been walking|walks', 1],
-  ['What ___ you doing at eight o\'clock last night?', 'were', 'was|did|are', 1], ['They ___ football when the teacher called them.', 'were playing', 'played|have been playing|play', 1],
-  ['While I ___ breakfast, my brother came in.', 'was having', 'had|have been having|have', 2], ['He ___ his bike when he fell off.', 'was riding', 'rode|has been riding|is riding', 2],
-  ['We ___ dinner when the lights went out.', 'were having', 'had|are having|have', 2], ['It ___ heavily when we left home.', 'was raining', 'rained|has been raining|rains', 2],
-  ['Tom broke his arm while he ___ basketball.', 'was playing', 'played|plays|has been playing', 2], ['I saw an accident while I ___ home.', 'was walking', 'walked|walk|am walking', 3],
-  ['She ___ when I came into the room.', 'was sleeping', 'slept|sleeps|has been sleeping', 2], ['The children ___ in the garden at four o\'clock yesterday.', 'were playing', 'played|plays|are playing', 3],
+  ['I ___ TV when the phone rang.', 'was watching', 'have watched|have been watching|am watching', 1], ['She ___ in the park when it started to rain.', 'was walking', 'has walked|has been walking|walks', 1],
+  ['What ___ you doing at eight o\'clock last night?', 'were', 'was|did|are', 1], ['They ___ football when the teacher called them.', 'were playing', 'have played|have been playing|play', 1],
+  ['While I ___ breakfast, my brother came in.', 'was having', 'have had|have been having|have', 2], ['He ___ his bike when he fell off.', 'was riding', 'has ridden|has been riding|is riding', 2],
+  ['We ___ dinner when the lights went out.', 'were having', 'have had|are having|have', 2], ['It ___ heavily when we left home.', 'was raining', 'has rained|has been raining|rains', 2],
+  ['Tom broke his arm while he ___ basketball.', 'was playing', 'has played|plays|has been playing', 2], ['I saw an accident while I ___ home.', 'was walking', 'have walked|walk|am walking', 3],
+  ['She ___ when I came into the room.', 'was sleeping', 'has slept|sleeps|has been sleeping', 2], ['The children ___ in the garden at four o\'clock yesterday.', 'were playing', 'have played|plays|are playing', 3],
   ['I ___ not listening when the teacher gave the instructions.', 'was', 'were|did|am', 3], ['What ___ she doing when you saw her?', 'was', 'were|did|is', 2],
-  ['The phone rang while Amy ___ a shower.', 'was taking', 'took|takes|has been taking', 3], ['At this time yesterday, we ___ on the beach.', 'were lying', 'lay|lie|are lying', 3],
-  ['He ___ a book when the bell rang.', 'was reading', 'read|reads|has read', 1], ['My parents ___ about holidays when I walked in.', 'were talking', 'talked|talk|are talking', 2],
-  ['When I opened the door, the baby ___.', 'was crying', 'cried|cries|has cried', 2], ['The students ___ quietly when the principal arrived.', 'were working', 'worked|work|are working', 3],
+  ['The phone rang while Amy ___ a shower.', 'was taking', 'has taken|takes|has been taking', 3], ['At this time yesterday, we ___ on the beach.', 'were lying', 'have lain|lie|are lying', 3],
+  ['He ___ a book when the bell rang.', 'was reading', 'is reading|reads|has read', 1], ['My parents ___ about holidays when I walked in.', 'were talking', 'have talked|talk|are talking', 2],
+  ['When I opened the door, the baby ___.', 'was crying', 'is crying|cries|has cried', 2], ['The students ___ quietly when the principal arrived.', 'were working', 'have worked|work|are working', 3],
 ];
 const s1Past = itemSkill({
   id: 'en-s1-pastcont', grade: 7, strand: 'en-gram',

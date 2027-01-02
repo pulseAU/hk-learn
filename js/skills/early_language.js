@@ -22,7 +22,7 @@ const instructions = [
 
 const stories = [
   ['下雨了。小晴和爸爸在巴士站等車。她打開雨傘。', 'It starts to rain. Mia and Dad are waiting at the bus stop. She opens her umbrella.', '小晴打開了甚麼？', 'What does Mia open?', '☂️', '🎒|📘|🚪'],
-  ['小樂在公園拿出麵包。一隻小鳥飛到他旁邊。他把麵包收好。', 'Leo takes out his bread at the park. A bird lands beside him. He puts the bread away.', '哪種動物飛到小樂旁邊？', 'Which animal lands beside Leo?', '🐦', '🐱|🐢|🐰'],
+  ['小樂在公園拿出麪包。一隻小鳥飛到他旁邊。他把麪包收好。', 'Leo takes out his bread at the park. A bird lands beside him. He puts the bread away.', '哪種動物飛到小樂旁邊？', 'Which animal lands beside Leo?', '🐦', '🐱|🐢|🐰'],
   ['外婆帶小安到街市。她們買了香蕉，回家一起吃。', 'Grandma takes Ann to the market. They buy bananas and eat them at home.', '她們買了甚麼？', 'What do they buy?', '🍌', '🍎|🍇|🍐'],
   ['放學後，美美到圖書館借了一本書。她把書放進書包。', 'May borrows a book from the library after school. She puts the book in her school bag.', '美美把書放在哪裏？', 'Where does May put her book?', '🎒', '🗑️|📦|🧺'],
   ['小傑和哥哥在公園玩。哥哥把足球踢過來，小傑用腳把球停住。', 'Jay and his brother play at the park. His brother kicks the football to him. Jay stops it with his foot.', '小傑用甚麼把球停住？', 'What does Jay use to stop the ball?', '🦶', '✋|👃|👂'],

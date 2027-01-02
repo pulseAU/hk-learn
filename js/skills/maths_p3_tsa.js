@@ -238,12 +238,12 @@ export const capacityMl = {
       const n = r.pick([2, 4, 5, 8, 10]), L = r.int(1, 3);
       return { kind: 'number', answer: (L * 1000) / n, unit: bi('毫升', 'mL'),
         text: bi(`${L} 公升的水剛好可以倒滿 ${n} 個一樣的杯子。每個杯子的容量是多少毫升？`, `${L} L of water exactly fills ${n} identical cups. What is the capacity of one cup in mL?`),
-        tags: { [String(n)]: 'l-ml-mixup' }, hint: bi('1 公升 = 1 000 毫升，再平均分。', '1 L = 1 000 mL. Then share it equally.'), explain: bi(`${L * 1000} ÷ ${n} = ${(L * 1000) / n}`, `${L * 1000} ÷ ${n} = ${(L * 1000) / n}`) };
+        tags: { [String(n)]: 'l-ml-mixup' }, hint: bi('1 公升 = 1000 毫升，再平均分。', '1 L = 1000 mL. Then share it equally.'), explain: bi(`${L * 1000} ÷ ${n} = ${(L * 1000) / n}`, `${L * 1000} ÷ ${n} = ${(L * 1000) / n}`) };
     }
     if (level === 2) {
       const l = r.int(1, 4), ml = r.pick([100, 200, 250, 300, 500, 750]);
       return { kind: 'number', answer: l * 1000 + ml, unit: bi('毫升', 'mL'), text: bi(`${l} 公升 ${ml} 毫升 = 多少毫升？`, `${l} L ${ml} mL = how many mL?`),
-        tags: { [String(l * 100 + ml)]: 'l-ml-mixup' }, hint: bi('先把公升化成毫升再相加。', 'Change the litres to mL, then add.'), explain: bi(`${l} × 1 000 + ${ml} = ${l * 1000 + ml}`, `${l} × 1 000 + ${ml} = ${l * 1000 + ml}`) };
+        tags: { [String(l * 100 + ml)]: 'l-ml-mixup' }, hint: bi('先把公升化成毫升再相加。', 'Change the litres to mL, then add.'), explain: bi(`${l} × 1000 + ${ml} = ${l * 1000 + ml}`, `${l} × 1000 + ${ml} = ${l * 1000 + ml}`) };
     }
     const cap = r.pick([250, 400, 500, 750]), cups = r.pick([2, 3, 4]);
     return { kind: 'number', answer: cap * cups, unit: bi('毫升', 'mL'),

@@ -21,7 +21,7 @@ const s4Cloze = readSkill({
   id: 'en-s4-cloze', grade: 10, strand: 'en-gram',
   name: bi('短文填空', 'Cloze passages'),
   tag: 'cloze-mix', secs: 90,
-  hint: bi('先讀完整段短文，再看每個空格前後的詞語，想一想需要什麼詞類。', 'Read the whole passage first, then look at the words around each gap and decide what kind of word it needs.'),
+  hint: bi('先讀完整段短文，再看每個空格前後的詞語，想一想需要甚麼詞類。', 'Read the whole passage first, then look at the words around each gap and decide what kind of word it needs.'),
   passages: [
     clozePassage('The Night Market', 'The night market has been (1) popular place for tourists for decades. Visitors can buy everything (2) cheap souvenirs to fresh seafood. (3) the crowds are large, the atmosphere is friendly. Many stallholders have worked there (4) over thirty years.', [
       [1, 'a', 'an|some|these', 2], [2, 'from', 'at|for|with', 2], [3, 'Although', 'Because|Unless|So', 2], [4, 'for', 'since|during|in', 3],
@@ -56,7 +56,7 @@ const s4Word = itemSkill({
   id: 'en-s4-wordform', grade: 10, strand: 'en-vocab',
   name: bi('詞形變化（字根、前綴、後綴）', 'Word formation'),
   tag: 'word-form-mix',
-  hint: bi('先看空格在句子裏是什麼詞類，再加上合適的前綴或後綴，例如 -tion、-ful、-ly、un-、dis-。', 'Decide the word class the gap needs, then add a prefix or suffix such as tion, ful, ly, un or dis.'),
+  hint: bi('先看空格在句子裏是甚麼詞類，再加上合適的前綴或後綴，例如 -tion、-ful、-ly、un-、dis-。', 'Decide the word class the gap needs, then add a prefix or suffix such as tion, ful, ly, un or dis.'),
   items: WF2.map(([s, a, w, d]) => C(s, a, w.split('|'), d, { e: bi(`這裏要用 ${a}。`, `The word needed is "${a}".`) })),
 });
 
@@ -92,7 +92,7 @@ const PV = [
   ['You should ___ the word in a dictionary.', 'look up', 'look after|look for|look out', 2], ['The meeting was ___ because of the typhoon.', 'called off', 'called up|called on|called for', 2], ['She ___ her mother. They both have curly hair.', 'takes after', 'takes up|takes off|takes in', 3],
   ['We ran ___ of milk, so I went to the shop.', 'out', 'off|up|away', 2], ['He ___ with his brother, so he did not speak to him for days.', 'fell out', 'fell off|fell for|fell behind', 3], ['I could not ___ what he was saying because the line was bad.', 'make out', 'make up|make for|make into', 3],
   ['Our plan did not ___. We had to start again.', 'work out', 'work on|work up|work off', 3], ['It is time to ___ the TV. You have watched enough.', 'turn off', 'turn up|turn into|turn over', 1],
-  ['She ___ her bad habit with great effort.', 'got over', 'got off|got on|got by', 3], ['I will ___ you at the station at six.', 'pick up', 'pick on|pick out|pick off', 2], ['The fire ___ in the kitchen.', 'broke out', 'broke up|broke in|broke down', 3],
+  ['She ___ her cold after a week in bed.', 'got over', 'got off|got on|got by', 3], ['I will ___ you at the station at six.', 'pick up', 'pick on|pick out|pick off', 2], ['The fire ___ in the kitchen.', 'broke out', 'broke up|broke in|broke down', 3],
   ['Our car ___ on the way to the airport.', 'broke down', 'broke out|broke up|broke in', 2], ['Please ___ the form and return it to me.', 'fill in', 'fill up|fill on|fill with', 2], ['It was a hard decision, but she decided to ___ the offer.', 'turn down', 'turn up|turn on|turn in', 3],
   ['Why don\'t you ___ yoga? It helps you relax.', 'take up', 'take off|take in|take over', 3],
 ];
@@ -122,7 +122,7 @@ const s5Register = itemSkill({
   id: 'en-s5-register', grade: 11, strand: 'en-vocab',
   name: bi('語體（正式與非正式）', 'Formal and informal English'),
   tag: 'register-mix',
-  hint: bi('想一想這是寫給誰的、在什麼場合用。正式的語氣少用縮寫和俚語，用語更完整。', 'Think who you are writing to and where. Formal English avoids slang and contractions and uses fuller wording.'),
+  hint: bi('想一想這是寫給誰的、在甚麼場合用。正式的語氣少用縮寫和俚語，用語更完整。', 'Think who you are writing to and where. Formal English avoids slang and contractions and uses fuller wording.'),
   items: REG.map(([s, a, w, d]) => Q(bi(s, s), a, w.split('|'), d, { e: bi(`「${a}」最合乎場合。`, `"${a}" suits the situation best.`) })),
 });
 
@@ -131,8 +131,8 @@ const ERR = [
   ['(A) Each of the students (B) have (C) finished (D) the test.', 'B', 2], ['(A) She (B) suggested (C) to go (D) home early.', 'C', 3], ['(A) There (B) are (C) a lot of (D) rubbish on the street.', 'B', 3],
   ['(A) If it (B) will rain (C) tomorrow, (D) we will stay at home.', 'B', 1], ['(A) He is (B) the taller (C) boy (D) in our class.', 'B', 2], ['(A) I have (B) lived here (C) since (D) five years.', 'C', 2],
   ['(A) The news (B) were (C) shocking (D) to everyone.', 'B', 3], ['(A) She (B) asked me (C) where did I (D) live.', 'C', 3], ['(A) My brother (B) is good (C) at (D) play football.', 'D', 2],
-  ['(A) She (B) has (C) many (D) informations about it.', 'D', 2], ['(A) I look forward (B) to (C) see you (D) next week.', 'C', 3], ['(A) The book (B) which (C) I bought it (D) was expensive.', 'C', 3],
-  ['(A) He (B) did not (C) went (D) to school yesterday.', 'C', 1], ['(A) We (B) must (C) to hurry (D) or we will miss the bus.', 'C', 1], ['(A) The (B) informations (C) on the website (D) are useful.', 'B', 2],
+  ['(A) She (B) has (C) some (D) informations about it.', 'D', 2], ['(A) I look forward (B) to (C) see you (D) next week.', 'C', 3], ['(A) The book (B) which (C) I bought it (D) was expensive.', 'C', 3],
+  ['(A) He (B) did not (C) went (D) to school yesterday.', 'C', 1], ['(A) We (B) must (C) to hurry (D) or we will miss the bus.', 'C', 1], ['(A) The (B) informations (C) on the website (D) helped me a lot.', 'B', 2],
   ['(A) She (B) is looking (C) forward (D) for the holiday.', 'D', 3], ['(A) Despite (B) of the rain, (C) we went (D) to the park.', 'B', 3], ['(A) Mary is (B) interested (C) on (D) music.', 'C', 2],
   ['(A) I (B) enjoy (C) to read (D) books.', 'C', 2], ['(A) He is (B) used to (C) get up (D) early.', 'C', 3], ['(A) There (B) are (C) much (D) people in the hall.', 'C', 2],
   ['(A) The woman (B) who (C) live (D) next door is a nurse.', 'C', 3], ['(A) If I (B) will (C) have time, I (D) will help you.', 'B', 2],
@@ -208,7 +208,7 @@ const s6Vocab = itemSkill({
   name: bi('上下文詞義', 'Vocabulary in context'),
   tag: 'vocab-meaning-mix',
   hint: bi('用上下文推想生字的意思，再把選項代入句子，看看是否通順。', 'Use the context to guess the word, then put your choice back in the sentence to see if it fits.'),
-  items: VC.map(([s, w, a, x, d]) => Q(bi(`「${w}」在句子中的意思是什麼？`, `What does "${w}" mean in the sentence?`), a, x.split('|'), d, { p: s, e: bi(`${w} 的意思是 ${a}。`, `"${w}" means "${a}".`) })),
+  items: VC.map(([s, w, a, x, d]) => Q(bi(`「${w}」在句子中的意思是甚麼？`, `What does "${w}" mean in the sentence?`), a, x.split('|'), d, { p: s, e: bi(`${w} 的意思是 ${a}。`, `"${w}" means "${a}".`) })),
 });
 
 const s6Read = readSkill({

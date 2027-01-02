@@ -68,7 +68,7 @@ const s4QuadFn = {
       };
     }
     if (l === 2) {
-      const h = r.int(-5, 5), k = r.int(-8, 8), b = -2 * h, c = h * h + k;
+      const h = nz(r, -5, 5), k = nz(r, -8, 8), b = -2 * h, c = h * h + k;
       const askX = r.chance(0.5);
       return {
         kind: 'number', text: bi(`函數 y = ${polyStr([1, b, c])} 的頂點的${askX ? ' x 坐標' : ' y 坐標'}是多少？`, `What is the ${askX ? 'x' : 'y'} coordinate of the vertex of y = ${polyStr([1, b, c])}?`), answer: askX ? h : k,
@@ -76,7 +76,7 @@ const s4QuadFn = {
         hint: bi('配方：x² + bx + c = (x + b/2)² + c − b²/4。', 'Complete the square. x² + bx + c = (x + b/2)² + c − b²/4.'), explain: bi(`y = (x ${h < 0 ? '+' : M} ${Math.abs(h)})² ${k < 0 ? M : '+'} ${Math.abs(k)}，頂點是 (${sgn(h)}, ${sgn(k)})。`, `y = (x ${h < 0 ? '+' : M} ${Math.abs(h)})² ${k < 0 ? M : '+'} ${Math.abs(k)}, so the vertex is (${sgn(h)}, ${sgn(k)}).`),
       };
     }
-    const a = r.int(1, 3), h = r.int(-3, 4), k = r.int(1, 9), b = 2 * a * h, c = -a * h * h + k;
+    const a = r.int(1, 3), h = nz(r, -3, 4), k = r.int(1, 9), b = 2 * a * h, c = -a * h * h + k;
     // y = -a x^2 + b x + c has max value k at x = h
     return {
       kind: 'number', text: bi(`函數 y = ${polyStr([-a, b, c])} 的最大值是多少？`, `What is the maximum value of y = ${polyStr([-a, b, c])}?`), answer: k,
@@ -127,12 +127,12 @@ const s4ExpLog = {
       const b = r.pick([2, 3, 5]), n = r.int(2, 3), c = r.int(1, 6), x = b ** n - c;
       return {
         kind: 'number', text: bi(`解 ${lg(b)}(x + ${c}) = ${n}。`, `Solve ${lg(b)}(x + ${c}) = ${n}.`), answer: x, tags: { [b * n - c]: 'log-times-instead-of-power', [b ** n]: 'log-equation-forgot-shift' },
-        hint: bi(`寫成指數式：x + ${c} = ${b}^${n}。`, `Write it in index form. x + ${c} = ${b}^${n}.`), explain: bi(`x + ${c} = ${b ** n}，x = ${x}`, `x + ${c} = ${b ** n}, so x = ${x}`),
+        hint: bi(`寫成指數式：x + ${c} = ${b}^${n}。`, `Write it in index form. x + ${c} = ${b}^${n}.`), explain: bi(`x + ${c} = ${b ** n}，x = ${sgn(x)}`, `x + ${c} = ${b ** n}, so x = ${sgn(x)}`),
       };
     }
     // log x + log (x - a) = log b has a rejected root
     let p, q;
-    do { p = r.int(2, 6); q = r.int(1, 5); } while (p === q);
+    do { p = r.int(2, 6); q = r.int(1, 5); } while (p <= q); // the log of a negative number is undefined
     return {
       kind: 'number', text: bi(`解 log x + log (x − ${q}) = log ${p * (p - q)}。（x > ${q}）`, `Solve log x + log (x − ${q}) = log ${p * (p - q)}, where x > ${q}.`), answer: p, tags: { [q - p]: 'extraneous-root', [p - q]: 'extraneous-root' },
       hint: bi('先合併成 log [x(x − 常數)]，得到二次方程，最後要捨去不合的根。', 'Combine into one log to get a quadratic. Then reject any root that does not satisfy the condition.'), explain: bi(`x(x − ${q}) = ${p * (p - q)}，取符合條件的根 x = ${p}。`, `x(x − ${q}) = ${p * (p - q)}, and the root that satisfies the condition is x = ${p}.`),
@@ -158,7 +158,7 @@ const s4Polys = {
     if (l === 2) {
       const a = nz(r, -3, 3), p = nz(r, -4, 4), k = nz(r, -6, 6), c = -(a ** 3 + p * a * a + k * a);
       return {
-        kind: 'number', text: bi(`${lin(a)} 是 x³ ${p < 0 ? M : '+'} ${Math.abs(p)}x² + kx ${c < 0 ? M : '+'} ${Math.abs(c)} 的因式。求 k。`, `${lin(a)} is a factor of x³ ${p < 0 ? M : '+'} ${Math.abs(p)}x² + kx ${c < 0 ? M : '+'} ${Math.abs(c)}. Find k.`), answer: k,
+        kind: 'number', text: bi(`${lin(a)} 是 x³ ${p < 0 ? M : '+'} ${Math.abs(p) === 1 ? '' : Math.abs(p)}x² + kx${addn(c)} 的因式。求 k。`, `${lin(a)} is a factor of x³ ${p < 0 ? M : '+'} ${Math.abs(p) === 1 ? '' : Math.abs(p)}x² + kx${addn(c)}. Find k.`), answer: k,
         tags: { [-k]: 'factor-theorem-sign', [k + 1]: 'factor-theorem-sign' }, fact: { p, c, a },
         hint: bi('因式定理：(x − a) 是因式，即 f(a) = 0。', 'Factor theorem. If (x − a) is a factor then f(a) = 0.'), explain: bi(`f(${sgn(a)}) = 0，所以 k = ${sgn(k)}。`, `f(${sgn(a)}) = 0, so k = ${sgn(k)}.`),
       };
@@ -231,7 +231,7 @@ const s4MoreEq = {
     }
     const b = r.int(1, 4), t = r.int(2, 4), v = t + b, a = t * t - v;
     return {
-      kind: 'number', text: bi(`解 √(x ${a < 0 ? M : '+'} ${Math.abs(a)}) = x ${M} ${b}。`, `Solve √(x ${a < 0 ? M : '+'} ${Math.abs(a)}) = x ${M} ${b}.`), answer: v,
+      kind: 'number', text: bi(`解 √(x${addn(a)}) = x ${M} ${b}。`, `Solve √(x${addn(a)}) = x ${M} ${b}.`), answer: v,
       tags: { [2 * b + 1 - v]: 'extraneous-root' }, surdeq: { a, b },
       hint: bi('兩邊平方得二次方程，之後要把根代回原方程檢驗。', 'Square both sides to get a quadratic, then check each root in the original equation.'), explain: bi(`平方後解得兩個根，只有 x = ${v} 符合原方程。`, `Squaring gives two roots, and only x = ${v} satisfies the original equation.`),
     };
@@ -309,7 +309,7 @@ const s5Seq = {
         hint: bi('S_n = a(r^n − 1) ÷ (r − 1)。', 'S_n = a(r^n − 1) ÷ (r − 1).'), explain: bi(`${a} × (${par(q)}^${n} − 1) ÷ (${sgn(q)} − 1) = ${sgn(s)}`, `${a} × (${par(q)}^${n} − 1) ÷ (${sgn(q)} − 1) = ${sgn(s)}`),
       };
     }
-    const [num, den] = r.pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4]]), a = den * r.int(1, 5);
+    const [num, den] = r.pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4]]), a = (den - num) * r.int(1, 8); // gives a whole number sum
     const sum = (a * den) / (den - num);
     return {
       kind: 'number', text: bi(`等比數列的首項是 ${a}，公比是 {${num}/${den}}。無窮項之和是多少？`, `A geometric sequence has first term ${a} and common ratio {${num}/${den}}. Find the sum to infinity.`), answer: rnd(sum, 4), tags: { [rnd(a / (den - num), 3)]: 'sum-infinity-ratio-slip', [rnd(a * (1 + num / den), 3)]: 'sum-infinity-ratio-slip' },
@@ -574,9 +574,9 @@ const s6Loci = {
       const t = r.int(0, 2), d = r.int(2, 9);
       const opts3 = [[bi('以該點為圓心、半徑 ' + d + ' 的圓', `A circle with that point as centre and radius ${d}`), 0], [bi('一條通過該點的直線', 'A straight line through that point'), 1], [bi('兩條平行於該直線的直線', 'Two lines parallel to the line'), 2], [bi('該線段的垂直平分線', 'The perpendicular bisector of the segment'), 3]];
       const q = [
-        [bi(`平面上與定點 P 的距離是 ${d} 的點的軌跡是什麼？`, `What is the locus of points in a plane that are ${d} units from a fixed point P?`), 0],
-        [bi(`平面上與一條直線距離是 ${d} 的點的軌跡是什麼？`, `What is the locus of points in a plane that are ${d} units from a given straight line?`), 2],
-        [bi('平面上與兩個定點 A、B 距離相等的點的軌跡是什麼？', 'What is the locus of points in a plane equidistant from two fixed points A and B?'), 3],
+        [bi(`平面上與定點 P 的距離是 ${d} 的點的軌跡是甚麼？`, `What is the locus of points in a plane that are ${d} units from a fixed point P?`), 0],
+        [bi(`平面上與一條直線距離是 ${d} 的點的軌跡是甚麼？`, `What is the locus of points in a plane that are ${d} units from a given straight line?`), 2],
+        [bi('平面上與兩個定點 A、B 距離相等的點的軌跡是甚麼？', 'What is the locus of points in a plane equidistant from two fixed points A and B?'), 3],
       ][t];
       const ans = opts3[q[1]];
       return {
@@ -589,7 +589,11 @@ const s6Loci = {
       if (ax === bx && ay === by) return s6Loci.gen(r, l);
       // locus of P with PA = PB: 2(bx-ax)x + 2(by-ay)y = bx^2 + by^2 - ax^2 - ay^2
       const A = 2 * (bx - ax), B = 2 * (by - ay), C = bx * bx + by * by - ax * ax - ay * ay, g = gcd(gcd(Math.abs(A), Math.abs(B)), Math.abs(C)) || 1;
-      const lab = (a, b, c) => `${coef(a, 'x')} ${b < 0 ? M : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y = ${sgn(c)}`;
+      const lab = (a, b, c) => {
+        if (b === 0) return a < 0 ? `${coef(-a, 'x')} = ${sgn(-c)}` : `${coef(a, 'x')} = ${sgn(c)}`;
+        if (a === 0) return b < 0 ? `${coef(-b, 'y')} = ${sgn(-c)}` : `${coef(b, 'y')} = ${sgn(c)}`;
+        return `${coef(a, 'x')} ${b < 0 ? M : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}y = ${sgn(c)}`;
+      };
       return {
         kind: 'choice', text: bi(`點 P 與 A(${sgn(ax)}, ${sgn(ay)}) 和 B(${sgn(bx)}, ${sgn(by)}) 的距離相等。求 P 的軌跡方程。`, `P is equidistant from A(${sgn(ax)}, ${sgn(ay)}) and B(${sgn(bx)}, ${sgn(by)}). Find the equation of the locus of P.`), locus: { ax, ay, bx, by },
         choices: makeChoices(r, { label: lab(A / g, B / g, C / g) }, opts([[lab(A / g, B / g, -C / g), 'locus-sign'], [lab(-A / g, B / g, C / g), 'locus-sign'], [lab(B / g, A / g, C / g), 'swap-coordinates'], [lab(A / g + 1, B / g, C / g)]])),
@@ -631,7 +635,7 @@ const s6Trigeq = {
     const F = { '1/2': [[2, -1], 2], '-1/2': [[2, 1], 2], '1': [[1, -1], fn === 'cos' ? 2 : 1], '-1': [[1, 1], 1] };
     const keys = Object.keys(F), k1 = r.pick(keys); let k2; do { k2 = r.pick(keys); } while (k2 === k1);
     const quad = polyMul(F[k1][0], F[k2][0]);
-    const text = `${quad[0] === 1 ? '' : quad[0]}${fn}²θ ${quad[1] < 0 ? M : '+'} ${Math.abs(quad[1]) === 1 ? '' : Math.abs(quad[1])}${fn} θ ${quad[2] < 0 ? M : '+'} ${Math.abs(quad[2])} = 0`;
+    const text = `${quad[0] === 1 ? '' : quad[0]}${fn}²θ${quad[1] === 0 ? '' : ` ${quad[1] < 0 ? M : '+'} ${Math.abs(quad[1]) === 1 ? '' : Math.abs(quad[1])}${fn} θ`} ${quad[2] < 0 ? M : '+'} ${Math.abs(quad[2])} = 0`;
     const count = F[k1][1] + F[k2][1];
     return {
       kind: 'number', text: bi(`方程 ${text} 在 0° ≤ θ ≤ 360° 內有多少個解？`, `How many solutions does ${text} have for 0° ≤ θ ≤ 360°?`), answer: count, tags: Object.fromEntries([1, 2, 3, 4].filter((x) => x !== count).map((x) => [x, 'trig-count-slip'])), trigq: { fn, quad, count },
@@ -645,8 +649,11 @@ const s6Growth = {
   name: bi('增長與衰減', 'Growth and decay'),
   gen(r, l) {
     if (l === 1) {
-      const P = r.pick([1000, 2000, 5000, 10000]), pct = r.pick([5, 10, 20]), n = r.int(2, 3), up = r.chance(0.6);
-      const f = up ? 1 + pct / 100 : 1 - pct / 100, val = rnd(P * f ** n, 2);
+      let P, pct, n, up, f, val;
+      do { // people and dollars come out as whole numbers
+        P = r.pick([1000, 2000, 5000, 8000, 10000]); pct = r.pick([5, 10, 20]); n = r.int(2, 3); up = r.chance(0.6);
+        f = up ? 1 + pct / 100 : 1 - pct / 100; val = rnd(P * f ** n, 2);
+      } while (!Number.isInteger(val));
       return {
         kind: 'number', text: up ? bi(`某城市的人口現時是 ${P}，每年增加 ${pct}%。${n} 年後的人口是多少？`, `A town has ${P} people and grows ${pct}% a year. What is the population after ${n} years?`) : bi(`一部機器現值 $${P}，每年貶值 ${pct}%。${n} 年後的價值是多少元？`, `A machine is worth $${P} and loses ${pct}% of its value each year. What is it worth after ${n} years?`), answer: val,
         tags: { [rnd(P * (1 + ((up ? 1 : -1) * pct * n) / 100), 2)]: 'simple-for-compound' },

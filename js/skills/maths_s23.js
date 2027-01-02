@@ -105,7 +105,8 @@ const s2Factor = {
   name: bi('因式分解', 'Factorisation'),
   gen(r, l) {
     if (l === 1) {
-      const k = r.int(2, 6), m = r.int(2, 6), c = nz(r, -5, 5);
+      const k = r.int(2, 6); let m, c;
+      do { m = r.int(2, 6); c = nz(r, -5, 5); } while (gcd(m, Math.abs(c)) > 1); // nothing more can come out of the bracket
       const expr = `${k * m}x^{2}${addn(k * c)}x`;
       const right = `${k}x(${coef(m, 'x')}${addn(c)})`;
       return {
@@ -121,7 +122,7 @@ const s2Factor = {
       return {
         kind: 'choice', text: bi(`分解因式 ${expr}。`, `Factorise ${expr}.`), alg: { given: expr },
         choices: makeChoices(r, { label: right }, opts([[`(x${addn(-a)})(x${addn(-b)})`, 'factor-sign'], [`(x${addn(a)})(x${addn(-b)})`, 'factor-sign'], [`(x${addn(-a)})(x${addn(b)})`, 'factor-sign'], [`(x${addn(a + b)})(x${addn(a * b)})`]])),
-        hint: bi(`找兩個數，相乘得 ${a * b}，相加得 ${a + b}。`, `Find two numbers that multiply to ${a * b} and add to ${a + b}.`), explain: bi(`${a} × ${b} = ${a * b}，${a} + ${b} = ${a + b}，所以 ${expr} = ${right}。`, `${a} × ${b} = ${a * b} and ${a} + ${b} = ${a + b}, so ${expr} = ${right}.`),
+        hint: bi(`找兩個數，相乘得 ${sgn(a * b)}，相加得 ${sgn(a + b)}。`, `Find two numbers that multiply to ${sgn(a * b)} and add to ${sgn(a + b)}.`), explain: bi(`${par(a)} × ${par(b)} = ${sgn(a * b)}，${par(a)} + ${par(b)} = ${sgn(a + b)}，所以 ${expr} = ${right}。`, `${par(a)} × ${par(b)} = ${sgn(a * b)} and ${par(a)} + ${par(b)} = ${sgn(a + b)}, so ${expr} = ${right}.`),
       };
     }
     if (r.chance(0.5)) {
@@ -517,8 +518,11 @@ const s3Sector = {
       };
     }
     if (l === 2) {
-      const rr = r.int(3, 12), th = r.pick([60, 90, 120, 150, 180, 240, 270]), arc = r.chance(0.5);
-      const k = arc ? (th * rr) / 180 : (th * rr * rr) / 360;
+      let rr, th, arc, k;
+      do { // keep the answer a whole number or a half, such as 12π or 4.5π
+        rr = r.int(3, 12); th = r.pick([60, 90, 120, 150, 180, 240, 270]); arc = r.chance(0.5);
+        k = arc ? (th * rr) / 180 : (th * rr * rr) / 360;
+      } while (!Number.isInteger(k * 2));
       return {
         kind: 'choice', text: bi(`扇形的半徑是 ${rr} 厘米，圓心角是 ${th}°。${arc ? '弧長' : '面積'}是多少？（答案用 π 表示，單位${arc ? '厘米' : '平方厘米'}）`, `A sector has radius ${rr} cm and angle ${th}°. What is its ${arc ? 'arc length (cm)' : 'area (cm²)'}? (Leave the answer in terms of π.)`),
         visual: { type: 'sector', deg: th, r: `${rr} cm`, angle: `${th}°` },

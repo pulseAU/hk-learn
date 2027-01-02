@@ -43,7 +43,7 @@ try:
         pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_' not in m.text and 'Failed to load resource' not in m.text else None)
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(URL + '#welcome'); pg.evaluate('localStorage.clear()')
-        pg.goto(URL + '#welcome'); pg.wait_for_selector('[data-act="grade"]')
+        pg.goto(URL + '#welcome'); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="4"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
         pg.goto(URL + '#home'); pg.wait_for_selector('.firstDay')
@@ -104,7 +104,7 @@ try:
 
         # the progress page
         pg.click('[data-act="go-progress"]'); pg.wait_for_selector('.gradeRow.mine .tile')
-        check(pg.query_selector('.stickers') is not None and 'on' in (pg.get_attribute('.topNav .navBtn[data-act="home"]', 'class') or ''), 'the skill map and stickers live on the progress page, under Learning')
+        check('on' in (pg.get_attribute('.topNav .navBtn[data-act="home"]', 'class') or ''), 'the skill map lives on the progress page, under Learning')
         pg.click('.gradeRow.mine .tile >> nth=0'); pg.wait_for_selector('.qcard'); pg.goto(URL + '#progress')
 
         # the parents page
@@ -123,7 +123,7 @@ try:
 
         # English, wide
         pg.goto(URL + '#home'); pg.click('[data-act="lang"]'); pg.wait_for_selector('.mission')
-        check('Learning' in pg.inner_text('.topNav') and 'Rewards' in pg.inner_text('.topNav'), 'English nav')
+        check('Learn' in pg.inner_text('.topNav') and 'Rewards' in pg.inner_text('.topNav'), 'English nav')
         pg.set_viewport_size({'width': 1280, 'height': 900}); pg.wait_for_timeout(400)
         pg.screenshot(path=f'{shots}/learning-wide.png')
         b.close()

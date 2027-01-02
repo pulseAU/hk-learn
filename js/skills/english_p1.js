@@ -11,7 +11,7 @@ import { C, fill } from './en_util.js';
 // [noun, right article, tier]
 const AN = [
   ['apple', 'an', 1], ['egg', 'an', 1], ['orange', 'an', 1], ['umbrella', 'an', 1], ['elephant', 'an', 1], ['ice cream', 'an', 2], ['ant', 'an', 1], ['owl', 'an', 2],
-  ['hour', 'an', 3], ['cat', 'a', 1], ['dog', 'a', 1], ['book', 'a', 1], ['ferry ticket', 'a', 1], ['egg waffle', 'an', 2], ['Octopus card', 'an', 2], ['pencil', 'a', 1], ['banana', 'a', 1], ['bag', 'a', 1],
+  ['insect', 'an', 3], ['cat', 'a', 1], ['dog', 'a', 1], ['book', 'a', 1], ['ferry ticket', 'a', 1], ['egg waffle', 'an', 2], ['Octopus card', 'an', 2], ['pencil', 'a', 1], ['banana', 'a', 1], ['bag', 'a', 1],
   ['university', 'a', 3], ['uniform', 'a', 3], ['boy', 'a', 1], ['girl', 'a', 1], ['teacher', 'a', 2], ['eraser', 'an', 2],
 ];
 const p1Article = itemSkill({
@@ -22,8 +22,8 @@ const p1Article = itemSkill({
   items: [
     ...AN.map(([n, a, d]) => C(`This is ___ ${n}.`, a, [a === 'a' ? 'an' : 'a', 'two', 'many'], d,
       { e: bi(`${n} 的開頭是${a === 'an' ? '元音' : '輔音'}的聲音，所以用 ${a}。`, `${n} starts with ${a === 'an' ? 'a vowel' : 'a consonant'} sound, so we say ${a}.`) })),
-    ...[['sun', 2], ['moon', 2], ['sky', 3], ['sea', 3], ['earth', 3]].map(([n, d]) =>
-      C(`Look at ___ ${n}.`, 'the', ['two', 'many', 'these'], d, { e: bi(`世界上只有一個 ${n}，所以用 the。`, `There is only one ${n}, so we say the.`) })),
+    ...[['sun', 2], ['moon', 2], ['sky', 3], ['sea', 3], ['ground', 3]].map(([n, d]) =>
+      C(`We can see ___ ${n}.`, 'the', ['two', 'many', 'these'], d, { e: bi(`世界上只有一個 ${n}，所以用 the。`, `There is only one ${n}, so we say the.`) })),
   ],
 });
 
@@ -129,14 +129,14 @@ const p2Group = itemSkill({
 
 // [sentence, answer, wrongs, tier]
 const SP = [
-  ['He ___ to school by bus every day.', 'goes', 'go|going|gone', 1], ['My sister ___ English very well.', 'speaks', 'speak|speaking|spoke', 1], ['Tom ___ milk every morning.', 'drinks', 'drink|drinking|drank', 1],
-  ['They ___ football after school.', 'play', 'plays|playing|played', 1], ['I ___ my teeth before bed.', 'brush', 'brushes|brushing|brushed', 1], ['The cat ___ on the sofa.', 'sleeps', 'sleep|sleeping|slept', 1],
+  ['He ___ to school by bus every day.', 'goes', 'go|going|gone', 1], ['My sister ___ English very well.', 'speaks', 'speak|speaking|to speak', 1], ['Tom ___ milk every morning.', 'drinks', 'drink|drinking|to drink', 1],
+  ['They ___ football after school.', 'play', 'plays|playing|to play', 1], ['I ___ my teeth before bed.', 'brush', 'brushes|brushing|to brush', 1], ['The cat ___ on the sofa.', 'sleeps', 'sleep|sleeping|to sleep', 1],
   ['She ___ TV at night.', 'watches', 'watch|watching|watchs', 2], ['He ___ his homework after dinner.', 'does', 'do|doing|doed', 2], ['My mother ___ a red bag.', 'has', 'have|having|haves', 2],
   ['The baby ___ a lot.', 'cries', 'cry|crying|crys', 2], ['Amy ___ English at school.', 'studies', 'study|studying|studys', 2], ['The bird ___ in the sky.', 'flies', 'fly|flying|flys', 2],
   ['___ she like fish?', 'Does', 'Do|Is|Are', 2], ['___ they live near here?', 'Do', 'Does|Is|Are', 2], ['He does not ___ vegetables.', 'like', 'likes|liking|liked', 3], ['My father does not ___ coffee.', 'drink', 'drinks|drinking|drank', 3],
-  ['We ___ to the park on Sundays.', 'go', 'goes|going|gone', 1], ['It ___ a lot in summer.', 'rains', 'rain|raining|rained', 2], ['The shop ___ at nine o\'clock.', 'opens', 'open|opening|opened', 2],
-  ['The bus ___ at eight fifteen.', 'leaves', 'leave|leaving|leaved', 3], ['The teacher ___ us a story every Friday.', 'tells', 'tell|telling|told', 2], ['Does Peter ___ the piano?', 'play', 'plays|playing|played', 3],
-  ['He ___ up at six every day.', 'gets', 'get|getting|got', 1], ['My grandmother ___ in Kowloon.', 'lives', 'live|living|lived', 1],
+  ['We ___ to the park on Sundays.', 'go', 'goes|going|gone', 1], ['It ___ a lot in summer.', 'rains', 'rain|raining|to rain', 2], ['The shop ___ at nine o\'clock.', 'opens', 'open|opening|to open', 2],
+  ['The bus ___ at eight fifteen.', 'leaves', 'leave|leaving|leaved', 3], ['The teacher ___ us a story every Friday.', 'tells', 'tell|telling|to tell', 2], ['Does Peter ___ the piano?', 'play', 'plays|playing|played', 3],
+  ['He ___ up at six every day.', 'gets', 'get|getting|to get', 1], ['My grandmother ___ in Kowloon.', 'lives', 'live|living|to live', 1],
 ];
 const p3Present = itemSkill({
   id: 'en-p3-present', grade: 3, strand: 'en-gram',

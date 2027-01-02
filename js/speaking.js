@@ -22,7 +22,7 @@ export function createSpeaking(ctx) {
   function render() {
     set ||= forGrade(ctx.getState().profile.grade);
     const line = set.lines[at % set.lines.length];
-    ctx.shell(`<section class="card"><h2>🎤 ${label('普通話口語練習', 'Putonghua speaking practice')}</h2>
+    ctx.shell(`<section class="card"><h2>${label('普通話口語練習', 'Putonghua speaking practice')}</h2>
       <p class="muted">${label('聽一聽，大聲說一次，再錄音自己聽。不評分，錄音不會上載或儲存。最好有大人陪同。', 'Listen, say it aloud, then record yourself and play it back. It isn’t scored, and recordings aren’t uploaded or saved. Best done with a grown-up.')}</p>
       <div class="paperButtons">${SETS.map((s) => `<button class="btn ${s === set ? 'primary' : 'soft'}" data-act="s-set" data-id="${s.id}">${label(s.zh, s.en)}</button>`).join('')}</div>
       <p class="speakLine" lang="zh-Hant">${esc(line)}</p>
@@ -64,7 +64,7 @@ export function createSpeaking(ctx) {
   return {
     render,
     homeCard: () => (ctx.getState().profile.grade <= 6
-      ? `<section class="card"><h2>🎤 ${label('普通話口語', 'Speak Putonghua')}</h2><p class="muted">${label('跟着說和情境對話練習。', 'Listen, repeat and role-play.')}</p><a class="btn soft" href="#speak">${label('開始練習', 'Start')}</a></section>` : ''),
+      ? ctx.linkTile({ href: '#speak', ic: 'speak', title: label('普通話口語', 'Speak Putonghua'), sub: label('跟着說和情境對話', 'Listen, repeat and role-play') }) : ''),
     click(act, id) {
       if (act === 's-record') return record();
       if (act === 's-hear') return ctx.say(set.lines[at % set.lines.length]);

@@ -49,17 +49,17 @@ const SOUNDS = [
   ['🍎', 'apple', 'a', [], 1], ['⚽', 'ball', 'b', [], 1], ['🐱', 'cat', 'c', ['k'], 1], ['🐶', 'dog', 'd', [], 1], ['🥚', 'egg', 'e', [], 2], ['🐟', 'fish', 'f', [], 1],
   ['🐐', 'goat', 'g', ['j'], 2], ['🎩', 'hat', 'h', [], 2], ['🪁', 'kite', 'k', ['c'], 2], ['🦁', 'lion', 'l', [], 1], ['🌙', 'moon', 'm', [], 1], ['🪺', 'nest', 'n', [], 2],
   ['🍊', 'orange', 'o', [], 3], ['🐷', 'pig', 'p', [], 1], ['🐰', 'rabbit', 'r', [], 2], ['🌞', 'sun', 's', ['c'], 1], ['🐯', 'tiger', 't', [], 2], ['☂️', 'umbrella', 'u', [], 3],
-  ['🚐', 'van', 'v', [], 3], ['⌚', 'watch', 'w', [], 2], ['🦓', 'zebra', 'z', [], 3], ['🐒', 'monkey', 'm', [], 2], ['🍯', 'jam', 'j', ['g'], 3],
+  ['🚐', 'van', 'v', [], 3], ['⌚', 'watch', 'w', [], 2], ['🦓', 'zebra', 'z', [], 3], ['🐒', 'monkey', 'm', [], 2], ['🧃', 'juice', 'j', ['g'], 3],
 ];
 const k2Sound = itemSkill({
   id: 'en-k2-sound', grade: -1, strand: 'en-sound',
   name: bi('第一個聲音', 'First sound of a word'),
   tag: 'sound-mix',
-  hint: bi('慢慢唸出圖畫的名字，聽一聽第一個聲音是什麼。', 'Say the word slowly and listen to the first sound.'),
+  hint: bi('慢慢唸出圖畫的名字，聽一聽第一個聲音是甚麼。', 'Say the word slowly and listen to the first sound.'),
   items: SOUNDS.map(([e, w, c, ban, d], i) => {
     const pool = SOUNDS.map((s) => s[2]).filter((x, j, a) => x !== c && !ban.includes(x) && a.indexOf(x) === j);
     const w3 = [pool[(i * 3) % pool.length], pool[(i * 3 + 7) % pool.length], pool[(i * 3 + 13) % pool.length]];
-    return Q(bi('這幅圖的英文，第一個字母是什麼？', 'What letter does this word begin with?'), c, [...new Set(w3)].concat(pool.filter((x) => !w3.includes(x))).slice(0, 3), d,
+    return Q(bi('這幅圖的英文，第一個字母是甚麼？', 'What letter does this word begin with?'), c, [...new Set(w3)].concat(pool.filter((x) => !w3.includes(x))).slice(0, 3), d,
       { v: pic(e), e: bi(`${w} 以 ${c} 開頭。`, `${w} begins with ${c}.`) });
   }),
 });
@@ -89,10 +89,10 @@ const k2Colour = itemSkill({
   id: 'en-k2-colour', grade: -1, strand: 'en-vocab',
   name: bi('顏色', 'Colours'),
   tag: 'picture-word-mix', auto: true,
-  hint: bi('看看圓點是什麼顏色，再想一想英文怎樣說。', 'Look at the colour of the dot and say it in English.'),
+  hint: bi('看看圓點是甚麼顏色，再想一想英文怎樣說。', 'Look at the colour of the dot and say it in English.'),
   items: COLOURS.flatMap(([e, w, d]) => [
-    Q(bi('這是什麼顏色？', 'What colour is this?'), w, [], d, { v: pic(e), g: 'f', e: bi(`這是 ${w}。`, `It is ${w}.`) }),
-    Q(bi('這是什麼顏色？', 'What colour is this?'), w, [], d, { v: { type: 'emoji', emoji: e, n: 3, group: 0 }, g: 'f', e: bi(`這是 ${w}。`, `It is ${w}.`) }),
+    Q(bi('這是甚麼顏色？', 'What colour is this?'), w, [], d, { v: pic(e), g: 'f', e: bi(`這是 ${w}。`, `It is ${w}.`) }),
+    Q(bi('這是甚麼顏色？', 'What colour is this?'), w, [], d, { v: { type: 'emoji', emoji: e, n: 3, group: 0 }, g: 'f', e: bi(`這是 ${w}。`, `It is ${w}.`) }),
   ]),
 });
 
@@ -142,7 +142,7 @@ const k3Say = itemSkill({
   id: 'en-k3-greet', grade: 0, strand: 'en-vocab',
   name: bi('日常用語', 'Everyday words'),
   tag: 'greeting-mix',
-  hint: bi('想一想這個情景裏，你會對朋友說什麼。', 'Think what you would say to a friend in this situation.'),
+  hint: bi('想一想這個情景裏，你會對朋友說甚麼。', 'Think what you would say to a friend in this situation.'),
   items: [
     Q(bi('早上見到老師，你會說？', 'You meet your teacher in the morning. What do you say?'), 'Good morning!', 'Good night!|Goodbye!|Sorry!', 1),
     Q(bi('睡覺前，你會對媽媽說？', 'Before bed, what do you say to Mum?'), 'Good night!', 'Good morning!|Hello!|Thank you!', 1),
@@ -152,7 +152,7 @@ const k3Say = itemSkill({
     Q(bi('第一次見到新同學，你會說？', 'You meet a new classmate. What do you say?'), 'Hello!', 'Goodbye!|Good night!|Sorry!', 1),
     Q(bi('你想請別人幫忙，應該說？', 'You want to ask for help. What do you say?'), 'Please help me.', 'Thank you.|Good night.|Goodbye.', 2),
     Q(bi('別人問你好不好，你會說？', 'Someone asks "How are you?" What do you say?'), "I'm fine, thank you.", 'Good night.|My name is Tom.|Goodbye.', 2),
-    Q(bi('別人問你叫什麼名字，你會說？', 'Someone asks "What is your name?" What do you say?'), 'My name is Amy.', "I'm fine.|I'm six.|Good morning.", 2),
+    Q(bi('別人問你叫甚麼名字，你會說？', 'Someone asks "What is your name?" What do you say?'), 'My name is Amy.', "I'm fine.|I'm six.|Good morning.", 2),
     Q(bi('別人問你幾歲，你會說？', 'Someone asks "How old are you?" What do you say?'), "I'm six.", 'My name is Amy.|I like red.|Good night.', 2),
     Q(bi('你想要一杯水，可以說？', 'You want a glass of water. What can you say?'), 'Water, please.', 'Water, goodbye.|Water, sorry.|Water, good night.', 3),
     Q(bi('朋友說 "Thank you."，你可以回答？', 'A friend says "Thank you." What can you answer?'), "You're welcome.", 'Good night.|Sorry.|Goodbye.', 3),

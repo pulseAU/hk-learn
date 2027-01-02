@@ -98,7 +98,7 @@ export const PAPER_SCIENCE = [
     q('哪一種物料容易打碎？', 'Which material breaks easily?', '玻璃=Glass|橡膠=Rubber|布=Cloth|鐵=Iron'),
   ]),
   pick('sci-p2-people', 2, 'sci-tech', '科學家和發明', 'Scientists and inventors', [
-    q('中國古代科學家張衡發明了甚麼來探測地震？', 'What did Zhang Heng build to detect earthquakes?', '地動儀=A seismoscope|指南針=A compass|望遠鏡=A telescope|溫度計=A thermometer'),
+    q('中國古代科學家張衡發明了甚麼來探測地震？', 'What did Zhang Heng build to detect earthquakes?', '地動儀=A seismoscope|指南針=A compass|望遠鏡=A telescope|温度計=A thermometer'),
     q('愛迪生最為人熟悉的是改良了甚麼？', 'What is Edison best known for improving?', '電燈=The light bulb|雨傘=The umbrella|車輪=The wheel|筷子=Chopsticks'),
     q('科學家研究事物時，通常先做甚麼？', 'What do scientists usually do first?', '仔細觀察=Observe carefully|立即下結論=Decide at once|猜完就算=Guess and stop|抄別人的答案=Copy someone'),
     q('科學上的說法應該建基於甚麼？', 'What should a scientific claim rest on?', '證據=Evidence|傳言=Rumour|運氣=Luck|個人喜好=What we like'),
@@ -108,17 +108,17 @@ export const PAPER_SCIENCE = [
     q('健康飲食金字塔最頂層、應該吃得最少的是甚麼？', 'Which is at the top of the food pyramid, to eat least?', '油、鹽、糖類=Fat, salt and sugar|穀物類=Grains|蔬菜類=Vegetables|水果類=Fruit'),
     q('哪一種營養素主要幫助身體生長和修補？', 'Which nutrient mainly helps growth and repair?', '蛋白質=Protein|脂肪=Fat|糖=Sugar|鹽=Salt'),
     q('哪一樣食物含豐富膳食纖維？', 'Which food is rich in fibre?', '蔬菜=Vegetables|汽水=Soft drinks|牛油=Butter|糖果=Sweets'),
-    q('怎樣保存鮮肉最恰當？', 'How should fresh meat be stored?', '放進雪櫃=In the fridge|放在窗邊曬太陽=In the sun by a window|放在書包裏=In a school bag|放在室溫一整天=Out all day'),
+    q('怎樣保存鮮肉最恰當？', 'How should fresh meat be stored?', '放進雪櫃=In the fridge|放在窗邊曬太陽=In the sun by a window|放在書包裏=In a school bag|放在室温一整天=Out all day'),
   ]),
   pick('sci-p3-mix', 3, 'sci-matter', '混合物的分離', 'Separating mixtures', [
     q('要把鐵釘和沙分開，最方便用甚麼？', 'What best separates iron nails from sand?', '磁鐵=A magnet|筷子=Chopsticks|扇=A fan|尺=A ruler'),
     q('要把茶葉和茶分開，可以用甚麼方法？', 'How can you separate tea leaves from tea?', '過濾=Filtering|用磁鐵吸=Using a magnet|冷藏成冰=Freezing|搖勻=Shaking'),
     q('要從鹽水中取回食鹽，可以怎樣做？', 'How can you get salt back from salty water?', '讓水蒸發=Let the water evaporate|用磁鐵吸=Use a magnet|用篩子篩=Use a sieve|加更多水=Add more water'),
-    q('要把米和較大的豆分開，可以用甚麼？', 'How can you separate rice from larger beans?', '篩子=A sieve|磁鐵=A magnet|漏斗=A funnel|溫度計=A thermometer'),
+    q('要把米和較大的豆分開，可以用甚麼？', 'How can you separate rice from larger beans?', '篩子=A sieve|磁鐵=A magnet|漏斗=A funnel|温度計=A thermometer'),
     q('下面哪一項是混合物？', 'Which one is a mixture?', '糖水=Sugar water|純水=Pure water|純金=Pure gold|氧氣=Oxygen'),
   ]),
-  pick('sci-p3-heat', 3, 'sci-matter', '溫度和傳熱', 'Temperature and heat', [
-    q('量度溫度常用哪一個單位？', 'Which unit do we usually use for temperature?', '攝氏度（℃）=Degrees Celsius|米（m）=Metres|克（g）=Grams|秒（s）=Seconds'),
+  pick('sci-p3-heat', 3, 'sci-matter', '温度和傳熱', 'Temperature and heat', [
+    q('量度温度常用哪一個單位？', 'Which unit do we usually use for temperature?', '攝氏度（℃）=Degrees Celsius|米（m）=Metres|克（g）=Grams|秒（s）=Seconds'),
     q('金屬匙放在熱湯中，匙柄也變熱，主要因為甚麼？', 'Why does a metal spoon handle get hot in soup?', '熱傳導=Conduction|光的反射=Reflection|磁力=Magnetism|溶解=Dissolving'),
     q('熱力一般怎樣傳遞？', 'Which way does heat normally move?', '由較熱的地方傳到較冷的地方=From hotter to colder|由較冷的地方傳到較熱的地方=From colder to hotter|只向上傳=Only upwards|不會傳遞=It does not move'),
     q('哪一種物料做的湯匙柄較不燙手？', 'Which spoon handle stays cooler?', '木=Wood|銅=Copper|鐵=Iron|鋁=Aluminium'),

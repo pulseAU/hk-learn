@@ -22,7 +22,7 @@ const T = {
   resting: bi('今日已玩晒，明天再來！', 'All of today’s rounds are used. Come back tomorrow!'),
   roundsLeft: (n, m) => bi(`今日尚餘 ${n} / ${m} 轉`, `${n} of ${m} rounds left today`),
   hint: bi('向下拉，放手就擲。拉得愈遠愈大力，左右拉可以轉方向。', 'Pull down and let go to throw. The further you pull, the harder it goes. Pull left or right to change direction.'),
-  noGL: bi('呢部機打唔開 3D，試下用另一個瀏覽器。', 'This device cannot show the 3D table. Try another browser.'),
+  noGL: bi('這部裝置未能顯示 3D，請試用另一個瀏覽器。', 'This device cannot show the 3D table. Try another browser.'),
   how: bi('每次擲 1 個代幣，擲完枱面會重新開始。喺枱前向下拉，拉得愈遠擲得愈大力，左右拉可以轉方向。擲出嘅代幣會喺亞加力膠面滑行，要完全停喺顏色帶內，唔可以掂到黑線。', 'You get one token a go, and the table resets after each throw. Pull down like a slingshot, and the further you pull the harder you throw. Pull left or right to aim. The token skates on the acrylic and must stop fully inside a colour band without touching the black line.'),
   tokens: (n) => bi(`代幣 ${n}`, `Tokens ${n}`),
   zone: { red: bi('紅色', 'Red'), yellow: bi('黃色', 'Yellow'), green: bi('綠色', 'Green'), blue: bi('藍色', 'Blue'), circle: bi('動物圈', 'Animal circle') },

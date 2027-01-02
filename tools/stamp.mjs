@@ -29,7 +29,7 @@ const before = html;
 html = /<!-- importmap:start -->[\s\S]*?<!-- importmap:end -->/.test(html)
   ? html.replace(/<!-- importmap:start -->[\s\S]*?<!-- importmap:end -->/, () => block)
   : html.replace('<link rel="stylesheet"', () => `${block}\n  <link rel="stylesheet"`);
-html = html.replace(/href="css\/style\.css(\?v=\w+)?"/, `href="css/style.css?v=${hash('css/style.css')}"`);
+html = html.replace(/href="css\/(style|theme)\.css(\?v=\w+)?"/g, (_, name) => `href="css/${name}.css?v=${hash(`css/${name}.css`)}"`);
 html = html.replace(/src="js\/app\.js(\?v=\w+)?"/, `src="js/app.js?v=${hash('js/app.js')}"`);
 
 if (process.argv.includes('--check')) {
