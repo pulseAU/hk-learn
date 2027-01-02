@@ -1,7 +1,7 @@
-// Cloudflare hosting for Learning Garden, using the same Neon database. The live site stays on Vercel until we switch.
+// Cloudflare hosting for AAA, using the same Neon database. The live site stays on Vercel until we switch.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "learning-garden",
+  "name": "aaa-learning",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
