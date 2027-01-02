@@ -237,3 +237,4 @@ main a:not(.btn):not(.pill):not(.linkTile):not(.card) { color: var(--garden); }
 .homeYears .pill { min-width: 0; padding: 8px 2px; min-height: 46px; }
 @media screen and (min-width: 860px) { .stagePick, .homeYears { max-width: 560px; } }
 @media screen and (max-width: 480px) { html[lang^="en"] .stagePick button { font-size: .82rem; padding-inline: 2px; } }
+.keepHint { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #fff6d6; color: #4d3b00; font-size: .95rem; }
