@@ -33,7 +33,7 @@ export const PAPER_SCIENCE = [
   pick('sci-p4-adapt', 4, 'sci-life', '動植物適應環境', 'How living things suit their homes', [
     q('仙人掌的葉變成刺，主要有甚麼好處？', 'A cactus has spines instead of wide leaves. How does this help?', '減少水分流失=It loses less water|吸引蜜蜂=It attracts bees|長得更快=It grows faster|在水中浮起=It floats'),
     q('沙漠植物的根淺而廣，有甚麼作用？', 'Why do many desert plants have wide, shallow roots?', '下雨後快速吸水=To take in rain quickly|抵擋動物=To keep animals away|製造食物=To make food|保持温暖=To keep warm'),
-    q('北極熊腳掌寬大又有毛，有甚麼幫助？', 'A polar bear has wide, furry paws. How does this help?', '在冰面行走不易滑倒=It slips less on ice|可以飛行=It can fly|可以爬樹找葉=It can eat leaves|看得更遠=It can see farther'),
+    q('北極熊腳掌寬大又有毛，有甚麼幫助？', 'A polar bear has wide, furry paws. How does this help?', '在冰面行走不易滑倒=It slips less on ice|可以飛行=It can fly|可以爬樹找葉=It can climb trees for leaves|看得更遠=It can see farther'),
     q('鴨子在羽毛上塗油脂，有甚麼作用？', 'Why does a duck spread oil on its feathers?', '防水=To keep water out|引火=To start fires|減少睡眠=To sleep less|發光=To glow'),
     q('熱帶雨林的植物努力向上長，是為了甚麼？', 'Why do rainforest plants grow tall?', '爭取陽光=To reach sunlight|避開雨水=To avoid rain|吸收月光=To catch moonlight|減少空氣=To get less air'),
     q('魚用甚麼在水中呼吸？', 'What does a fish breathe with?', '鰓=Gills|肺=Lungs|鰭=Fins|鱗=Scales'),

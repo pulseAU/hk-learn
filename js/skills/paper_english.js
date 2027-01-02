@@ -116,7 +116,7 @@ export const PAPER_ENGLISH = [
     gap('We get red packets at Chinese ___.', 'New Year|Christmas|Easter|Halloween'), gap('We decorate a tree at ___.', 'Christmas|Easter|the Dragon Boat Festival|Chinese New Year'),
     gap('We look for chocolate eggs at ___.', 'Easter|Christmas|the Mid-Autumn Festival|New Year'), gap('Children dress up and say "Trick or treat!" at ___.', 'Halloween|Easter|Christmas|the Dragon Boat Festival'),
   ]),
-  pick('en-p3-punct', 3, 'en-gram', '標點和省略號', 'Punctuation and apostrophes', '大寫：句首、人名、地名、節日。所有格和縮寫要用撇號。=Capitals for sentence starts, names, places and festivals. Use an apostrophe for belonging and short forms.', [
+  pick('en-p3-punct', 3, 'en-gram', '標點和撇號', 'Punctuation and apostrophes', '大寫：句首、人名、地名、節日。所有格和縮寫要用撇號。=Capitals for sentence starts, names, places and festivals. Use an apostrophe for belonging and short forms.', [
     ...[['Amy\'s dog is so cute.', 'Amys dog is so cute.|amy\'s dog is so cute.|Amys\' dog is so cute.'], ['We shouldn\'t step on the grass.', 'We shouldnt step on the grass.|We should\'nt step on the grass.|we shouldn\'t step on the grass.'],
       ['It is seven o\'clock now.', 'It is seven oclock now.|It is seven o clock now.|it is seven o\'clock now.'], ['Mum and I visited Ocean Park last Easter.', 'Mum and i visited Ocean Park last Easter.|Mum and I visited ocean park last Easter.|Mum and I visited Ocean Park last easter.'],
       ['I like apples, pears and mangoes.', 'I like apples pears and mangoes.|I like, apples pears and mangoes.|i like apples, pears and mangoes.'], ['What a lovely garden!', 'what a lovely garden!|What a lovely garden?|What a lovely Garden!'],
