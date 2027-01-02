@@ -151,5 +151,54 @@ const mixedOps = skill('p6-mixed-ops', 6, 'number', '小數四則混合計算', 
   return number(`${expr} = ?`, `${expr} = ?`, answer, ['先做括號，再做乘除，最後做加減。', 'Brackets first, then × and ÷, then + and −.'], [`${expr} = ${answer}`, `${expr} = ${answer}`]);
 });
 
+const timesWord = skill('p2-times-word', 2, 'number', '乘法應用題', 'Multiplication problems', (r, level) => {
+  const a = r.int(2, level === 1 ? 5 : 9), b = r.int(2, level === 3 ? 10 : 6);
+  const [box, item, unit, boxEn, itemEn] = r.pick([['盒', '鉛筆', '枝', 'box', 'pencils'], ['袋', '橙', '個', 'bag', 'oranges'], ['排', '椅子', '張', 'row', 'chairs'], ['包', '貼紙', '張', 'pack', 'stickers']]);
+  return number(`每${box}有 ${a} ${unit}${item}，${b} ${box}共有多少${unit}？`, `There are ${a} ${itemEn} in each ${boxEn}. How many are there in ${b}?`, a * b,
+    ['想一想有幾個幾。', 'Think of how many groups of how many.'], [`${a} × ${b} = ${a * b}`, `${a} × ${b} = ${a * b}`]);
+});
+
+const interval = skill('p2-interval', 2, 'measures', '經過了多久', 'How much time has passed', (r, level) => {
+  const h = r.int(1, 8);
+  if (level === 1) { const n = r.int(1, 3); return number(`由下午 ${h} 時到下午 ${h + n} 時，經過了多少小時？`, `How many hours are there from ${h} p.m. to ${h + n} p.m.?`, n, ['數一數時針走了幾格。', 'Count the hours the hour hand moves.'], [`${h + n} − ${h} = ${n}`, `${h + n} − ${h} = ${n}`]); }
+  const m = r.int(0, level === 2 ? 5 : 11) * 5, d = level === 2 ? r.int(1, 10 - m / 5) * 5 : r.int(13, 22) * 5;
+  const t = (x) => `${h + Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+  return number(`由 ${t(m)} 到 ${t(m + d)}，經過了多少分鐘？`, `How many minutes are there from ${t(m)} to ${t(m + d)}?`, d, ['1 小時是 60 分鐘。', 'One hour is 60 minutes.'], [`經過了 ${d} 分鐘。`, `${d} minutes have passed.`]);
+});
+
+const timeTools = pickSkill({
+  id: 'p2-time-tools', grade: 2, strand: 'measures', name: bi('計時工具', 'Telling time then and now'), hint: '想想它靠甚麼來計時。=Think about how it measures time.',
+  items: [['哪一種是古代的計時工具？', 'Which is an old way of telling time?', '日晷|電子錶|手提電話|鬧鐘'], ['日晷靠甚麼顯示時間？', 'What does a sundial use?', '太陽的影子|流動的水|流下的沙|電池'], ['沙漏靠甚麼來計時？', 'What does an hourglass use?', '流下的沙|太陽的影子|燃燒的香|電池'],
+    ['哪一種工具在陰天時不能使用？', 'Which cannot be used on a cloudy day?', '日晷|沙漏|手錶|電子鐘'], ['要量度跑 50 米所用的時間，哪一種最適合？', 'Which is best for timing a 50 m run?', '秒錶|月曆|日晷|沙漏'], ['要查看下星期三是幾號，應該看甚麼？', 'Where do you find next Wednesday’s date?', '月曆|秒錶|沙漏|體重秤']],
+});
+
+const addSub = skill('p3-addsub-mixed', 3, 'number', '加減混合計算', 'Adding and taking away together', (r, level) => {
+  const top = level === 1 ? 99 : level === 2 ? 999 : 4999;
+  const a = r.int(Math.ceil(top / 3), top), b = r.int(10, a - 5), c = r.int(10, Math.floor(top / 2));
+  const answer = a - b + c;
+  return number(`${a} − ${b} + ${c} = ?`, `${a} − ${b} + ${c} = ?`, answer, ['由左至右計算。', 'Work from left to right.'], [`${a} − ${b} = ${a - b}，${a - b} + ${c} = ${answer}`, `${a} − ${b} = ${a - b}, then ${a - b} + ${c} = ${answer}`]);
+});
+
+const primes = skill('p4-prime', 4, 'number', '質數和合成數', 'Prime and composite numbers', (r, level) => {
+  const top = level === 1 ? 20 : level === 2 ? 50 : 90, isP = (n) => n > 1 && ![2, 3, 5, 7].some((p) => n !== p && n % p === 0);
+  const all = Array.from({ length: top - 1 }, (_, i) => i + 2), wantPrime = r.int(0, 1) === 1;
+  const right = r.pick(all.filter((n) => isP(n) === wantPrime)), wrong = r.shuffle(all.filter((n) => isP(n) !== wantPrime)).slice(0, 3);
+  return { kind: 'choice', text: bi(`哪一個是${wantPrime ? '質數' : '合成數'}？`, `Which one is a ${wantPrime ? 'prime' : 'composite'} number?`),
+    choices: makeChoices(r, { label: String(right) }, wrong.map((n) => ({ label: String(n) }))),
+    hint: bi('質數只有 1 和它本身兩個因數。', 'A prime has only two factors, 1 and itself.'),
+    explain: bi(`${right} 是${wantPrime ? '質數' : '合成數'}。`, `${right} is ${wantPrime ? 'prime' : 'composite'}.`) };
+});
+
+const compass8 = skill('p4-compass8', 4, 'shape', '八個主要方向', 'The eight directions', (r, level) => {
+  const D = [['北', 'north'], ['東北', 'north-east'], ['東', 'east'], ['東南', 'south-east'], ['南', 'south'], ['西南', 'south-west'], ['西', 'west'], ['西北', 'north-west']];
+  const from = r.int(0, 7), steps = r.pick(level === 1 ? [2, 4] : level === 2 ? [1, 2, 3] : [3, 5, 7]), right = r.int(0, 1) === 1;
+  const to = (from + (right ? steps : 8 - steps)) % 8, deg = steps * 45;
+  return { kind: 'choice', text: bi(`小明面向${D[from][0]}，向${right ? '右' : '左'}轉 ${deg}° 後，他面向哪一方？`, `Ming faces ${D[from][1]} and turns ${deg}° to the ${right ? 'right' : 'left'}. Which way does he face now?`),
+    choices: makeChoices(r, { label: bi(...D[to]) }, [1, 4, 7, 2].map((k) => ({ label: bi(...D[(to + k) % 8]) })), 4),
+    hint: bi('八個方向之間，每格是 45°。右轉是順時針。', 'Each step between the eight directions is 45°. Turning right is clockwise.'),
+    explain: bi(`向${right ? '右' : '左'}轉 ${deg}° 即移 ${steps} 格，面向${D[to][0]}。`, `${deg}° is ${steps} steps, so he faces ${D[to][1]}.`) };
+});
+
 export const PAPER_MATHS = [solids, digitGap, boxes, units, buildNumber, expression, approx, factorSum,
-  weigh, delivery, fractionType, mixed, toDecimal, roman, nearOne, mixedOps];
+  weigh, delivery, fractionType, mixed, toDecimal, roman, nearOne, mixedOps,
+  timesWord, interval, timeTools, addSub, primes, compass8];

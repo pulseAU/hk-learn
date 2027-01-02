@@ -123,4 +123,34 @@ export const PAPER_ENGLISH = [
       ['Where is Tom\'s school bag?', 'Where is Toms school bag?|Where is tom\'s school bag?|Where is Tom\'s school bag.']]
       .map(([right, wrong]) => ['哪一句寫得正確？', 'Which sentence is written correctly?', `${right}|${wrong}`]),
   ]),
+
+  pick('en-p2-floor', 2, 'en-vocab', '樓層', 'Floors in a building', 'G/F 是地下，1/F 是 first floor。=G/F is the ground floor and 1/F is the first floor.', [
+    gap('The office is on G/F. It is on the ___ floor.', 'ground|first|second|third'), gap('The music room is on 3/F. It is on the ___ floor.', 'third|three|thirteenth|first'),
+    gap('The library is on 1/F. It is on the ___ floor.', 'first|one|second|ground'), gap('The art room is on 5/F. It is on the ___ floor.', 'fifth|five|fifteenth|fourth'),
+    gap('The hall is on 2/F. It is on the ___ floor.', 'second|two|third|twelfth'), gap('The tuck shop is ___ the ground floor.', 'on|at|to|of'),
+  ]),
+  pick('en-p2-do', 2, 'en-gram', 'Do 和 Does 問句', 'Questions with Do and Does', 'I、we、they、you 用 do；he、she、it 和一個人用 does。=Use do with I, we, they and you. Use does with he, she, it and one name.', [
+    gap('___ you like potatoes?', 'Do|Does|Are|Is'), gap('___ Ken have a brother?', 'Does|Do|Is|Has'), gap('___ your friends live in Sha Tin?', 'Do|Does|Are|Is'), gap('___ she wear a red coat in winter?', 'Does|Do|Is|Has'),
+    gap('"Do you like bananas?" "No, I ___."', 'don\'t|doesn\'t|am not|isn\'t'), gap('"Does Amy swim?" "Yes, she ___."', 'does|do|is|has'), gap('"Does he have a dog?" "No, he ___."', 'doesn\'t|don\'t|isn\'t|hasn\'t'), gap('Does May ___ a pencil case?', 'have|has|having|had'),
+  ]),
+  pick('en-p2-how', 2, 'en-gram', '怎樣上學', 'How people get there', '乘搭交通工具用 by；步行用 on foot。=Use by for transport and on foot for walking.', [
+    gap('Mike goes to school ___ school bus.', 'by|on foot|at|with'), gap('Avery walks to school. She goes to school ___ foot.', 'on|by|in|with'), gap('Mr. Lee goes to work ___ MTR.', 'by|on foot|under|at'),
+    gap('"___ do you go to the park?" "On foot."', 'How|What|Where|Who'), gap('Fiona goes home by ___.', 'taxi|foot|walk|road'), gap('My aunt goes to Cheung Chau ___ ferry.', 'by|on foot|in to|at'),
+  ]),
+  pick('en-p2-jobs', 2, 'en-vocab', '猜職業', 'Guess the job', '看看這個人每天做甚麼。=Think about what the person does.', [
+    ...[['I put out fires. I am a ___.', 'firefighter|teacher|chef|driver'], ['I look after sick people in a hospital. I am a ___.', 'nurse|farmer|singer|postman'], ['I bring letters to your home. I am a ___.', 'postman|doctor|cook|pilot'],
+      ['I catch bad people. I am a ___.', 'police officer|dentist|waiter|painter'], ['I cook food in a restaurant. I am a ___.', 'chef|nurse|pilot|cleaner'], ['I look after your teeth. I am a ___.', 'dentist|driver|farmer|singer'], ['I fly a plane. I am a ___.', 'pilot|postman|teacher|chef']]
+      .map(([s, o]) => gap(s, o)),
+  ]),
+  pick('en-p6-feel', 6, 'en-vocab', '-ed 和 -ing 形容詞', 'Adjectives with -ed and -ing', '-ed 形容人的感受；-ing 形容令人有這感受的事物。=-ed is how someone feels. -ing describes what causes the feeling.', [
+    gap('The film was very ___. We could not stop watching.', 'exciting|excited|excite|excitement'), gap('Karen felt ___ when she watched the ghost film.', 'frightened|frightening|frighten|fright'),
+    gap('I do not like long speeches. They are ___.', 'boring|bored|bore|boredom'), gap('Tom was ___ because he had nothing to do.', 'bored|boring|bore|boredom'),
+    gap('We are ___ in science.', 'interested|interesting|interest|interests'), gap('It was a ___ day. I walked for hours.', 'tiring|tired|tire|tiredness'),
+    gap('The children were ___ by the magic show.', 'amazed|amazing|amaze|amazement'), gap('The news was ___. Nobody expected it.', 'surprising|surprised|surprise|surprises'),
+  ]),
+  pick('en-p6-time', 6, 'en-gram', 'for、since、already、yet', 'Time words with tenses', '留意是一段時間、起點，還是已經或尚未發生。=Is it a length of time, a starting point, done, or not done?', [
+    gap('We have lived here ___ 2019.', 'since|for|during|from'), gap('I have kept fish ___ three years.', 'for|since|during|from'), gap('Susan has ___ finished her homework.', 'already|yet|since|ago'),
+    gap('He has not had lunch ___.', 'yet|already|since|ago'), gap('I learnt to ride a bicycle ___ I was six.', 'when|since|yet|during'), gap('The phone rang ___ I was having a shower.', 'while|during|yet|since'),
+    gap('___ I got home, I washed my hands.', 'When|During|Yet|Since then'), gap('Have you packed your bag ___?', 'yet|since|ago|for'),
+  ]),
 ];

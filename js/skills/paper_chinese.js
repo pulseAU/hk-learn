@@ -14,6 +14,11 @@ const orderSentence = (id, grade, sentences) => sentenceSkill({ id, grade, stran
 const passage = (id, grade, zh, en, text, qs) => [pick(id, grade, 'cn-read', zh, en, '答案可以在短文裏找到。=Look back at the passage.',
   qs.map(([qz, qe, o]) => ask(`${text}\n\n${qz}`, `Read the passage.\n${text}\n\n${qe}`, o)))];
 
+const order = (id, grade, sentences) => sentenceSkill({ id, grade, strand: 'cn-sent', name: bi('重組段落', 'Put the paragraph in order'), sentences,
+  ask: '把句子排成通順的段落。=Put the sentences in order to make a paragraph.', lang: null });
+const sound = (s, options) => ask(`填上表示聲音的詞語。\n${s}`, `Choose the sound word.\n${s}`, options);
+const rewrite = (s, how, howEn, options) => ask(`${how}\n${s}`, `${howEn}\n${s}`, options);
+
 export const PAPER_CHINESE = [
   pick('c-k1-bag', -2, 'cn-word', '上學用品', 'Things for school', '想一想上課時用甚麼。=Think about what you use in class.', [
     ...[['📖 圖書', '🛏️ 枕頭|🧸 玩具熊|🎮 遊戲機'], ['🥤 水壺', '🍳 煎鍋|🧸 玩具熊|🛁 浴缸'], ['🧻 紙巾', '🎮 遊戲機|🛏️ 枕頭|📺 電視'], ['📒 手冊', '🍬 糖果|⚽ 皮球|🛁 浴缸'], ['✏️ 鉛筆', '🍭 波板糖|📺 電視|🛏️ 枕頭'], ['🎒 書包', '🧸 玩具熊|🍳 煎鍋|🚲 單車']]
@@ -61,14 +66,56 @@ export const PAPER_CHINESE = [
   orderSentence('c-p2-order', 2, ['我 把 功課 做完了', '媽媽 喜歡 穿 藍色的衣服', '弟弟 在公園裏 踢足球', '老師 教 我們 摺紙', '爸爸 正在 看 報紙', '我們全家 一起 去 海灘', '圖書館裏 有 很多 圖書']),
   ...passage('c-p2-story', 2, '閱讀小故事', 'A short story', '星期天，婆婆在家裏做蘿蔔糕。我幫她洗蘿蔔，哥哥幫她擺碗碟。蒸好以後，滿屋都是香味。婆婆把第一塊蘿蔔糕送給鄰居陳伯伯。', [
     ['婆婆做了甚麼？', 'What did Grandma make?', '蘿蔔糕|蛋糕|麪包|湯圓'], ['「我」幫忙做甚麼？', 'How did the writer help?', '洗蘿蔔|擺碗碟|掃地|買菜'], ['第一塊蘿蔔糕送給了誰？', 'Who got the first piece?', '陳伯伯|哥哥|老師|爸爸'], ['蒸好以後，屋裏怎樣？', 'What was the home like after steaming?', '充滿香味|很安靜|很寒冷|很黑暗'],
+    ['這件事在星期幾發生？', 'On which day did this happen?', '星期天|星期一|星期三|星期五'], ['這個故事可以看出婆婆是個怎樣的人？', 'What does the story show about Grandma?', '樂於分享|十分懶惰|常常發脾氣|非常膽小'],
   ]),
   ...passage('c-p4-story', 4, '閱讀理解：重用', 'Reading: reuse', '學校最近推行「自備餐盒日」。起初不少同學嫌麻煩，認為用即棄餐盒方便得多。後來老師帶大家點算垃圾，才發現一天午飯便丟掉了三大袋飯盒。從此，大家寧願多花幾分鐘清洗餐盒，也不想讓堆填區再添負擔。', [
     ['起初同學為甚麼不想自備餐盒？', 'Why did pupils dislike the idea at first?', '覺得麻煩|餐盒太貴|老師不准|飯菜不好吃'], ['甚麼事令同學改變了想法？', 'What changed their minds?', '點算垃圾|看了電影|得到獎品|天氣轉熱'], ['文中「添負擔」的意思是甚麼？', 'What does 添負擔 mean here?', '增加壓力|增加樂趣|減少工作|節省金錢'], ['這篇短文主要想說明甚麼？', 'What is the main point?', '減少即棄餐具|午飯要定時|垃圾要分類出售|要多做運動'],
+    ['是誰帶大家點算垃圾？', 'Who counted the rubbish with the pupils?', '老師|校長|家長|清潔工人'], ['文中「寧願」一詞表示同學怎樣？', 'What does 寧願 show about the pupils?', '經比較後作出選擇|被迫無奈地服從|一點也不在乎|仍然覺得不公平'],
   ]),
   ...passage('c-p5-story', 5, '閱讀理解：籠中鳥', 'Reading: the caged bird', '外公養了一隻畫眉。每天清晨，他提着鳥籠到公園，讓牠曬曬太陽。我起初覺得牠的叫聲十分動聽，後來才留意到，每當麻雀從頭上掠過，牠便不停地撞向籠邊。那一刻，我忽然不敢肯定，牠是在唱歌，還是在呼喚。', [
     ['外公每天清晨做甚麼？', 'What did Grandpa do each morning?', '帶鳥到公園|到市場買鳥|清洗鳥籠後睡覺|放走畫眉'], ['畫眉看見麻雀飛過時有甚麼反應？', 'What did the bird do when sparrows passed?', '不停撞向籠邊|安靜地睡覺|低頭吃飼料|躲在角落'], ['最後一句表現了「我」怎樣的心情？', 'How does the writer feel in the last line?', '疑惑和同情|興奮和自豪|憤怒和害怕|輕鬆和滿足'], ['畫眉撞向籠邊，可能表示牠渴望甚麼？', 'What might the bird long for?', '自由|食物|睡眠|掌聲'],
+    ['「我」起初覺得畫眉的叫聲怎樣？', 'What did the writer first think of the song?', '十分動聽|非常刺耳|有氣無力|毫不特別'], ['「忽然不敢肯定」表示「我」的想法怎樣了？', 'What does the sudden doubt show?', '開始改變|沒有不同|更加堅定|完全忘記'],
   ]),
   ...passage('c-p6-speech', 6, '閱讀理解：畢業前夕', 'Reading: before graduation', '畢業禮前一天，我仍背不熟講辭。班主任沒有催我，只陪我在空蕩蕩的禮堂裏走了一圈，指着最後一排說：「你只要讓坐在那裏的人聽清楚便行了。」第二天，我望着最後一排，一字一句地說下去，竟忘了自己原本有多害怕。', [
     ['「我」在畢業禮前一天遇到甚麼困難？', 'What was the problem?', '講辭背不熟|找不到禮堂|忘了帶禮物|和同學吵架'], ['班主任用甚麼方法幫助「我」？', 'How did the teacher help?', '給「我」一個清晰而簡單的目標|替「我」上台演講|嚴厲催促「我」背誦|叫「我」放棄演講'], ['「空蕩蕩」形容禮堂怎樣？', 'What does 空蕩蕩 describe?', '沒有甚麼人和東西|十分擠擁|非常吵鬧|光線昏暗'], ['第二天「我」的表現怎樣？', 'How did the speech go?', '專心地完成了演講|因害怕而中途停下|沒有出席|只看着講稿不作聲'],
+    ['班主任叫「我」讓哪裏的人聽清楚？', 'Who did the teacher ask the writer to reach?', '最後一排|第一排|台側|禮堂門外'], ['這篇文章主要帶出甚麼道理？', 'What is the lesson?', '專注於眼前目標可減少恐懼|背書越快越好|上台不必準備|害怕便應該放棄'],
+  ]),
+
+  pick('c-k2-bugs', -1, 'cn-word', '認識小昆蟲和小動物', 'Little creatures', '看看圖畫，想想牠叫甚麼。=Look at the picture and think of its name.',
+    [['🐝', '蜜蜂'], ['🦋', '蝴蝶'], ['🐜', '螞蟻'], ['🕷️', '蜘蛛'], ['🦟', '蚊子'], ['🐌', '蝸牛'], ['🐛', '毛蟲'], ['🐞', '甲蟲']]
+      .map(([e, w], i, all) => ask(`${e} 是甚麼？`, `What is ${e}?`, [w, ...[1, 3, 5].map((k) => all[(i + k) % all.length][1])].join('|')))),
+  pick('c-p1-sound', 1, 'cn-word', '象聲詞', 'Sound words', '在心裏學一學那種聲音。=Make the sound in your head.', [
+    sound('小狗＿＿地叫。', '汪汪|喵喵|呱呱|喔喔'), sound('小貓＿＿地叫。', '喵喵|汪汪|咩咩|噹噹'), sound('青蛙＿＿地叫。', '呱呱|咩咩|喔喔|汪汪'), sound('公雞＿＿地啼。', '喔喔|呱呱|喵喵|沙沙'),
+    sound('小羊＿＿地叫。', '咩咩|汪汪|喔喔|砰砰'), sound('小鳥在樹上＿＿地唱歌。', '吱吱|汪汪|咩咩|砰砰'), sound('上課鐘＿＿地響了。', '噹噹|呱呱|咩咩|喵喵'), sound('風吹過樹葉，＿＿作響。', '沙沙|喔喔|汪汪|咩咩'),
+  ]),
+  ...passage('c-p3-poem', 3, '古詩：春曉', 'A classical poem', '《春曉》孟浩然\n春眠不覺曉，處處聞啼鳥。\n夜來風雨聲，花落知多少。', [
+    ['詩中描寫的是哪一個季節？', 'Which season is it?', '春天|夏天|秋天|冬天'], ['詩人醒來時聽到甚麼？', 'What did the poet hear on waking?', '鳥叫聲|鐘聲|狗吠聲|讀書聲'], ['「不覺曉」的意思是甚麼？', 'What does 不覺曉 mean?', '不知不覺天已亮了|整晚沒有睡覺|不喜歡早上|忘記了回家'],
+    ['昨夜的天氣怎樣？', 'What was the weather last night?', '颳風下雨|風和日麗|大雪紛飛|炎熱無風'], ['「花落知多少」流露了詩人怎樣的心情？', 'What feeling does the last line show?', '對落花的關心和惋惜|對鳥兒的害怕|對工作的不滿|對遠行的期待'], ['這首詩每句有多少個字？', 'How many characters are in each line?', '五個|四個|六個|七個'],
+  ]),
+  order('c-p4-paraorder', 4, [
+    '出門前，媽媽提醒我帶雨傘。 走到半路，天上忽然下起大雨。 我連忙打開雨傘擋雨。 回到學校時，我的衣服一點也沒有濕。',
+    '星期六早上，我們一家出發去郊遊。 到了郊野公園，我們沿着小徑登山。 走到山頂後，大家坐下來吃午餐。 傍晚，我們才依依不捨地下山回家。',
+    '小明在操場上拾到一個錢包。 他打開看看，裏面有一張學生證。 於是，他把錢包交給老師。 失主領回錢包後，連聲向他道謝。',
+  ]),
+  order('c-p6-paraorder', 6, [
+    '起初，我對游泳十分害怕，連把頭放進水裏也不敢。 後來，在教練耐心指導下，我慢慢學會了閉氣。 經過幾個月練習，我已能游畢全程。 如今回想起來，幸好當天沒有放棄。',
+    '不少人以為浪費食物只是小事。 事實上，香港每天都有大量廚餘送往堆填區。 堆填區的空間有限，終有一天會飽和。 因此，我們應由吃多少、取多少做起。',
+    '比賽開始時，我隊一直落後。 中場休息時，教練着我們多傳球、少單打。 下半場我們依照指示合作，分數漸漸追近。 最後一刻，我們終於反敗為勝。',
+  ]),
+  pick('c-p4-rewrite', 4, 'cn-sent', '把字句和被字句', 'Changing the sentence pattern', '意思要和原句一樣，看清楚誰做了甚麼。=Keep the same meaning. Check who did what.', [
+    ...[['弟弟打破了花瓶。', '花瓶被弟弟打破了。', '弟弟被花瓶打破了。|花瓶把弟弟打破了。|花瓶打破了弟弟。'], ['大風吹倒了小樹。', '小樹被大風吹倒了。', '大風被小樹吹倒了。|小樹把大風吹倒了。|小樹吹倒了大風。'],
+      ['哥哥吃光了餅乾。', '餅乾被哥哥吃光了。', '哥哥被餅乾吃光了。|餅乾把哥哥吃光了。|餅乾吃光了哥哥。']]
+      .map(([s, right, wrong]) => rewrite(s, '哪一句是正確的「被」字句？', 'Which is the correct 被 sentence?', `${right}|${wrong}`)),
+    ...[['雨水淋濕了我的書包。', '雨水把我的書包淋濕了。', '我的書包把雨水淋濕了。|雨水被我的書包淋濕了。|我把雨水的書包淋濕了。'], ['妹妹收拾好玩具。', '妹妹把玩具收拾好。', '玩具把妹妹收拾好。|妹妹被玩具收拾好。|玩具把好妹妹收拾。'],
+      ['同學們打掃乾淨了課室。', '同學們把課室打掃乾淨了。', '課室把同學們打掃乾淨了。|同學們被課室打掃乾淨了。|課室同學們把打掃乾淨了。']]
+      .map(([s, right, wrong]) => rewrite(s, '哪一句是正確的「把」字句？', 'Which is the correct 把 sentence?', `${right}|${wrong}`)),
+  ]),
+  pick('c-p6-rewrite', 6, 'cn-sent', '轉述句和反問句', 'Reported speech and rhetorical questions', '轉述時要改代詞；反問句的意思和原句要一致。=Change the pronouns in reported speech. A rhetorical question must keep the meaning.', [
+    ...[['爸爸對我說：「我明天帶你去看展覽。」', '爸爸對我說，他明天帶我去看展覽。', '爸爸對我說，我明天帶你去看展覽。|爸爸對我說，他明天帶你去看展覽。|爸爸對他說，我明天帶他去看展覽。'],
+      ['老師對小芬說：「你的作文寫得很好。」', '老師對小芬說，她的作文寫得很好。', '老師對小芬說，你的作文寫得很好。|老師對小芬說，我的作文寫得很好。|小芬對老師說，她的作文寫得很好。'],
+      ['哥哥對媽媽說：「我會照顧弟弟。」', '哥哥對媽媽說，他會照顧弟弟。', '哥哥對媽媽說，我會照顧弟弟。|哥哥對媽媽說，她會照顧弟弟。|媽媽對哥哥說，他會照顧弟弟。']]
+      .map(([s, right, wrong]) => rewrite(s, '哪一句是正確的轉述句？', 'Which is the correct reported sentence?', `${right}|${wrong}`)),
+    ...[['我們應該珍惜食水。', '難道我們不應該珍惜食水嗎？', '難道我們應該珍惜食水嗎？|我們應該珍惜食水嗎？也許不必。|難道我們不可以浪費食水嗎？'], ['這麼美的景色不能不令人讚歎。', '這麼美的景色，怎能不令人讚歎呢？', '這麼美的景色，怎能令人讚歎呢？|這麼美的景色，為甚麼要讚歎呢？|這麼美的景色，難道令人失望嗎？']]
+      .map(([s, right, wrong]) => rewrite(s, '哪一句反問句的意思和原句相同？', 'Which rhetorical question keeps the meaning?', `${right}|${wrong}`)),
   ]),
 ];
