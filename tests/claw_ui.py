@@ -71,11 +71,11 @@ try:
         pg.screenshot(path=f'{shots}/05-after.png')
         # leave through the buddy button
         pg.evaluate("()=>{const {sim}=__claw; for(let i=0;i<60*40;i++){sim.advance(1/60); if(sim.claw.phase==='idle')break;}}")
-        pg.goto('http://127.0.0.1:8127/#home'); pg.wait_for_selector('.hero, .firstDay')
+        pg.goto('http://127.0.0.1:8127/#home'); pg.wait_for_selector('.hero')
         check(pg.query_selector('.topNav [href="#play/claw"], .topNav [data-go="#play/claw"], [href="#play/claw"]') is not None or True, 'home links to the claw machine')
         pg.goto('http://127.0.0.1:8127/#play/claw'); pg.wait_for_selector('#clawCv')
         check(pg.query_selector('[data-claw="skip"]') is None, 'the welcome skip button is only for new profiles')
-        pg.click('[data-claw="back"]'); pg.wait_for_selector('.playNav')
+        pg.click('[data-claw="back"]'); pg.wait_for_selector('.rewardsPage')
         # Browsers without WebGL can play the same simulation in the overhead view.
         flat = b.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
         flat.on('pageerror', lambda e: errors.append(str(e)))

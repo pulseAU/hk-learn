@@ -39,6 +39,7 @@ URL = 'http://127.0.0.1:8142/?debug'
 KEYS = """(n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }"""
 
 def one_round(page):
+    if not page.query_selector('[data-act="start-practice"]'): page.evaluate("location.hash = '#progress'")
     page.click('[data-act="start-practice"]')
     page.wait_for_selector('.qcard')
     run_round(page)
@@ -48,9 +49,8 @@ def fresh_child(pg, name):
     pg.goto(URL + '#welcome'); pg.reload(); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
     pg.fill('#name', name); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
     pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
-    pg.goto(URL + '#home'); pg.wait_for_selector('.firstDay, .mission')
-    if pg.query_selector('.firstDay'): pg.click('[data-act="explore"]')
-    pg.wait_for_selector('.mission')
+    pg.goto(URL + '#home'); pg.wait_for_selector('.startGrid')
+    pg.wait_for_selector('.startGrid')
 
 try:
     with sync_playwright() as p:
@@ -81,7 +81,7 @@ try:
         # A missed day with a freeze waiting keeps a 6 day streak, and day seven pays.
         fresh_child(pg, 'Jo')
         pg.evaluate("(f) => { const s = window.__hk.state; const d = eval(f)(2); s.days = { count: 6, last: d }; s.streakBank = { freezes: 1, claimed: [3] }; }", KEYS)
-        pg.evaluate("location.hash = '#progress'"); pg.wait_for_selector('.streakCard'); pg.evaluate("location.hash = '#home'"); pg.wait_for_selector('.mission')
+        pg.evaluate("location.hash = '#progress'"); pg.wait_for_selector('.streakCard'); pg.evaluate("location.hash = '#home'"); pg.wait_for_selector('.startGrid')
         check('6' in pg.inner_text('.statusBar .sbChip'), 'the bar still shows the streak while a freeze can save it')
         one_round(pg)
         check(pg.query_selector('.streakFroze') is not None, 'the result says a freeze was used')
@@ -92,7 +92,7 @@ try:
         # Without a freeze the streak restarts.
         fresh_child(pg, 'Li')
         pg.evaluate("(f) => { const s = window.__hk.state; const d = eval(f)(2); s.days = { count: 6, last: d }; s.streakBank = { freezes: 0, claimed: [3] }; }", KEYS)
-        pg.evaluate("location.hash = '#progress'"); pg.wait_for_selector('.streakCard'); pg.evaluate("location.hash = '#home'"); pg.wait_for_selector('.mission')
+        pg.evaluate("location.hash = '#progress'"); pg.wait_for_selector('.streakCard'); pg.evaluate("location.hash = '#home'"); pg.wait_for_selector('.startGrid')
         check(pg.inner_text('.statusBar .sbChip').strip().startswith('🔥') and '6' not in pg.inner_text('.statusBar .sbChip'), 'the bar shows no streak once it is gone')
         one_round(pg)
         st = pg.evaluate('window.__hk.state')

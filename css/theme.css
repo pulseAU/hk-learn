@@ -134,18 +134,11 @@ h2 { font-size: 1.125rem; }
 .linkTile small { color: var(--muted); font-size: .85rem; }
 .quickStart .tileGrid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 
-.mission, .mission.done { border: 1px solid var(--line); background: #fff; }
 .chip { border-radius: 8px; }
-.missionBar { height: 6px; background: var(--garden-soft); }
-.missionBar i, .qhead .bar i, .wkDay.on i { background: var(--garden); }
+.qhead .bar i, .wkDay.on i { background: var(--garden); }
 .qhead .bar { height: 8px; }
-.missionSteps { gap: 0; }
-.missionSteps li, .missionSteps li.now, .missionSteps li.done { padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
-.missionSteps li:first-child { border-top: 0; }
-.missionSteps li.done .mText b { text-decoration: none; color: var(--muted); }
-.mDot { width: 28px; height: 28px; background: var(--garden-soft); color: var(--garden); font-size: .9rem; }
 .mText small, .wkDay, .miles li small, .gl span, .repMore > summary::after { color: var(--muted); }
-.missionLine, .missionNoteCard { background: var(--garden-soft); color: var(--garden-deep); border-radius: 10px; }
+.missionNoteCard { background: var(--garden-soft); color: var(--garden-deep); border-radius: 10px; }
 
 /* Every year stays in view rather than running off the side. */
 .yearPicker .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
@@ -157,12 +150,7 @@ h2 { font-size: 1.125rem; }
 .yearPicker.compact .pillgroup small { display: block; }
 
 /* ---------- other pages */
-.firstDay { align-items: stretch; text-align: start; max-width: 640px; margin-inline: auto; width: 100%; }
-.fdBuddy { width: auto; }
-.fdBubble { background: var(--garden-paper); border: 1px solid var(--garden-edge); border-radius: 10px; }
-.fdBubble::before { content: none; }
-.fdSteps li, .firstNote { background: none; border: 1px solid var(--line); border-radius: 10px; }
-.fdNum { background: var(--garden-soft); color: var(--garden); }
+.firstNote { background: none; border: 1px solid var(--line); border-radius: 10px; }
 .assessmentPage, .reportPage, .examPage { font-family: var(--font); }
 .assessmentPage .card > .btn { margin-block: 4px 12px; }
 .assessmentPage .paperButtons, .assessmentPage .paperKey { margin-block: 8px; }
@@ -219,3 +207,18 @@ main a:not(.btn):not(.pill):not(.linkTile):not(.card) { color: var(--garden); }
 .screen.enter:not(.quiz) > *, .screen.enter .tile { animation: none; }
 .quiz .hud .chip { background: var(--garden-soft); color: var(--garden-deep); }
 @media screen and (max-width: 859px) { html:has(.topNav) { scroll-padding-bottom: 84px; scroll-padding-top: 110px; } }
+
+/* ---------- the front page starts the questions */
+.hero .startGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media screen and (max-width: 559px) {
+  .hero .startCard { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 12px; }
+  .hero .startCard .subjIcon { grid-row: span 2; margin: 0; }
+  .hero .startCard small { display: none; }
+}
+@media screen and (min-width: 560px) { .hero .startGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media screen and (min-width: 960px) { .hero .startGrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+@media screen and (max-width: 559px) {
+  html[lang^="en"] .hero .startCard { column-gap: 8px; padding: 12px 8px; }
+  html[lang^="en"] .hero .startCard b { font-size: .95rem; }
+  html[lang^="en"] .hero .startCard .subjIcon { width: 32px; height: 32px; font-size: .95rem; }
+}

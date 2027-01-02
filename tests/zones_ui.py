@@ -24,8 +24,7 @@ try:
         pg.goto(URL + '#welcome'); pg.click('[data-act="set-up"]'); pg.wait_for_selector('[data-act="grade"]')
         pg.fill('#name', 'Mia'); pg.click('[data-act="grade"][data-v="3"]'); pg.click('[data-act="welcome-go"]')
         pg.wait_for_selector('[data-claw="insert"]', timeout=20000); pg.click('[data-claw="skip"]')
-        pg.wait_for_selector('.hero, .firstDay')
-        pg.click('[data-act="explore"]') if pg.query_selector('[data-act="explore"]') else None
+        pg.wait_for_selector('.hero')
         pg.wait_for_selector('.topNav')
         acts = pg.eval_on_selector_all('.topNav .navBtn', 'els => els.map(e => e.dataset.act + (e.dataset.id ? ":" + e.dataset.id : ""))')
         check(acts == ['home', 'go-year', 'assessments', 'go-play', 'report'], f'nav order {acts}')
